@@ -1,68 +1,70 @@
-﻿CREATE DATABASE GIU_Germany_Connect
+CREATE DATABASE GIU_Germany_Connect
+GO
 
 USE GIU_Germany_Connect
+GO
 
 CREATE TABLE Person(
-    person_id INT PRIMARY KEY,
-    full_name VARCHAR(50) NOT NULL,
-    email VARCHAR(50) NOT NULL UNIQUE,
-    phone VARCHAR(15),
+    person_id INT PRIMARY KEY IDENTITY,
+    full_name VARCHAR(150) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    phone VARCHAR(30),
     account_status VARCHAR(20) DEFAULT 'Active' CHECK (account_status IN ('Active','Inactive','Suspended'))
 )
 
 CREATE TABLE Faculty(
-    faculty_id INT PRIMARY KEY,
-    [name] VARCHAR(50),
-    [description] VARCHAR(200)
+    faculty_id INT PRIMARY KEY IDENTITY,
+    [name] VARCHAR(150),
+    [description] VARCHAR(500)
 )
 
 CREATE TABLE Department(
-    dept_id INT PRIMARY KEY,
-    [name] VARCHAR(50),
-    [description] VARCHAR(200),
+    dept_id INT PRIMARY KEY IDENTITY,
+    [name] VARCHAR(150),
+    [description] VARCHAR(500),
     faculty_id INT,
     FOREIGN KEY (faculty_id) REFERENCES Faculty(faculty_id)
 )
 
 CREATE TABLE Program(
-    program_id INT PRIMARY KEY,
-    [name] VARCHAR(50),
+    program_id INT PRIMARY KEY IDENTITY,
+    [name] VARCHAR(150),
     degree_level VARCHAR(50),
     total_credit_hours INT,
-    [description] VARCHAR(200),
+    [description] VARCHAR(500),
     dept_id INT,
     FOREIGN KEY (dept_id) REFERENCES Department(dept_id)
 )
 
 CREATE TABLE University(
-    uni_id INT PRIMARY KEY,
-    [name] VARCHAR(50),
-    country VARCHAR(50),
-    city VARCHAR(50),
-    [description] VARCHAR(200)
+    uni_id INT PRIMARY KEY IDENTITY,
+    [name] VARCHAR(150),
+    country VARCHAR(60),
+    city VARCHAR(60),
+    [description] VARCHAR(500)
 )
 
 CREATE TABLE Partner_University(
     uni_id INT PRIMARY KEY,
     partnership_status VARCHAR(50),
-    contact_info VARCHAR(200),
+    contact_info VARCHAR(300),
     FOREIGN KEY (uni_id) REFERENCES University(uni_id)
 )
 
 CREATE TABLE Partner_Department(
-    pdept_id INT PRIMARY KEY,
-    [name] VARCHAR(50),
-    [description] VARCHAR(200),
+    pdept_id INT PRIMARY KEY IDENTITY,
+    [name] VARCHAR(150),
+    [description] VARCHAR(500),
     partner_uni_id INT,
     FOREIGN KEY (partner_uni_id) REFERENCES Partner_University(uni_id)
 )
 
 CREATE TABLE Student(
-    person_id INT PRIMARY KEY,
-    student_no INT UNIQUE,
+    person_id INT PRIMARY KEY ,
+    student_no VARCHAR(20) UNIQUE,
     current_semester INT CHECK (current_semester >= 1),
     gpa DECIMAL(3,2) CHECK (gpa BETWEEN 0 AND 5),
-    language_level VARCHAR(20),
+    language_level VARCHAR(30),
     cv VARCHAR(300),
     program_id INT,
     FOREIGN KEY (person_id) REFERENCES Person(person_id),
@@ -71,7 +73,7 @@ CREATE TABLE Student(
 
 CREATE TABLE Student_Interest(
     person_id INT,
-    interest VARCHAR(50),
+    interest VARCHAR(100),
     PRIMARY KEY (person_id, interest),
     FOREIGN KEY (person_id) REFERENCES Student(person_id) ON DELETE CASCADE
 )
@@ -85,7 +87,7 @@ CREATE TABLE GIU_Academic(
 )
 
 CREATE TABLE Partner_Professor(
-    person_id INT PRIMARY KEY,
+    person_id INT PRIMARY KEY ,
     title VARCHAR(50),
     pdept_id INT,
     FOREIGN KEY (person_id) REFERENCES Person(person_id),
@@ -93,29 +95,29 @@ CREATE TABLE Partner_Professor(
 )
 
 CREATE TABLE Company_Rep(
-    person_id INT PRIMARY KEY,
-    company_name VARCHAR(50),
-    sector VARCHAR(50),
-    position VARCHAR(50),
-    [location] VARCHAR(50),
+    person_id INT PRIMARY KEY ,
+    company_name VARCHAR(150),
+    sector VARCHAR(100),
+    position VARCHAR(100),
+    [location] VARCHAR(100),
     FOREIGN KEY (person_id) REFERENCES Person(person_id)
 )
 
 CREATE TABLE Interviewer(
-    interviewer_id INT PRIMARY KEY,
+    interviewer_id INT PRIMARY KEY IDENTITY,
     role VARCHAR(50),
     person_id INT UNIQUE,
     FOREIGN KEY (person_id) REFERENCES Person(person_id)
 )
 
 CREATE TABLE Topic_Provider(
-    person_id INT PRIMARY KEY,
+    person_id INT PRIMARY KEY ,
     FOREIGN KEY (person_id) REFERENCES Person(person_id)
 )
 
 CREATE TABLE [Notification](
-    notif_id INT PRIMARY KEY,
-    [message] VARCHAR(200),
+    notif_id INT PRIMARY KEY IDENTITY,
+    [message] VARCHAR(500),
     [timestamp] DATETIME DEFAULT GETDATE(),
     category VARCHAR(50),
     urgency VARCHAR(20) CHECK (urgency IN ('Low','Medium','High')),
@@ -129,11 +131,11 @@ CREATE TABLE [Notification](
  
 
 CREATE TABLE Course(
-    course_id INT PRIMARY KEY,
+    course_id INT PRIMARY KEY IDENTITY,
     code VARCHAR(20) UNIQUE,
-    title VARCHAR(100),
+    title VARCHAR(150),
     credit_hours INT CHECK (credit_hours > 0),
-    [level] VARCHAR(50),
+    [level] INT,
     program_id INT,
     FOREIGN KEY (program_id) REFERENCES Program(program_id)
 )
@@ -148,24 +150,24 @@ CREATE TABLE Prerequisite(
 )
 
 CREATE TABLE Field(
-    field_id INT PRIMARY KEY,
-    [name] VARCHAR(50),
-    [description] VARCHAR(200)
+    field_id INT PRIMARY KEY IDENTITY,
+    [name] VARCHAR(100),
+    [description] VARCHAR(500)
 )
 
 CREATE TABLE Research_Area(
-    area_id INT PRIMARY KEY,
-    [name] VARCHAR(50),
-    [description] VARCHAR(200),
+    area_id INT PRIMARY KEY IDENTITY,
+    [name] VARCHAR(150),
+    [description] VARCHAR(500),
     field_id INT,
     FOREIGN KEY (field_id) REFERENCES Field(field_id)
 )
 
 CREATE TABLE Skill(
-    skill_id INT PRIMARY KEY,
-    [name] VARCHAR(50),
+    skill_id INT PRIMARY KEY IDENTITY,
+    [name] VARCHAR(100),
     category VARCHAR(50),
-    [description] VARCHAR(200)
+    [description] VARCHAR(500)
 )
 
 CREATE TABLE Program_Field(
@@ -213,17 +215,17 @@ CREATE TABLE PP_Interest(
  
 
 CREATE TABLE GIU(
-    uni_id INT PRIMARY KEY,
+    uni_id INT PRIMARY KEY ,
     FOREIGN KEY (uni_id) REFERENCES University(uni_id)
 )
 
  
 
 CREATE TABLE Partner_Program(
-    pprog_id INT PRIMARY KEY,
-    [name] VARCHAR(50),
+    pprog_id INT PRIMARY KEY IDENTITY,
+    [name] VARCHAR(150),
     degree_level VARCHAR(50),
-    [description] VARCHAR(200),
+    [description] VARCHAR(500),
     pdept_id INT,
     FOREIGN KEY (pdept_id) REFERENCES Partner_Department(pdept_id)
 )
@@ -239,12 +241,12 @@ CREATE TABLE Partner_Program_Field(
 -- Cooperation Agreements
 
 CREATE TABLE Cooperation_Agreement(
-    agreement_id INT PRIMARY KEY,
-    title VARCHAR(100),
-    scope VARCHAR(200),
+    agreement_id INT PRIMARY KEY IDENTITY,
+    title VARCHAR(200),
+    scope VARCHAR(500),
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
-    [status] VARCHAR(20),
+    [status] VARCHAR(30),
     partner_uni_id INT NOT NULL,
     coordinator_id INT,
     CHECK (end_date >= start_date),
@@ -254,16 +256,16 @@ CREATE TABLE Cooperation_Agreement(
 
 CREATE TABLE Mobility_Agreement(
     agreement_id INT PRIMARY KEY,
-    exchange_terms VARCHAR(200),
-    double_degree_terms VARCHAR(200),
+    exchange_terms VARCHAR(500),
+    double_degree_terms VARCHAR(500),
     seat_quota INT CHECK (seat_quota >= 0),
-    tuition_arrangement VARCHAR(200),
+    tuition_arrangement VARCHAR(300),
     FOREIGN KEY (agreement_id) REFERENCES Cooperation_Agreement(agreement_id)
 )
 
 CREATE TABLE Mob_Agr_Semester(
     agreement_id INT,
-    semester VARCHAR(20),
+    semester VARCHAR(30),
     PRIMARY KEY (agreement_id, semester),
     FOREIGN KEY (agreement_id) REFERENCES Mobility_Agreement(agreement_id) ON DELETE CASCADE
 )
@@ -278,8 +280,8 @@ CREATE TABLE Mob_Agr_Program(
 
 CREATE TABLE Research_Agreement(
     agreement_id INT PRIMARY KEY,
-    ip_terms VARCHAR(200),
-    funding_framework VARCHAR(200),
+    ip_terms VARCHAR(500),
+    funding_framework VARCHAR(300),
     FOREIGN KEY (agreement_id) REFERENCES Cooperation_Agreement(agreement_id)
 )
 
@@ -293,20 +295,20 @@ CREATE TABLE Res_Agr_Area(
 
 CREATE TABLE General_MoU(
     agreement_id INT PRIMARY KEY,
-    intent VARCHAR(200),
-    collab_scope VARCHAR(200),
-    renewal_terms VARCHAR(200),
+    intent VARCHAR(500),
+    collab_scope VARCHAR(500),
+    renewal_terms VARCHAR(300),
     FOREIGN KEY (agreement_id) REFERENCES Cooperation_Agreement(agreement_id)
 )
 
 -- Opportunities
 
 CREATE TABLE Opportunity(
-    opp_id INT PRIMARY KEY,
-    title VARCHAR(100) NOT NULL,
-    [description] VARCHAR(200),
+    opp_id INT PRIMARY KEY IDENTITY,
+    title VARCHAR(200) NOT NULL,
+    [description] VARCHAR(1000),
     [type] VARCHAR(50),
-    [status] VARCHAR(20) NOT NULL,
+    [status] VARCHAR(30) NOT NULL,
     app_open_date DATE NOT NULL,
     app_close_date DATE NOT NULL,
     capacity INT CHECK (capacity > 0),
@@ -366,10 +368,10 @@ CREATE TABLE Opp_Skill(
 
 CREATE TABLE Thesis_Topic(
     opp_id INT PRIMARY KEY,
-    expected_outcomes VARCHAR(200),
-    funding_info VARCHAR(200),
-    travel_info VARCHAR(200),
-    accommodation_info VARCHAR(200),
+    expected_outcomes VARCHAR(500),
+    funding_info VARCHAR(300),
+    travel_info VARCHAR(300),
+    accommodation_info VARCHAR(300),
     provider_id INT,
     supervisor_id INT,
     co_supervisor_id INT,
@@ -389,9 +391,9 @@ CREATE TABLE Thesis_Area(
 
 CREATE TABLE Short_Program(
     opp_id INT PRIMARY KEY,
-    duration INT CHECK (duration > 0),
+    duration VARCHAR(50),
     [location] VARCHAR(100),
-    hosting_arrangements VARCHAR(200),
+    hosting_arrangements VARCHAR(300),
     host_uni_id INT,
     FOREIGN KEY (opp_id) REFERENCES Opportunity(opp_id),
     FOREIGN KEY (host_uni_id) REFERENCES University(uni_id)
@@ -400,7 +402,7 @@ CREATE TABLE Short_Program(
 CREATE TABLE Mobility_Program(
     opp_id INT PRIMARY KEY,
     mobility_type VARCHAR(50),
-    duration INT CHECK (duration > 0),
+    duration VARCHAR(50),
     sending_uni_id INT,
     host_uni_id INT,
     CHECK (sending_uni_id <> host_uni_id),
@@ -412,11 +414,11 @@ CREATE TABLE Mobility_Program(
 -- Applications and Interviews
 
 CREATE TABLE Application(
-    app_id INT PRIMARY KEY,
+    app_id INT PRIMARY KEY IDENTITY,
     app_date DATE DEFAULT GETDATE(),
     [status] VARCHAR(50),
     decision_date DATE,
-    info VARCHAR(255),
+    info VARCHAR(500),
     student_id INT NOT NULL,
     opp_id INT NOT NULL,
     UNIQUE (student_id, opp_id),
@@ -428,19 +430,19 @@ CREATE TABLE Application(
 CREATE TABLE Application_Document(
     app_id INT,
     doc_type VARCHAR(50),
-    file_ref VARCHAR(255),
+    file_ref VARCHAR(300),
     upload_date DATE,
     PRIMARY KEY (app_id, doc_type),
     FOREIGN KEY (app_id) REFERENCES Application(app_id) ON DELETE CASCADE
 )
 
 CREATE TABLE Interview(
-    interview_id INT PRIMARY KEY,
+    interview_id INT PRIMARY KEY IDENTITY,
     [date] DATE,
     [time] TIME,
     location_mode VARCHAR(50),
     outcome VARCHAR(255),
-    notes VARCHAR(255),
+    notes VARCHAR(500),
     app_id INT NOT NULL,
     FOREIGN KEY (app_id) REFERENCES Application(app_id)
 )
@@ -456,7 +458,7 @@ CREATE TABLE Conducts_Interview(
 -- Participation and Mobility
 
 CREATE TABLE Participation(
-    part_id INT PRIMARY KEY,
+    part_id INT PRIMARY KEY IDENTITY,
     [status] VARCHAR(50),
     start_date DATE,
     end_date DATE,
@@ -470,14 +472,14 @@ CREATE TABLE Mobility(
     pre_travel_status VARCHAR(50),
     during_status VARCHAR(50),
     post_status VARCHAR(50),
-    final_outcome VARCHAR(255),
+    final_outcome VARCHAR(300),
     host_uni_id INT,
     FOREIGN KEY (part_id) REFERENCES Participation(part_id),
     FOREIGN KEY (host_uni_id) REFERENCES University(uni_id)
 )
 
 CREATE TABLE Program_Participation(
-    part_id INT PRIMARY KEY,
+    part_id INT PRIMARY KEY ,
     payment_status VARCHAR(50),
     visa_status VARCHAR(50),
     travel_status VARCHAR(50),
@@ -486,9 +488,9 @@ CREATE TABLE Program_Participation(
 
 CREATE TABLE Course_Equivalency(
     part_id INT,
-    host_course_title VARCHAR(100),
-    host_credits INT,
-    transferred_credits INT,
+    host_course_title VARCHAR(150),
+    host_credits DECIMAL(4,1),
+    transferred_credits DECIMAL(4,1),
     approval_status VARCHAR(50),
     giu_course_id INT,
     PRIMARY KEY (part_id, host_course_title),
@@ -499,14 +501,14 @@ CREATE TABLE Course_Equivalency(
 -- Visits, Research and Funding
 
 CREATE TABLE Professor_Visit(
-    visit_id INT PRIMARY KEY,
+    visit_id INT PRIMARY KEY IDENTITY,
     start_date DATE,
     end_date DATE,
-    purpose VARCHAR(255),
-    travel_arr VARCHAR(255),
-    accommodation_arr VARCHAR(255),
+    purpose VARCHAR(300),
+    travel_arr VARCHAR(300),
+    accommodation_arr VARCHAR(300),
     [status] VARCHAR(50),
-    follow_up_report VARCHAR(255),
+    follow_up_report VARCHAR(1000),
     partner_prof_id INT,
     host_faculty_id INT,
     coordinator_id INT,
@@ -529,7 +531,7 @@ CREATE TABLE Agenda_Item(
     visit_id INT,
     seq_no INT,
     activity_type VARCHAR(50),
-    title VARCHAR(50),
+    title VARCHAR(200),
     date_time DATETIME,
     [location] VARCHAR(100),
     audience VARCHAR(100),
@@ -538,9 +540,9 @@ CREATE TABLE Agenda_Item(
 )
 
 CREATE TABLE Research_Project(
-    project_id INT PRIMARY KEY,
-    title VARCHAR(100),
-    [description] VARCHAR(200),
+    project_id INT PRIMARY KEY IDENTITY,
+    title VARCHAR(200),
+    [description] VARCHAR(1000),
     [status] VARCHAR(20),
     start_date DATE,
     end_date DATE,
@@ -583,9 +585,9 @@ CREATE TABLE PP_Participates(
 )
 
 CREATE TABLE Research_Output(
-    output_id INT PRIMARY KEY,
+    output_id INT PRIMARY KEY IDENTITY,
     [type] VARCHAR(50),
-    title VARCHAR(100),
+    title VARCHAR(200),
     [date] DATE,
     reference VARCHAR(255),
     [status] VARCHAR(50),
@@ -594,7 +596,7 @@ CREATE TABLE Research_Output(
 )
 
 CREATE TABLE Funding_Opportunity(
-    fund_id INT PRIMARY KEY,
+    fund_id INT PRIMARY KEY IDENTITY,
     [name] VARCHAR(100),
     agency VARCHAR(100),
     [type] VARCHAR(50),

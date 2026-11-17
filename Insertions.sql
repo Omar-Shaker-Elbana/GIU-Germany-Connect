@@ -2,7 +2,6 @@
 USE GIU_Germany_Connect;
 
 
-
 INSERT INTO Faculty (name, description) VALUES ('Faculty of Informatics and Computer Science', 'Computing, software and data programs');
 INSERT INTO Faculty (name, description) VALUES ('Faculty of Engineering', 'Mechatronics and electrical engineering programs');
 INSERT INTO Faculty (name, description) VALUES ('Faculty of Business and Economics', 'Business administration and management programs');
@@ -176,18 +175,18 @@ INSERT INTO Topic_Provider (person_id) VALUES (10);
 INSERT INTO Topic_Provider (person_id) VALUES (11);
 INSERT INTO Topic_Provider (person_id) VALUES (13);
 INSERT INTO Topic_Provider (person_id) VALUES (17);
-INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Your application to the Deep Learning thesis has been accepted', '2026-10-15T09:30:00', 'Application', 'High', 0, 2);
+INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Your application to the Deep Learning thesis has been accepted', '2026-10-15T09:30:00', 'Application', 'High', 'Unread', 2);
 
-INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Welcome to GIU Germany Connect', '2026-09-01T08:00:00', 'General', 'Low', 1, 1);
+INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Welcome to GIU Germany Connect', '2026-09-01T08:00:00', 'General', 'Low', 'Read', 1);
 
-INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Your interview is scheduled for 12 November', '2026-11-01T10:00:00', 'Interview', 'Normal', 0, 1);
-INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('New application received for your thesis topic', '2026-10-08T12:00:00', 'Application', 'Normal', 0, 9);
+INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Your interview is scheduled for 12 November', '2026-11-01T10:00:00', 'Interview', 'Medium', 'Unread', 1);
+INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('New application received for your thesis topic', '2026-10-08T12:00:00', 'Application', 'Medium', 'Unread', 9);
 
 
-INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Agreement expiring soon', '2026-11-01T09:00:00', 'Agreement', 'High', 0, 9);
-INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('A visit request awaits your review', '2026-10-28T14:00:00', 'Visit', 'High', 0, 13);
+INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Agreement expiring soon', '2026-11-01T09:00:00', 'Agreement', 'High', 'Unread', 9);
+INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('A visit request awaits your review', '2026-10-28T14:00:00', 'Visit', 'High', 'Unread', 13);
 
-INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Your placement has new applicants', '2026-10-29T16:00:00', 'Placement', 'Normal', 1, 17);
+INSERT INTO Notification (message, [timestamp], category, urgency, read_status, recipient_id) VALUES ('Your placement has new applicants', '2026-10-29T16:00:00', 'Placement', 'Medium', 'Read', 17);
 
 INSERT INTO Completed_Course (student_id, course_id) VALUES (1, 1);
 INSERT INTO Completed_Course (student_id, course_id) VALUES (1, 2);
@@ -394,13 +393,13 @@ INSERT INTO Thesis_Area (opp_id, area_id) VALUES (3, 1);
 INSERT INTO Thesis_Area (opp_id, area_id) VALUES (4, 7);
 INSERT INTO Thesis_Area (opp_id, area_id) VALUES (11, 8);
 
-INSERT INTO Short_Program (opp_id, duration, location, hosting_arrangements, host_uni_id) VALUES (5, '2 weeks', 'Berlin', 'Accommodation in a student residence', 2);
-INSERT INTO Short_Program (opp_id, duration, location, hosting_arrangements, host_uni_id) VALUES (6, '4 weeks', 'Online', 'Virtual classroom access', 5);
+INSERT INTO Short_Program (opp_id, duration, location, hosting_arrangements, host_uni_id) VALUES (5, 2, 'Berlin', 'Accommodation in a student residence', 2);
+INSERT INTO Short_Program (opp_id, duration, location, hosting_arrangements, host_uni_id) VALUES (6, 4, 'Online', 'Virtual classroom access', 5);
 
-INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id) VALUES (7, 'Exchange', '1 semester', 1, 2);
-INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id) VALUES (8, 'Double Degree', '2 years', 1, 3);
-INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id) VALUES (9, 'Exchange', '1 semester', 1, 6);
-INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id) VALUES (10, 'Exchange', '1 semester', 1, 2);
+INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id) VALUES (7, 'Exchange', 6, 1, 2);
+INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id) VALUES (8, 'Double Degree', 24, 1, 3);
+INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id) VALUES (9, 'Exchange', 6, 1, 6);
+INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id) VALUES (10, 'Exchange', 6, 1, 2);
 
 INSERT INTO Application (app_date, status, decision_date, info, student_id, opp_id) VALUES ('2026-10-05', 'Accepted', '2026-10-15', 'Interested in medical imaging', 2, 1);
 
@@ -562,3 +561,5 @@ INSERT INTO Fund_Supports_Mobility (fund_id, part_id) VALUES (1, 2);
 INSERT INTO Fund_Supports_Mobility (fund_id, part_id) VALUES (2, 3);
 INSERT INTO Fund_Supports_Mobility (fund_id, part_id) VALUES (4, 4);
 INSERT INTO Fund_Supports_Mobility (fund_id, part_id) VALUES (4, 5);
+
+
