@@ -1828,7 +1828,7 @@ CREATE PROCEDURE SubmitThesisTopic
 AS
 BEGIN
     INSERT INTO Opportunity (title, [description], [type], [status], app_open_date, app_close_date, capacity, location_mode, agreement_id)
-    VALUES (@title, @description, 'Thesis Topic', 'Open', @app_open_date, @app_close_date, @capacity, @location_mode, @agreement_id)
+    VALUES (@title, @description, 'Thesis', 'Open', @app_open_date, @app_close_date, @capacity, @location_mode, @agreement_id)
     DECLARE @new_opp_id INT;
     SET @new_opp_id = SCOPE_IDENTITY();
 
@@ -1993,6 +1993,12 @@ RETURNS TABLE
 AS
 RETURN
 (
+    -- NOTE: field_name / program_name / prerequisite_course / skill_name / language_req
+    -- are comma-separated lists (via STRING_AGG), not single values. The previous version
+    -- LEFT JOINed five independent one-to-many tables directly onto Opportunity, which
+    -- cross-multiplied them (e.g. 3 eligible programs x 2 skills = 6 duplicate rows for a
+    -- single opportunity, with false pairings between unrelated attributes). Aggregating
+    -- each list in its own correlated subquery keeps this to one row per opportunity.
     SELECT o.*,
            sp.duration AS short_duration,
            sp.location AS short_location,
@@ -2009,24 +2015,15 @@ RETURN
            tp.provider_id,
            tp.supervisor_id,
            tp.co_supervisor_id,
-           f.name AS field_name,
-           p.name AS program_name,
-           c.title AS prerequisite_course,
-           s.name AS skill_name,
-           olr.language_req
+           (SELECT STRING_AGG(f.name, ', ') FROM Opp_Field ofl JOIN Field f ON ofl.field_id = f.field_id WHERE ofl.opp_id = o.opp_id) AS field_name,
+           (SELECT STRING_AGG(p.name, ', ') FROM Opp_Eligible_Program oep JOIN Program p ON oep.program_id = p.program_id WHERE oep.opp_id = o.opp_id) AS program_name,
+           (SELECT STRING_AGG(c.title, ', ') FROM Opp_Prereq_Course opc JOIN Course c ON opc.course_id = c.course_id WHERE opc.opp_id = o.opp_id) AS prerequisite_course,
+           (SELECT STRING_AGG(s.name, ', ') FROM Opp_Skill os JOIN Skill s ON os.skill_id = s.skill_id WHERE os.opp_id = o.opp_id) AS skill_name,
+           (SELECT STRING_AGG(olr.language_req, ', ') FROM Opp_Language_Req olr WHERE olr.opp_id = o.opp_id) AS language_req
     FROM Opportunity o
     LEFT JOIN Short_Program sp ON o.opp_id = sp.opp_id
     LEFT JOIN Mobility_Program mp ON o.opp_id = mp.opp_id
     LEFT JOIN Thesis_Topic tp ON o.opp_id = tp.opp_id
-    LEFT JOIN Opp_Field ofl ON o.opp_id = ofl.opp_id
-    LEFT JOIN Field f ON ofl.field_id = f.field_id
-    LEFT JOIN Opp_Eligible_Program oep ON o.opp_id = oep.opp_id
-    LEFT JOIN Program p ON oep.program_id = p.program_id
-    LEFT JOIN Opp_Prereq_Course opc ON o.opp_id = opc.opp_id
-    LEFT JOIN Course c ON opc.course_id = c.course_id
-    LEFT JOIN Opp_Skill os ON o.opp_id = os.opp_id
-    LEFT JOIN Skill s ON os.skill_id = s.skill_id
-    LEFT JOIN Opp_Language_Req olr ON o.opp_id = olr.opp_id
     WHERE o.opp_id = @opp_id
 );
 GO
