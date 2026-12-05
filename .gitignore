@@ -1,0 +1,40 @@
+﻿/patches
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# .NET build outputs
+**/bin/
+**/obj/
+TestResults/
+artifacts/
+
+# SQL Database Projects / SSDT
+*.dacpac
+*.bacpac
+*.dbmdl
+*.sqlproj.user
+SchemaComparison.xml
+
+# Local databases and logs
+*.mdf
+*.ldf
+*.log
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+**/secrets.json
+**/appsettings.Development.json
+**/appsettings.*.Local.json
+
+# Publish profiles may contain environment-specific settings
+*.publish.xml
+
+# Temporary extraction
+_GIU_DB_Extract/

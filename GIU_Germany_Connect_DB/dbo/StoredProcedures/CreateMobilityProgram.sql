@@ -1,0 +1,29 @@
+
+CREATE PROCEDURE CreateMobilityProgram
+    @title VARCHAR(200),
+    @description VARCHAR(1000),
+    @app_open_date DATE,
+    @app_close_date DATE,
+    @capacity INT,
+    @location_mode VARCHAR(30),
+    @agreement_id INT,
+    @mobility_type VARCHAR(50),
+    @duration VARCHAR(50),
+    @sending_uni_id INT,
+    @host_uni_id INT
+AS
+BEGIN
+    INSERT INTO Opportunity (title, [description], [type], [status], app_open_date, app_close_date, capacity, location_mode, agreement_id)
+    VALUES (@title, @description, 'Mobility Program','Open', @app_open_date, @app_close_date, @capacity, @location_mode, @agreement_id);
+    
+    DECLARE @new_opp_id INT;
+    SET @new_opp_id = SCOPE_IDENTITY();
+    
+    INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id)
+    VALUES (@new_opp_id, @mobility_type, @duration, @sending_uni_id, @host_uni_id);
+    
+    SELECT @new_opp_id AS opp_id;
+END;
+
+GO
+
