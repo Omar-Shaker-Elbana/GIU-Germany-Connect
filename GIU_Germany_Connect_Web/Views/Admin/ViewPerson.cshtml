@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "View Person";
+    var info = ViewBag.PersonInfo as Dictionary<string, object?>;
+    var personId = ViewBag.PersonId as int?;
+}
+
+<h1>View / Manage Person</h1>
+
+@if (TempData["StatusMessage"] is string statusMessage) { <div class="alert alert-success">@statusMessage</div> }
+@if (TempData["ErrorMessage"] is string errorMessage) { <div class="alert alert-danger">@errorMessage</div> }
+@if (ViewBag.Error is string err) { <div class="alert alert-danger">@err</div> }
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><label class="col-form-label">Person ID</label></div>
+    <div class="col-auto"><input name="personId" type="number" class="form-control" value="@personId" required /></div>
+    <div class="col-auto"><button class="btn btn-primary" type="submit">View</button></div>
+</form>
+
+@if (info != null)
+{
+    <table class="table table-sm">
+        <tbody>
+        @foreach (var kv in info)
+        {
+            <tr><th>@kv.Key</th><td>@kv.Value</td></tr>
+        }
+        </tbody>
+    </table>
+
+    <h4>Update Account Status</h4>
+    <form asp-action="UpdateAccountStatus" method="post" class="row g-2">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="personId" value="@personId" />
+        <div class="col-auto">
+            <select name="accountStatus" class="form-select">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+                <option value="Suspended">Suspended</option>
+            </select>
+        </div>
+        <div class="col-auto"><button class="btn btn-warning" type="submit">Update Status</button></div>
+    </form>
+}

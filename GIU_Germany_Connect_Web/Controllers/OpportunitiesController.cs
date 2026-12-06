@@ -1,3 +1,4 @@
+using System.Data;
 using GIU_Germany_Connect_Web.Data;
 using GIU_Germany_Connect_Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -16,24 +17,20 @@ namespace GIU_Germany_Connect_Web.Controllers
         }
 
         private string? GetRole() => HttpContext.Session.GetString(DevSession.Role);
-
         private bool IsStudent() => GetRole() == DevSession.RoleStudent;
-
         private bool IsCoordinator() => GetRole() == DevSession.RoleCoordinator;
-
         private bool IsTopicProvider() => GetRole() == DevSession.RoleTopicProvider;
+        private bool CanCreateOpportunity() => IsCoordinator() || IsTopicProvider();
 
         private bool CanManageOpportunityType(string? type)
         {
-            return (IsCoordinator() && (type == "Short Program" || type == "Mobility Program") )
+            return (IsCoordinator() && (type == "Short Program" || type == "Mobility Program"))
                 || (IsTopicProvider() && type == "Thesis");
         }
 
-        private bool CanCreateOpportunity() => IsCoordinator() || IsTopicProvider();
-
         private IActionResult RedirectToPickUser()
         {
-            return RedirectToAction("PickUser", "Dev", new { returnUrl = Request.Path + Request.QueryString });
+            return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
         }
 
         private void SetRoleViewData()
@@ -42,43 +39,107 @@ namespace GIU_Germany_Connect_Web.Controllers
             ViewBag.CanCreateOpportunity = CanCreateOpportunity();
         }
 
+        private async Task PopulateDropDownsAsync(Opportunity? opportunity = null, int? hostUniId = null)
+        {
+            var agreements = await _context.CooperationAgreements.AsNoTracking()
+                .Select(a => new { a.AgreementId }).ToListAsync();
+            ViewData["AgreementId"] = new SelectList(agreements, "AgreementId", "AgreementId", opportunity?.AgreementId);
+
+            var reps = await _context.CompanyReps.AsNoTracking()
+                .Select(r => new { r.PersonId }).ToListAsync();
+            ViewData["OfferedByRepId"] = new SelectList(reps, "PersonId", "PersonId", opportunity?.OfferedByRepId);
+
+            var unis = await _context.Universities.AsNoTracking()
+                .Select(u => new { u.UniId, u.Name }).ToListAsync();
+            ViewBag.HostUniId = new SelectList(unis, "UniId", "Name", hostUniId);
+        }
+
         private void SetTypeOptions(string? selectedType = null)
         {
             if (IsCoordinator())
-            {
                 ViewBag.TypeOptions = new SelectList(new[] { "Short Program", "Mobility Program" }, selectedType);
-            }
             else if (IsTopicProvider())
-            {
                 ViewBag.TypeOptions = new SelectList(new[] { "Thesis" }, selectedType ?? "Thesis");
-            }
         }
 
         // GET: Opportunities
+        // Coordinator: lists opportunities (no dedicated M2 list proc exists; uses table read mapped to existing Opportunity model).
         public async Task<IActionResult> Index()
         {
             var role = GetRole();
-            if (string.IsNullOrEmpty(role))
+            if (string.IsNullOrEmpty(role)) return RedirectToPickUser();
+            // Students browse via StudentApplications.
+            if (IsStudent()) return RedirectToAction("Index", "StudentApplications");
+
+            if (IsTopicProvider())
             {
-                return RedirectToPickUser();
+                var providerId = HttpContext.Session.GetInt32(DevSession.PersonId);
+                if (providerId == null) return RedirectToPickUser();
+
+                var topics = new List<Opportunity>();
+                var conn = _context.Database.GetDbConnection();
+                await _context.Database.OpenConnectionAsync();
+                try
+                {
+                    using var cmd = conn.CreateCommand();
+                    cmd.CommandText = "SELECT opp_id, topic, status FROM dbo.ViewMySubmittedTopics(@provider_id)";
+                    var p = cmd.CreateParameter();
+                    p.ParameterName = "@provider_id";
+                    p.Value = providerId.Value;
+                    cmd.Parameters.Add(p);
+                    using var reader = await cmd.ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                    {
+                        topics.Add(new Opportunity
+                        {
+                            OppId = Convert.ToInt32(reader["opp_id"]),
+                            Title = reader["topic"]?.ToString() ?? string.Empty,
+                            Type = "Thesis",
+                            Status = reader["status"]?.ToString() ?? string.Empty,
+                            AppOpenDate = default,
+                            AppCloseDate = default
+                        });
+                    }
+                }
+                finally
+                {
+                    await _context.Database.CloseConnectionAsync();
+                }
+
+                SetRoleViewData();
+                ViewBag.IsTopicProviderList = true;
+                return View(topics);
             }
-
-            IQueryable<Opportunity> query = _context.Opportunities
-                .Include(o => o.Agreement)
-                .Include(o => o.OfferedByRep);
-
-            // Students can only browse/view opportunities; show open ones by default.
-            if (IsStudent())
+            var opportunities = new List<Opportunity>();
+            var connMgmt = _context.Database.GetDbConnection();
+            await _context.Database.OpenConnectionAsync();
+            try
             {
-                query = query.Where(o => o.Status == "Open");
+                using var cmd = connMgmt.CreateCommand();
+                cmd.CommandText = "SELECT opp_id, title, type, status, app_open_date, app_close_date, remaining_capacity, location_mode FROM dbo.BrowseOpenOpportunities('__ALL__') ORDER BY app_open_date DESC, title";
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    opportunities.Add(new Opportunity
+                    {
+                        OppId = Convert.ToInt32(reader["opp_id"]),
+                        Title = reader["title"]?.ToString() ?? string.Empty,
+                        Type = reader["type"] == DBNull.Value ? null : reader["type"]?.ToString(),
+                        Status = reader["status"]?.ToString() ?? string.Empty,
+                        AppOpenDate = reader["app_open_date"] is DateOnly d1 ? d1 : DateOnly.FromDateTime((DateTime)reader["app_open_date"]),
+                        AppCloseDate = reader["app_close_date"] is DateOnly d2 ? d2 : DateOnly.FromDateTime((DateTime)reader["app_close_date"]),
+                        Capacity = reader["remaining_capacity"] == DBNull.Value ? null : Convert.ToInt32(reader["remaining_capacity"]),
+                        LocationMode = reader["location_mode"] == DBNull.Value ? null : reader["location_mode"]?.ToString()
+                    });
+                }
             }
-
-            var opportunities = await query
-                .OrderByDescending(o => o.AppOpenDate)
-                .ThenBy(o => o.Title)
-                .ToListAsync();
+            finally
+            {
+                await _context.Database.CloseConnectionAsync();
+            }
 
             SetRoleViewData();
+            ViewBag.IsTopicProviderList = false;
             return View(opportunities);
         }
 
@@ -86,46 +147,89 @@ namespace GIU_Germany_Connect_Web.Controllers
         public async Task<IActionResult> Details(int? id)
         {
             var role = GetRole();
-            if (string.IsNullOrEmpty(role))
-            {
-                return RedirectToPickUser();
-            }
+            if (string.IsNullOrEmpty(role)) return RedirectToPickUser();
+            if (id == null) return NotFound();
 
-            if (id == null)
-            {
-                return NotFound();
-            }
+            Opportunity? opportunity = await LoadOpportunityDetailsAsync(id.Value);
+            if (opportunity == null) return NotFound();
 
-            var opportunity = await _context.Opportunities
-                .Include(o => o.Agreement)
-                .Include(o => o.OfferedByRep)
-                .FirstOrDefaultAsync(o => o.OppId == id);
-
-            if (opportunity == null)
-            {
-                return NotFound();
-            }
+            // Students should use StudentApplications details.
+            if (IsStudent()) return RedirectToAction("Details", "StudentApplications", new { id });
 
             SetRoleViewData();
             ViewBag.CanManageThisOpportunity = CanManageOpportunityType(opportunity.Type);
             return View(opportunity);
         }
 
-        // GET: Opportunities/Create
-        public IActionResult Create()
+        private async Task<Opportunity?> LoadOpportunityDetailsAsync(int oppId)
         {
-            if (!CanCreateOpportunity())
+            Opportunity? opportunity = null;
+            var conn = _context.Database.GetDbConnection();
+            await _context.Database.OpenConnectionAsync();
+            try
             {
-                return GetRole() == null ? RedirectToPickUser() : Forbid();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT * FROM dbo.ViewOpportunityDetails(@opp_id)";
+                var p = cmd.CreateParameter();
+                p.ParameterName = "@opp_id";
+                p.Value = oppId;
+                cmd.Parameters.Add(p);
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
+                {
+                    opportunity = new Opportunity
+                    {
+                        OppId = Convert.ToInt32(reader["opp_id"]),
+                        Title = reader["title"]?.ToString() ?? string.Empty,
+                        Description = reader["description"] == DBNull.Value ? null : reader["description"]?.ToString(),
+                        Type = reader["type"] == DBNull.Value ? null : reader["type"]?.ToString(),
+                        Status = reader["status"]?.ToString() ?? string.Empty,
+                        AppOpenDate = reader["app_open_date"] is DateOnly d1 ? d1 : DateOnly.FromDateTime((DateTime)reader["app_open_date"]),
+                        AppCloseDate = reader["app_close_date"] is DateOnly d2 ? d2 : DateOnly.FromDateTime((DateTime)reader["app_close_date"]),
+                        Capacity = reader["capacity"] == DBNull.Value ? null : Convert.ToInt32(reader["capacity"]),
+                        LocationMode = reader["location_mode"] == DBNull.Value ? null : reader["location_mode"]?.ToString(),
+                        AgreementId = reader["agreement_id"] == DBNull.Value ? null : Convert.ToInt32(reader["agreement_id"]),
+                        OfferedByRepId = reader["offered_by_rep_id"] == DBNull.Value ? null : Convert.ToInt32(reader["offered_by_rep_id"])
+                    };
+
+                    ViewBag.FieldName = reader["field_name"] == DBNull.Value ? null : reader["field_name"]?.ToString();
+                    ViewBag.ProgramName = reader["program_name"] == DBNull.Value ? null : reader["program_name"]?.ToString();
+                    ViewBag.PrerequisiteCourse = reader["prerequisite_course"] == DBNull.Value ? null : reader["prerequisite_course"]?.ToString();
+                    ViewBag.SkillName = reader["skill_name"] == DBNull.Value ? null : reader["skill_name"]?.ToString();
+                    ViewBag.LanguageReq = reader["language_req"] == DBNull.Value ? null : reader["language_req"]?.ToString();
+                    ViewBag.ShortDuration = reader["short_duration"] == DBNull.Value ? null : reader["short_duration"]?.ToString();
+                    ViewBag.ShortLocation = reader["short_location"] == DBNull.Value ? null : reader["short_location"]?.ToString();
+                    ViewBag.HostingArrangements = reader["hosting_arrangements"] == DBNull.Value ? null : reader["hosting_arrangements"]?.ToString();
+                    ViewBag.ShortHostUniId = reader["short_host_uni_id"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["short_host_uni_id"]);
+                    ViewBag.MobilityType = reader["mobility_type"] == DBNull.Value ? null : reader["mobility_type"]?.ToString();
+                    ViewBag.MobilityDuration = reader["mobility_duration"] == DBNull.Value ? null : reader["mobility_duration"]?.ToString();
+                    ViewBag.SendingUniId = reader["sending_uni_id"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["sending_uni_id"]);
+                    ViewBag.MobilityHostUniId = reader["mobility_host_uni_id"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["mobility_host_uni_id"]);
+                    ViewBag.ExpectedOutcomes = reader["expected_outcomes"] == DBNull.Value ? null : reader["expected_outcomes"]?.ToString();
+                    ViewBag.FundingInfo = reader["funding_info"] == DBNull.Value ? null : reader["funding_info"]?.ToString();
+                    ViewBag.TravelInfo = reader["travel_info"] == DBNull.Value ? null : reader["travel_info"]?.ToString();
+                    ViewBag.AccommodationInfo = reader["accommodation_info"] == DBNull.Value ? null : reader["accommodation_info"]?.ToString();
+                    ViewBag.ProviderId = reader["provider_id"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["provider_id"]);
+                    ViewBag.SupervisorId = reader["supervisor_id"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["supervisor_id"]);
+                    ViewBag.CoSupervisorId = reader["co_supervisor_id"] == DBNull.Value ? null : (int?)Convert.ToInt32(reader["co_supervisor_id"]);
+                }
+            }
+            finally
+            {
+                await _context.Database.CloseConnectionAsync();
             }
 
-            var opportunity = new Opportunity
-            {
-                Type = IsCoordinator() ? "Short Program" : "Thesis",
-                Status = "Open"
-            };
+            return opportunity;
+        }
 
-            PopulateDropDowns(opportunity);
+        // GET: Opportunities/Create
+        public async Task<IActionResult> Create()
+        {
+            if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : Forbid();
+
+            var opportunity = new Opportunity { Type = IsCoordinator() ? "Short Program" : "Thesis", Status = "Open" };
+            await PopulateDropDownsAsync(opportunity);
             SetRoleViewData();
             SetTypeOptions(opportunity.Type);
             return View(opportunity);
@@ -135,35 +239,74 @@ namespace GIU_Germany_Connect_Web.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            [Bind("Title,Description,Type,Status,AppOpenDate,AppCloseDate,Capacity,LocationMode,AgreementId,OfferedByRepId")]
-            Opportunity opportunity)
+            [Bind("Title,Description,Type,Status,AppOpenDate,AppCloseDate,Capacity,LocationMode,AgreementId,OfferedByRepId")] Opportunity opportunity,
+            string? duration, string? location, string? hostingArrangements, int? hostUniId,
+            string? mobilityType, string? mobilityDuration, int? sendingUniId, int? mobilityHostUniId,
+            string? expectedOutcomes, string? fundingInfo, string? travelInfo, string? accommodationInfo,
+            int? supervisorId, int? coSupervisorId)
         {
-            if (!CanCreateOpportunity())
-            {
-                return GetRole() == null ? RedirectToPickUser() : Forbid();
-            }
+            if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : Forbid();
 
-            if (IsTopicProvider())
-            {
-                opportunity.Type = "Thesis";
-            }
+            if (IsTopicProvider()) opportunity.Type = "Thesis";
             else if (IsCoordinator())
             {
                 var allowedTypes = new[] { "Short Program", "Mobility Program" };
                 if (string.IsNullOrWhiteSpace(opportunity.Type) || !allowedTypes.Contains(opportunity.Type))
-                {
                     ModelState.AddModelError(nameof(Opportunity.Type), "Coordinators can create only Short Program or Mobility Program opportunities.");
+            }
+
+            if (ModelState.IsValid && IsCoordinator() && opportunity.Type == "Short Program")
+            {
+                if (opportunity.AgreementId == null || hostUniId == null || string.IsNullOrWhiteSpace(duration) || string.IsNullOrWhiteSpace(location))
+                    ModelState.AddModelError(string.Empty, "Short Program requires agreement, host university, duration, and location.");
+                else
+                {
+                    await _context.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.CreateShortProgram
+                        @title={opportunity.Title}, @description={opportunity.Description}, @app_open_date={opportunity.AppOpenDate},
+                        @app_close_date={opportunity.AppCloseDate}, @capacity={opportunity.Capacity}, @location_mode={opportunity.LocationMode},
+                        @agreement_id={opportunity.AgreementId}, @duration={duration}, @location={location},
+                        @hosting_arrangements={hostingArrangements}, @host_uni_id={hostUniId}");
+                    TempData["StatusMessage"] = "Short program created successfully.";
+                    return RedirectToAction(nameof(Index));
                 }
             }
 
-            if (ModelState.IsValid)
+            if (ModelState.IsValid && IsCoordinator() && opportunity.Type == "Mobility Program")
             {
-                _context.Add(opportunity);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                if (opportunity.AgreementId == null || sendingUniId == null || mobilityHostUniId == null
+                    || string.IsNullOrWhiteSpace(mobilityType) || string.IsNullOrWhiteSpace(mobilityDuration))
+                    ModelState.AddModelError(string.Empty, "Mobility Program requires agreement, mobility type, duration, sending university, and host university.");
+                else
+                {
+                    await _context.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.CreateMobilityProgram
+                        @title={opportunity.Title}, @description={opportunity.Description}, @app_open_date={opportunity.AppOpenDate},
+                        @app_close_date={opportunity.AppCloseDate}, @capacity={opportunity.Capacity}, @location_mode={opportunity.LocationMode},
+                        @agreement_id={opportunity.AgreementId}, @mobility_type={mobilityType}, @duration={mobilityDuration},
+                        @sending_uni_id={sendingUniId}, @host_uni_id={mobilityHostUniId}");
+                    TempData["StatusMessage"] = "Mobility program created successfully.";
+                    return RedirectToAction(nameof(Index));
+                }
             }
 
-            PopulateDropDowns(opportunity);
+            if (ModelState.IsValid && IsTopicProvider())
+            {
+                var providerId = HttpContext.Session.GetInt32(DevSession.PersonId);
+                if (providerId == null || opportunity.AgreementId == null)
+                    ModelState.AddModelError(string.Empty, "Thesis topic requires a selected topic provider (session) and agreement.");
+                else
+                {
+                    await _context.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.SubmitThesisTopic
+                        @provider_id={providerId.Value}, @title={opportunity.Title}, @description={opportunity.Description},
+                        @app_open_date={opportunity.AppOpenDate}, @app_close_date={opportunity.AppCloseDate}, @capacity={opportunity.Capacity},
+                        @location_mode={opportunity.LocationMode}, @agreement_id={opportunity.AgreementId},
+                        @expected_outcomes={expectedOutcomes}, @funding_info={fundingInfo}, @travel_info={travelInfo},
+                        @accommodation_info={accommodationInfo}, @supervisor_id={supervisorId}, @co_supervisor_id={coSupervisorId}");
+                    TempData["StatusMessage"] = "Thesis topic submitted successfully.";
+                    return RedirectToAction(nameof(Index));
+                }
+            }
+
+            await PopulateDropDownsAsync(opportunity, hostUniId);
             SetRoleViewData();
             SetTypeOptions(opportunity.Type);
             return View(opportunity);
@@ -172,23 +315,12 @@ namespace GIU_Germany_Connect_Web.Controllers
         // GET: Opportunities/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
+            var opportunity = await LoadOpportunityDetailsAsync(id.Value);
+            if (opportunity == null) return NotFound();
+            if (!CanManageOpportunityType(opportunity.Type)) return GetRole() == null ? RedirectToPickUser() : Forbid();
 
-            var opportunity = await _context.Opportunities.FindAsync(id);
-            if (opportunity == null)
-            {
-                return NotFound();
-            }
-
-            if (!CanManageOpportunityType(opportunity.Type))
-            {
-                return GetRole() == null ? RedirectToPickUser() : Forbid();
-            }
-
-            PopulateDropDowns(opportunity);
+            await PopulateDropDownsAsync(opportunity);
             SetRoleViewData();
             return View(opportunity);
         }
@@ -196,121 +328,70 @@ namespace GIU_Germany_Connect_Web.Controllers
         // POST: Opportunities/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(
-            int id,
-            [Bind("OppId,Title,Description,Status,AppOpenDate,AppCloseDate,Capacity,LocationMode,AgreementId,OfferedByRepId")]
-            Opportunity opportunity)
+        public async Task<IActionResult> Edit(int id, string? status, string? description, int? capacity, DateOnly? appCloseDate)
         {
-            if (id != opportunity.OppId)
+            var existing = await LoadOpportunityDetailsAsync(id);
+            if (existing == null) return NotFound();
+            if (!CanManageOpportunityType(existing.Type)) return GetRole() == null ? RedirectToPickUser() : Forbid();
+
+            if (!string.IsNullOrWhiteSpace(status))
             {
-                return NotFound();
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.UpdateOpportunityStatus @opp_id={id}, @status={status}");
             }
 
-            var existingOpportunity = await _context.Opportunities.FindAsync(id);
-            if (existingOpportunity == null)
+            if (existing.Type == "Thesis")
             {
-                return NotFound();
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.UpdateThesisTopic @opp_id={id}, @description={description}, @capacity={capacity}, @app_close_date={appCloseDate}");
+                TempData["StatusMessage"] = "Thesis topic updated.";
+            }
+            else
+            {
+                TempData["StatusMessage"] = "Opportunity status updated.";
             }
 
-            if (!CanManageOpportunityType(existingOpportunity.Type))
-            {
-                return GetRole() == null ? RedirectToPickUser() : Forbid();
-            }
-
-            // Do not allow the submitted form to change the opportunity type.
-            opportunity.Type = existingOpportunity.Type;
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Entry(existingOpportunity).CurrentValues.SetValues(opportunity);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!OpportunityExists(opportunity.OppId))
-                    {
-                        return NotFound();
-                    }
-
-                    throw;
-                }
-
-                return RedirectToAction(nameof(Index));
-            }
-
-            PopulateDropDowns(opportunity);
-            SetRoleViewData();
-            return View(opportunity);
-        }
-
-        // GET: Opportunities/Delete/5
-        public async Task<IActionResult> Delete(int? id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var opportunity = await _context.Opportunities
-                .Include(o => o.Agreement)
-                .Include(o => o.OfferedByRep)
-                .FirstOrDefaultAsync(o => o.OppId == id);
-
-            if (opportunity == null)
-            {
-                return NotFound();
-            }
-
-            if (!CanManageOpportunityType(opportunity.Type))
-            {
-                return GetRole() == null ? RedirectToPickUser() : Forbid();
-            }
-
-            SetRoleViewData();
-            return View(opportunity);
-        }
-
-        // POST: Opportunities/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            var opportunity = await _context.Opportunities.FindAsync(id);
-            if (opportunity == null)
-            {
-                return NotFound();
-            }
-
-            if (!CanManageOpportunityType(opportunity.Type))
-            {
-                return GetRole() == null ? RedirectToPickUser() : Forbid();
-            }
-
-            _context.Opportunities.Remove(opportunity);
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
-        private void PopulateDropDowns(Opportunity opportunity)
+        // GET: Opportunities/AddEligibleProgram/5
+        public async Task<IActionResult> AddEligibleProgram(int? id)
         {
-            ViewData["AgreementId"] = new SelectList(
-                _context.CooperationAgreements,
-                "AgreementId",
-                "AgreementId",
-                opportunity.AgreementId);
+            if (!IsCoordinator()) return GetRole() == null ? RedirectToPickUser() : Forbid();
+            if (id == null) return NotFound();
+            var opportunity = await LoadOpportunityDetailsAsync(id.Value);
+            if (opportunity == null) return NotFound();
+            if (!CanManageOpportunityType(opportunity.Type)) return Forbid();
 
-            ViewData["OfferedByRepId"] = new SelectList(
-                _context.CompanyReps,
-                "PersonId",
-                "PersonId",
-                opportunity.OfferedByRepId);
+            ViewBag.Opportunity = opportunity;
+            ViewBag.OppId = id.Value;
+            ViewBag.Programs = new SelectList(await _context.Programs.AsNoTracking().ToListAsync(), "ProgramId", "Name");
+            return View();
         }
 
-        private bool OpportunityExists(int id)
+        // POST: Opportunities/AddEligibleProgram
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddEligibleProgram(int oppId, int programId)
         {
-            return _context.Opportunities.Any(o => o.OppId == id);
+            if (!IsCoordinator()) return GetRole() == null ? RedirectToPickUser() : Forbid();
+
+            var existing = await LoadOpportunityDetailsAsync(oppId);
+            if (existing == null) return NotFound();
+            if (!CanManageOpportunityType(existing.Type)) return Forbid();
+
+            try
+            {
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.AddEligibleProgram @opp_id={oppId}, @program_id={programId}");
+                TempData["StatusMessage"] = "Eligible program added successfully.";
+                return RedirectToAction(nameof(Details), new { id = oppId });
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = "Could not add eligible program. " + ex.GetBaseException().Message;
+                return RedirectToAction(nameof(AddEligibleProgram), new { id = oppId });
+            }
         }
     }
 }

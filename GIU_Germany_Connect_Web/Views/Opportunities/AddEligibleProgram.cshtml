@@ -1,0 +1,39 @@
+@{
+    ViewData["Title"] = "Add Eligible Program";
+    var opportunity = ViewBag.Opportunity as GIU_Germany_Connect_Web.Models.Opportunity;
+    var oppId = (int)(ViewBag.OppId ?? 0);
+}
+
+<h1>Add Eligible Program</h1>
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <div class="alert alert-success">@statusMessage</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (opportunity != null)
+{
+    <div class="mb-3">
+        <strong>Opportunity:</strong> @opportunity.Title (@opportunity.Type)
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="AddEligibleProgram" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="oppId" value="@oppId" />
+            <div class="form-group mb-2">
+                <label class="control-label">Program</label>
+                <select name="programId" class="form-control" asp-items="ViewBag.Programs"></select>
+            </div>
+            <div class="form-group mt-3">
+                <button type="submit" class="btn btn-primary">Add Eligible Program</button>
+                <a asp-action="Details" asp-route-id="@oppId" class="btn btn-secondary">Back</a>
+            </div>
+        </form>
+    </div>
+</div>

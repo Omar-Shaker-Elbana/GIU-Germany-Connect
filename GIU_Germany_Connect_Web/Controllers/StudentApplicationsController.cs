@@ -1,3 +1,4 @@
+using System.Data;
 using GIU_Germany_Connect_Web.Data;
 using GIU_Germany_Connect_Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +24,89 @@ public class StudentApplicationsController : Controller
 
     private IActionResult RedirectToPickUser()
     {
-        return RedirectToAction("PickUser", "Dev", new { returnUrl = Request.Path + Request.QueryString });
+        return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
+    }
+
+    private static DateOnly GetDateOnly(IDataRecord reader, string column)
+    {
+        var value = reader[column];
+        if (value is DateOnly d) return d;
+        return DateOnly.FromDateTime((DateTime)value);
+    }
+
+    private async Task<List<Opportunity>> QueryOpportunitiesFromBrowseAsync(string? type)
+    {
+        var list = new List<Opportunity>();
+        var conn = _context.Database.GetDbConnection();
+        await _context.Database.OpenConnectionAsync();
+        try
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT opp_id, title, type, status, app_open_date, app_close_date, remaining_capacity, location_mode FROM dbo.BrowseOpenOpportunities(@type)";
+            var p = cmd.CreateParameter();
+            p.ParameterName = "@type";
+            p.Value = (object?)type ?? DBNull.Value;
+            cmd.Parameters.Add(p);
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                list.Add(new Opportunity
+                {
+                    OppId = Convert.ToInt32(reader["opp_id"]),
+                    Title = reader["title"]?.ToString() ?? string.Empty,
+                    Type = reader["type"] == DBNull.Value ? null : reader["type"]?.ToString(),
+                    Status = reader["status"]?.ToString() ?? "Open",
+                    AppOpenDate = GetDateOnly(reader, "app_open_date"),
+                    AppCloseDate = GetDateOnly(reader, "app_close_date"),
+                    Capacity = reader["remaining_capacity"] == DBNull.Value ? null : Convert.ToInt32(reader["remaining_capacity"]),
+                    LocationMode = reader["location_mode"] == DBNull.Value ? null : reader["location_mode"]?.ToString()
+                });
+            }
+        }
+        finally
+        {
+            await _context.Database.CloseConnectionAsync();
+        }
+        return list;
+    }
+
+    private static DateOnly? GetNullableDateOnly(IDataRecord reader, string column)
+    {
+        var value = reader[column];
+        if (value == DBNull.Value) return null;
+        if (value is DateOnly d) return d;
+        return DateOnly.FromDateTime((DateTime)value);
+    }
+
+    private static DateTime? GetNullableDateTime(IDataRecord reader, string column)
+    {
+        var value = reader[column];
+        if (value == DBNull.Value) return null;
+        return (DateTime)value;
+    }
+
+    private static string? GetNullableString(IDataRecord reader, string column)
+    {
+        var value = reader[column];
+        return value == DBNull.Value ? null : value.ToString();
+    }
+
+    private static int? GetNullableInt(IDataRecord reader, string column)
+    {
+        var value = reader[column];
+        return value == DBNull.Value ? null : Convert.ToInt32(value);
+    }
+
+    private async Task<List<string>> GetOpenOpportunityTypesAsync()
+    {
+        var rows = await QueryOpportunitiesFromBrowseAsync(null);
+        return rows
+            .Where(r => !string.IsNullOrWhiteSpace(r.Type))
+            .Select(r => r.Type!)
+            .Distinct()
+            .OrderBy(t => t)
+            .ToList();
     }
 
     // GET: /StudentApplications?type=Thesis
@@ -32,31 +115,11 @@ public class StudentApplicationsController : Controller
         var studentId = CurrentStudentId();
         if (studentId == null) return RedirectToPickUser();
 
-        var types = await _context.Opportunities
-            .AsNoTracking()
-            .Where(o => o.Status == "Open" && o.Type != null)
-            .Select(o => o.Type!)
-            .Distinct()
-            .OrderBy(t => t)
-            .ToListAsync();
-
-        var query = _context.Opportunities
-            .AsNoTracking()
-            .Where(o => o.Status == "Open");
-
-        if (!string.IsNullOrWhiteSpace(type))
-        {
-            query = query.Where(o => o.Type == type);
-        }
-
-        var opportunities = await query
-            .OrderBy(o => o.AppCloseDate)
-            .ThenBy(o => o.Title)
-            .ToListAsync();
-
+        ViewBag.Types = await GetOpenOpportunityTypesAsync();
         ViewBag.SelectedType = type;
-        ViewBag.Types = types;
-        ViewBag.StudentId = studentId.Value;
+
+        var selectedType = string.IsNullOrWhiteSpace(type) ? null : type;
+        var opportunities = await QueryOpportunitiesFromBrowseAsync(selectedType);
         return View(opportunities);
     }
 
@@ -66,13 +129,11 @@ public class StudentApplicationsController : Controller
         var studentId = CurrentStudentId();
         if (studentId == null) return RedirectToPickUser();
 
-        // ViewEligibleOpportunities returns Opportunity-shaped rows (o.*).
         var opportunities = await _context.Opportunities
             .FromSqlInterpolated($"SELECT * FROM dbo.ViewEligibleOpportunities({studentId.Value})")
             .AsNoTracking()
             .ToListAsync();
 
-        ViewBag.StudentId = studentId.Value;
         return View(opportunities);
     }
 
@@ -81,31 +142,96 @@ public class StudentApplicationsController : Controller
     {
         var studentId = CurrentStudentId();
         if (studentId == null) return RedirectToPickUser();
-
         if (id == null) return NotFound();
 
-        var opportunity = await _context.Opportunities
-            .AsNoTracking()
-            .Include(o => o.Agreement)
-            .Include(o => o.OfferedByRep)
-            .Include(o => o.OppLanguageReqs)
-            .Include(o => o.Courses)
-            .Include(o => o.Skills)
-            .Include(o => o.Programs)
-            .Include(o => o.Fields)
-            .Include(o => o.OppRelevantDates)
-            .Include(o => o.ShortProgram)
-            .Include(o => o.ThesisTopic)
-            .Include(o => o.MobilityProgram)
-            .FirstOrDefaultAsync(o => o.OppId == id);
+        Opportunity? opportunity = null;
+        var conn = _context.Database.GetDbConnection();
+        await _context.Database.OpenConnectionAsync();
+        try
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT * FROM dbo.ViewOpportunityDetails(@opp_id)";
+            var p = cmd.CreateParameter();
+            p.ParameterName = "@opp_id";
+            p.Value = id.Value;
+            cmd.Parameters.Add(p);
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                opportunity = new Opportunity
+                {
+                    OppId = Convert.ToInt32(reader["opp_id"]),
+                    Title = reader["title"].ToString() ?? string.Empty,
+                    Description = GetNullableString(reader, "description"),
+                    Type = GetNullableString(reader, "type"),
+                    Status = reader["status"].ToString() ?? string.Empty,
+                    AppOpenDate = GetDateOnly(reader, "app_open_date"),
+                    AppCloseDate = GetDateOnly(reader, "app_close_date"),
+                    Capacity = GetNullableInt(reader, "capacity"),
+                    LocationMode = GetNullableString(reader, "location_mode"),
+                    AgreementId = GetNullableInt(reader, "agreement_id"),
+                    OfferedByRepId = GetNullableInt(reader, "offered_by_rep_id")
+                };
+
+                // Requirement/subtype details come from the same M2 function result.
+                ViewBag.FieldName = GetNullableString(reader, "field_name");
+                ViewBag.ProgramName = GetNullableString(reader, "program_name");
+                ViewBag.PrerequisiteCourse = GetNullableString(reader, "prerequisite_course");
+                ViewBag.SkillName = GetNullableString(reader, "skill_name");
+                ViewBag.LanguageReq = GetNullableString(reader, "language_req");
+
+                ViewBag.ShortDuration = GetNullableString(reader, "short_duration");
+                ViewBag.ShortLocation = GetNullableString(reader, "short_location");
+                ViewBag.HostingArrangements = GetNullableString(reader, "hosting_arrangements");
+                ViewBag.ShortHostUniId = GetNullableInt(reader, "short_host_uni_id");
+
+                ViewBag.MobilityType = GetNullableString(reader, "mobility_type");
+                ViewBag.MobilityDuration = GetNullableString(reader, "mobility_duration");
+                ViewBag.SendingUniId = GetNullableInt(reader, "sending_uni_id");
+                ViewBag.MobilityHostUniId = GetNullableInt(reader, "mobility_host_uni_id");
+
+                ViewBag.ExpectedOutcomes = GetNullableString(reader, "expected_outcomes");
+                ViewBag.FundingInfo = GetNullableString(reader, "funding_info");
+                ViewBag.TravelInfo = GetNullableString(reader, "travel_info");
+                ViewBag.AccommodationInfo = GetNullableString(reader, "accommodation_info");
+                ViewBag.ProviderId = GetNullableInt(reader, "provider_id");
+                ViewBag.SupervisorId = GetNullableInt(reader, "supervisor_id");
+                ViewBag.CoSupervisorId = GetNullableInt(reader, "co_supervisor_id");
+            }
+        }
+        finally
+        {
+            await _context.Database.CloseConnectionAsync();
+        }
 
         if (opportunity == null) return NotFound();
+        bool alreadyApplied = false;
+        var conn2 = _context.Database.GetDbConnection();
+        await _context.Database.OpenConnectionAsync();
+        try
+        {
+            using var cmd = conn2.CreateCommand();
+            cmd.CommandText = "SELECT opp_id FROM dbo.ViewMyApplications(@student_id)";
+            var p = cmd.CreateParameter();
+            p.ParameterName = "@student_id";
+            p.Value = studentId.Value;
+            cmd.Parameters.Add(p);
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                if (!reader.IsDBNull(0) && Convert.ToInt32(reader[0]) == id.Value)
+                {
+                    alreadyApplied = true;
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            await _context.Database.CloseConnectionAsync();
+        }
 
-        var alreadyApplied = await _context.Applications
-            .AsNoTracking()
-            .AnyAsync(a => a.StudentId == studentId.Value && a.OppId == id.Value);
-
-        ViewBag.StudentId = studentId.Value;
         ViewBag.AlreadyApplied = alreadyApplied;
         return View(opportunity);
     }
@@ -118,47 +244,52 @@ public class StudentApplicationsController : Controller
         var studentId = CurrentStudentId();
         if (studentId == null) return RedirectToPickUser();
 
-        var opportunity = await _context.Opportunities.AsNoTracking().FirstOrDefaultAsync(o => o.OppId == oppId);
-        if (opportunity == null) return NotFound();
+        string message = "Could not submit the application. Please try again.";
+        bool success = false;
 
-        if (!string.Equals(opportunity.Status, "Open", StringComparison.OrdinalIgnoreCase))
+        var conn = _context.Database.GetDbConnection();
+        await _context.Database.OpenConnectionAsync();
+        try
         {
-            TempData["ErrorMessage"] = "Cannot apply: this opportunity is not open.";
-            return RedirectToAction(nameof(Details), new { id = oppId });
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "dbo.SubmitApplication";
+            cmd.CommandType = CommandType.StoredProcedure;
+
+            var pStudent = cmd.CreateParameter();
+            pStudent.ParameterName = "@student_id";
+            pStudent.Value = studentId.Value;
+            cmd.Parameters.Add(pStudent);
+
+            var pOpp = cmd.CreateParameter();
+            pOpp.ParameterName = "@opp_id";
+            pOpp.Value = oppId;
+            cmd.Parameters.Add(pOpp);
+
+            var pInfo = cmd.CreateParameter();
+            pInfo.ParameterName = "@info";
+            pInfo.Value = (object?)info ?? DBNull.Value;
+            cmd.Parameters.Add(pInfo);
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                success = !reader.IsDBNull(reader.GetOrdinal("Success")) && Convert.ToBoolean(reader["Success"]);
+                message = reader["Message"]?.ToString() ?? message;
+            }
+        }
+        finally
+        {
+            await _context.Database.CloseConnectionAsync();
         }
 
-        var alreadyApplied = await _context.Applications.AnyAsync(a => a.StudentId == studentId.Value && a.OppId == oppId);
-        if (alreadyApplied)
+        if (success)
         {
-            TempData["ErrorMessage"] = "You have already applied for this opportunity.";
-            return RedirectToAction(nameof(Details), new { id = oppId });
+            TempData["StatusMessage"] = message;
+            return RedirectToAction(nameof(MyApplications));
         }
 
-        var isEligible = await _context.Opportunities
-            .FromSqlInterpolated($"SELECT * FROM dbo.ViewEligibleOpportunities({studentId.Value})")
-            .AsNoTracking()
-            .AnyAsync(o => o.OppId == oppId);
-
-        if (!isEligible)
-        {
-            TempData["ErrorMessage"] = "Cannot apply: you are not eligible for this opportunity.";
-            return RedirectToAction(nameof(Details), new { id = oppId });
-        }
-
-        var application = new Application
-        {
-            StudentId = studentId.Value,
-            OppId = oppId,
-            AppDate = DateOnly.FromDateTime(DateTime.Today),
-            Status = "Pending",
-            Info = info
-        };
-
-        _context.Applications.Add(application);
-        await _context.SaveChangesAsync();
-
-        TempData["StatusMessage"] = "Application submitted successfully.";
-        return RedirectToAction(nameof(MyApplications));
+        TempData["ErrorMessage"] = message;
+        return RedirectToAction(nameof(Details), new { id = oppId });
     }
 
     // GET: /StudentApplications/MyApplications
@@ -167,16 +298,53 @@ public class StudentApplicationsController : Controller
         var studentId = CurrentStudentId();
         if (studentId == null) return RedirectToPickUser();
 
-        var applications = await _context.Applications
-            .AsNoTracking()
-            .Include(a => a.Opp)
-            .Include(a => a.Interviews)
-            .Where(a => a.StudentId == studentId.Value)
-            .OrderByDescending(a => a.AppDate)
-            .ThenByDescending(a => a.AppId)
-            .ToListAsync();
+        var applications = new List<Application>();
+        var nextInterviewByAppId = new Dictionary<int, DateTime?>();
 
-        ViewBag.StudentId = studentId.Value;
+        var conn = _context.Database.GetDbConnection();
+        await _context.Database.OpenConnectionAsync();
+        try
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT * FROM dbo.ViewMyApplications(@student_id)";
+            var p = cmd.CreateParameter();
+            p.ParameterName = "@student_id";
+            p.Value = studentId.Value;
+            cmd.Parameters.Add(p);
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var appId = Convert.ToInt32(reader["app_id"]);
+                var oppId = Convert.ToInt32(reader["opp_id"]);
+                applications.Add(new Application
+                {
+                    AppId = appId,
+                    StudentId = studentId.Value,
+                    OppId = oppId,
+                    AppDate = GetNullableDateOnly(reader, "app_date"),
+                    Status = GetNullableString(reader, "status"),
+                    DecisionDate = GetNullableDateOnly(reader, "decision_date"),
+                    Opp = new Opportunity
+                    {
+                        OppId = oppId,
+                        Title = reader["title"]?.ToString() ?? string.Empty,
+                        Type = GetNullableString(reader, "type"),
+                        Status = string.Empty,
+                        AppOpenDate = default,
+                        AppCloseDate = default
+                    }
+                });
+
+                nextInterviewByAppId[appId] = GetNullableDateTime(reader, "next_interview");
+            }
+        }
+        finally
+        {
+            await _context.Database.CloseConnectionAsync();
+        }
+
+        ViewBag.NextInterviewByAppId = nextInterviewByAppId;
         return View(applications);
     }
 
@@ -188,25 +356,44 @@ public class StudentApplicationsController : Controller
         var studentId = CurrentStudentId();
         if (studentId == null) return RedirectToPickUser();
 
-        var application = await _context.Applications
-            .FirstOrDefaultAsync(a => a.AppId == appId && a.StudentId == studentId.Value);
+        string message = "Could not withdraw the application. Please try again.";
+        bool success = false;
 
-        if (application == null)
+        var conn = _context.Database.GetDbConnection();
+        await _context.Database.OpenConnectionAsync();
+        try
         {
-            TempData["ErrorMessage"] = "Application not found.";
-            return RedirectToAction(nameof(MyApplications));
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "dbo.WithdrawApplication";
+            cmd.CommandType = CommandType.StoredProcedure;
+
+            var pApp = cmd.CreateParameter();
+            pApp.ParameterName = "@app_id";
+            pApp.Value = appId;
+            cmd.Parameters.Add(pApp);
+
+            var pStudent = cmd.CreateParameter();
+            pStudent.ParameterName = "@student_id";
+            pStudent.Value = studentId.Value;
+            cmd.Parameters.Add(pStudent);
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                success = !reader.IsDBNull(reader.GetOrdinal("Success")) && Convert.ToBoolean(reader["Success"]);
+                message = reader["Message"]?.ToString() ?? message;
+            }
+        }
+        finally
+        {
+            await _context.Database.CloseConnectionAsync();
         }
 
-        if (!string.Equals(application.Status, "Pending", StringComparison.OrdinalIgnoreCase))
-        {
-            TempData["ErrorMessage"] = "Only pending applications can be withdrawn.";
-            return RedirectToAction(nameof(MyApplications));
-        }
+        if (success)
+            TempData["StatusMessage"] = message;
+        else
+            TempData["ErrorMessage"] = message;
 
-        application.Status = "Withdrawn";
-        await _context.SaveChangesAsync();
-
-        TempData["StatusMessage"] = "Application withdrawn successfully.";
         return RedirectToAction(nameof(MyApplications));
     }
 }

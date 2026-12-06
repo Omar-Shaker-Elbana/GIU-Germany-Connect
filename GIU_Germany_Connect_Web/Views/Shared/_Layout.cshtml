@@ -55,19 +55,55 @@
                         @{
                             var devName = Context.Session.GetString(DevSession.DisplayName);
                             var devRole = Context.Session.GetString(DevSession.Role);
+                            var profilePic = Context.Session.GetString(DevSession.ProfilePicture);
+                            var initials = "?";
+                            if (!string.IsNullOrWhiteSpace(devName))
+                            {
+                                var parts = devName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                                initials = parts.Length == 1
+                                    ? parts[0].Substring(0, 1).ToUpperInvariant()
+                                    : (parts[0].Substring(0, 1) + parts[^1].Substring(0, 1)).ToUpperInvariant();
+                            }
                         }
                         @if (!string.IsNullOrWhiteSpace(devName))
                         {
-                            <span class="nav-user-badge" title="Current dev session">
-                                <span class="nav-user-dot" aria-hidden="true"></span>
-                                <span class="nav-user-text">@devName <span class="nav-user-role">(@devRole)</span></span>
-                            </span>
-                            <form asp-controller="Dev" asp-action="Clear" method="post" class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-glass btn-sm">Clear</button>
-                            </form>
+                            <div class="dropdown">
+                                <a class="nav-user-badge nav-user-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    @if (!string.IsNullOrWhiteSpace(profilePic))
+                                    {
+                                        <img src="@profilePic" alt="" class="nav-avatar" />
+                                    }
+                                    else
+                                    {
+                                        <span class="nav-avatar nav-avatar-initials" aria-hidden="true">@initials</span>
+                                    }
+                                    <span class="nav-user-text">@devName <span class="nav-user-role">(@devRole)</span></span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark glass-dropdown">
+                                    <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">Profile</a></li>
+                                    @if (devRole == DevSession.RoleAdmin)
+                                    {
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddStudent">Add Student</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddGiuAcademic">Add GIU Academic</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddPartnerProfessor">Add Partner Professor</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddCompanyRep">Add Company Representative</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="ViewPerson">View / Manage Person</a></li>
+                                    }
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="dropdown-item text-start w-100">Log out</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
                         }
-                        <a class="btn btn-primary-glow btn-sm" asp-controller="Dev" asp-action="PickUser">Switch User</a>
+                        else
+                        {
+                            <a class="btn btn-primary-glow btn-sm" asp-controller="Account" asp-action="Login">Log in</a>
+                        }
                     </div>
                 </div>
             </div>

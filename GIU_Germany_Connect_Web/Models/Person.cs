@@ -15,6 +15,10 @@ public partial class Person
 
     public string? AccountStatus { get; set; }
 
+    public string? Password { get; set; }
+
+    public string? ProfilePicture { get; set; }
+
     public virtual CompanyRep? CompanyRep { get; set; }
 
     public virtual GiuAcademic? GiuAcademic { get; set; }
@@ -28,4 +32,6 @@ public partial class Person
     public virtual Student? Student { get; set; }
 
     public virtual TopicProvider? TopicProvider { get; set; }
+
+    public virtual SystemAdmin? SystemAdmin { get; set; }
 }

@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "Log in";
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <h1>Log in</h1>
+
+        @if (TempData["StatusMessage"] is string statusMessage)
+        {
+            <div class="alert alert-success">@statusMessage</div>
+        }
+        @if (ViewBag.Error is string error)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+
+        <form asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <div class="form-group mb-3">
+                <label class="form-label" for="email">Email</label>
+                <input class="form-control" id="email" name="email" type="email" required />
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="password">Password</label>
+                <input class="form-control" id="password" name="password" type="password" required />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Log in</button>
+        </form>
+
+        <hr />
+        <p class="mb-1">System admin? <a asp-action="RegisterAdmin">Register an admin account</a></p>
+        <p class="text-muted small">Dev/testing: <a asp-controller="Dev" asp-action="PickUser">switch dev user</a></p>
+    </div>
+</div>

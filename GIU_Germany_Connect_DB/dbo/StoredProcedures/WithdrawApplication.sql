@@ -1,19 +1,21 @@
 
-CREATE PROCEDURE WithdrawApplication
+ALTER PROCEDURE dbo.WithdrawApplication
     @app_id INT, @student_id INT
 AS
 BEGIN
+    SET NOCOUNT ON;
+
     IF (SELECT COUNT(*) FROM Application
         WHERE app_id = @app_id AND student_id = @student_id AND status = 'Pending') = 0
     BEGIN
-        PRINT 'Cannot withdraw application. It was not found or is no longer pending.';
+        SELECT CAST(0 AS bit) AS Success, 'Cannot withdraw application. It was not found or is no longer pending.' AS Message;
     END
     ELSE
     BEGIN
         UPDATE Application
         SET status = 'Withdrawn'
         WHERE app_id = @app_id AND student_id = @student_id;
-        PRINT 'Application withdrawn successfully.';
+        SELECT CAST(1 AS bit) AS Success, 'Application withdrawn successfully.' AS Message;
     END
 END;
 

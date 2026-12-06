@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Add GIU Academic";
+}
+<h1>Add GIU Academic</h1>
+@if (ViewBag.Error is string err) { <div class="alert alert-danger">@err</div> }
+<form method="post">
+    @Html.AntiForgeryToken()
+    <div class="mb-2"><label class="form-label">Full name</label><input name="fullName" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Phone</label><input name="phone" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Academic Rank</label><input name="academicRank" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Department ID</label><input name="deptId" type="number" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Password</label><input name="password" type="password" class="form-control" required /></div>
+    <button class="btn btn-primary" type="submit">Create GIU Academic</button>
+    <a asp-action="Index" class="btn btn-secondary">Back</a>
+</form>

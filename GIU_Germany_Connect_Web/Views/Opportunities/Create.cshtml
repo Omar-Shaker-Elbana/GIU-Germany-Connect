@@ -1,74 +1,85 @@
 @model GIU_Germany_Connect_Web.Models.Opportunity
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Create Opportunity";
+    var role = ViewBag.Role as string;
 }
 
-<h1>Create</h1>
+<h1>Create Opportunity</h1>
+@if (TempData["ErrorMessage"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
 
-<h4>Opportunity</h4>
-<hr />
 <div class="row">
-    <div class="col-md-4">
+    <div class="col-md-8">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
+
+            <div class="form-group mb-2">
+                <label asp-for="Type" class="control-label"></label>
+                <select asp-for="Type" class="form-control" asp-items="ViewBag.TypeOptions" id="oppType"></select>
+                <span asp-validation-for="Type" class="text-danger"></span>
+            </div>
+            <div class="form-group mb-2">
                 <label asp-for="Title" class="control-label"></label>
                 <input asp-for="Title" class="form-control" />
                 <span asp-validation-for="Title" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            <div class="form-group mb-2">
                 <label asp-for="Description" class="control-label"></label>
-                <input asp-for="Description" class="form-control" />
-                <span asp-validation-for="Description" class="text-danger"></span>
+                <textarea asp-for="Description" class="form-control"></textarea>
             </div>
-            <div class="form-group">
-                <label asp-for="Type" class="control-label"></label>
-                <select asp-for="Type" class="form-control" asp-items="ViewBag.TypeOptions"></select>
-                <span asp-validation-for="Type" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Status" class="control-label"></label>
-                <input asp-for="Status" class="form-control" />
-                <span asp-validation-for="Status" class="text-danger"></span>
-            </div>
-            <div class="form-group">
+            <div class="form-group mb-2">
                 <label asp-for="AppOpenDate" class="control-label"></label>
-                <input asp-for="AppOpenDate" class="form-control" />
-                <span asp-validation-for="AppOpenDate" class="text-danger"></span>
+                <input asp-for="AppOpenDate" class="form-control" type="date" />
             </div>
-            <div class="form-group">
+            <div class="form-group mb-2">
                 <label asp-for="AppCloseDate" class="control-label"></label>
-                <input asp-for="AppCloseDate" class="form-control" />
-                <span asp-validation-for="AppCloseDate" class="text-danger"></span>
+                <input asp-for="AppCloseDate" class="form-control" type="date" />
             </div>
-            <div class="form-group">
+            <div class="form-group mb-2">
                 <label asp-for="Capacity" class="control-label"></label>
                 <input asp-for="Capacity" class="form-control" />
-                <span asp-validation-for="Capacity" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            <div class="form-group mb-2">
                 <label asp-for="LocationMode" class="control-label"></label>
                 <input asp-for="LocationMode" class="form-control" />
-                <span asp-validation-for="LocationMode" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <label asp-for="AgreementId" class="control-label"></label>
-                <select asp-for="AgreementId" class ="form-control" asp-items="ViewBag.AgreementId"></select>
+            <div class="form-group mb-2">
+                <label asp-for="AgreementId" class="control-label">Agreement</label>
+                <select asp-for="AgreementId" class="form-control" asp-items="ViewBag.AgreementId"></select>
             </div>
-            <div class="form-group">
-                <label asp-for="OfferedByRepId" class="control-label"></label>
-                <select asp-for="OfferedByRepId" class ="form-control" asp-items="ViewBag.OfferedByRepId"></select>
-            </div>
-            <div class="form-group">
+
+            <hr />
+            <h5>Short Program fields</h5>
+            <div class="form-group mb-2"><label class="control-label">Duration</label><input name="duration" class="form-control" /></div>
+            <div class="form-group mb-2"><label class="control-label">Location</label><input name="location" class="form-control" /></div>
+            <div class="form-group mb-2"><label class="control-label">Hosting Arrangements</label><input name="hostingArrangements" class="form-control" /></div>
+            <div class="form-group mb-2"><label class="control-label">Host University</label><select name="hostUniId" class="form-control" asp-items="ViewBag.HostUniId"><option value="">-- select --</option></select></div>
+
+            <hr />
+            <h5>Mobility Program fields</h5>
+            <div class="form-group mb-2"><label class="control-label">Mobility Type</label><input name="mobilityType" class="form-control" /></div>
+            <div class="form-group mb-2"><label class="control-label">Mobility Duration</label><input name="mobilityDuration" class="form-control" /></div>
+            <div class="form-group mb-2"><label class="control-label">Sending University</label><select name="sendingUniId" class="form-control" asp-items="ViewBag.HostUniId"><option value="">-- select --</option></select></div>
+            <div class="form-group mb-2"><label class="control-label">Host University</label><select name="mobilityHostUniId" class="form-control" asp-items="ViewBag.HostUniId"><option value="">-- select --</option></select></div>
+
+            <hr />
+            <h5>Thesis Topic fields</h5>
+            <div class="form-group mb-2"><label class="control-label">Expected Outcomes</label><input name="expectedOutcomes" class="form-control" /></div>
+            <div class="form-group mb-2"><label class="control-label">Funding Info</label><input name="fundingInfo" class="form-control" /></div>
+            <div class="form-group mb-2"><label class="control-label">Travel Info</label><input name="travelInfo" class="form-control" /></div>
+            <div class="form-group mb-2"><label class="control-label">Accommodation Info</label><input name="accommodationInfo" class="form-control" /></div>
+            <div class="form-group mb-2"><label class="control-label">Supervisor ID</label><input name="supervisorId" class="form-control" type="number" /></div>
+            <div class="form-group mb-2"><label class="control-label">Co-Supervisor ID</label><input name="coSupervisorId" class="form-control" type="number" /></div>
+
+            <div class="form-group mt-3">
                 <input type="submit" value="Create" class="btn btn-primary" />
+                <a asp-action="Index" class="btn btn-secondary">Back to List</a>
             </div>
         </form>
     </div>
-</div>
-
-<div>
-    <a asp-action="Index">Back to List</a>
 </div>
 
 @section Scripts {

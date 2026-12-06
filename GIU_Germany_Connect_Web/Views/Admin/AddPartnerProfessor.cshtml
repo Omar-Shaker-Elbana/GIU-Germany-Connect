@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "Add Partner Professor";
+}
+<h1>Add Partner Professor</h1>
+@if (ViewBag.Error is string err) { <div class="alert alert-danger">@err</div> }
+<form method="post">
+    @Html.AntiForgeryToken()
+    <div class="mb-2"><label class="form-label">Full name</label><input name="fullName" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Phone</label><input name="phone" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Title</label><input name="title" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Partner Department ID</label><input name="pdeptId" type="number" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Password</label><input name="password" type="password" class="form-control" required /></div>
+    <button class="btn btn-primary" type="submit">Create Partner Professor</button>
+    <a asp-action="Index" class="btn btn-secondary">Back</a>
+</form>

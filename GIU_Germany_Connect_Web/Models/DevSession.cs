@@ -5,8 +5,10 @@ public static class DevSession
     public const string PersonId = "Dev.PersonId";
     public const string Role = "Dev.Role";
     public const string DisplayName = "Dev.DisplayName";
+    public const string ProfilePicture = "Dev.ProfilePicture";
 
     public const string RoleStudent = "Student";
     public const string RoleTopicProvider = "TopicProvider";
     public const string RoleCoordinator = "Coordinator";
+    public const string RoleAdmin = "Admin";
 }
