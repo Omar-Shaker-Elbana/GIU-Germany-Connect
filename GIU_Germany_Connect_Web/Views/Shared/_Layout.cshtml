@@ -3,48 +3,90 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - GIU_Germany_Connect_Web</title>
+    <title>@ViewData["Title"] - GIU Germany Connect</title>
     <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/GIU_Germany_Connect_Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">GIU_Germany_Connect_Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div class="bg-orb orb-1" aria-hidden="true"></div>
+    <div class="bg-orb orb-2" aria-hidden="true"></div>
+    <div class="bg-orb orb-3" aria-hidden="true"></div>
+
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg navbar-dark glass-nav" aria-label="Main navigation">
+            <div class="container">
+                <a class="navbar-brand brand-mark" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="brand-icon" aria-hidden="true">◆</span>
+                    <span>GIU Germany Connect</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Courses" asp-action="Index">Courses</a>
+                            <a class="nav-link" asp-area="" asp-controller="Courses" asp-action="Index">Courses</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+                        @if (Context.Session.GetString(DevSession.Role) == DevSession.RoleCoordinator
+                             || Context.Session.GetString(DevSession.Role) == DevSession.RoleTopicProvider)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Opportunities" asp-action="Index">Opportunities</a>
+                            </li>
+                        }
+                        @if (Context.Session.GetString(DevSession.Role) == DevSession.RoleStudent)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="StudentApplications" asp-action="Index">Applications</a>
+                            </li>
+                        }
                     </ul>
+                    <div class="nav-actions d-flex align-items-center gap-2">
+                        @{
+                            var devName = Context.Session.GetString(DevSession.DisplayName);
+                            var devRole = Context.Session.GetString(DevSession.Role);
+                        }
+                        @if (!string.IsNullOrWhiteSpace(devName))
+                        {
+                            <span class="nav-user-badge" title="Current dev session">
+                                <span class="nav-user-dot" aria-hidden="true"></span>
+                                <span class="nav-user-text">@devName <span class="nav-user-role">(@devRole)</span></span>
+                            </span>
+                            <form asp-controller="Dev" asp-action="Clear" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-glass btn-sm">Clear</button>
+                            </form>
+                        }
+                        <a class="btn btn-primary-glow btn-sm" asp-controller="Dev" asp-action="PickUser">Switch User</a>
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+
+    <div class="page-shell container">
+        <main id="main-content" role="main" class="pb-4">
             @RenderBody()
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - GIU_Germany_Connect_Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p class="mb-0">&copy; 2026 GIU Germany Connect</p>
+            <p class="mb-0 footer-muted">Academic mobility &amp; collaboration platform</p>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

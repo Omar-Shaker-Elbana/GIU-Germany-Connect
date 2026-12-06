@@ -1,0 +1,181 @@
+@model GIU_Germany_Connect_Web.Models.Opportunity
+
+@{
+    ViewData["Title"] = "Opportunity Details";
+    var alreadyApplied = ViewBag.AlreadyApplied is bool b && b;
+}
+
+<h1>Opportunity Details</h1>
+
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <div class="alert alert-success">@statusMessage</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="mb-3 d-flex gap-2">
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to Browse</a>
+    <a asp-action="Eligible" class="btn btn-outline-secondary">Eligible Opportunities</a>
+    <a asp-action="MyApplications" class="btn btn-outline-secondary">My Applications</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Opportunity</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Title</dt>
+            <dd class="col-sm-9">@Model.Title</dd>
+
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9">@Model.Description</dd>
+
+            <dt class="col-sm-3">Type</dt>
+            <dd class="col-sm-9">@Model.Type</dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">@Model.Status</dd>
+
+            <dt class="col-sm-3">Location Mode</dt>
+            <dd class="col-sm-9">@Model.LocationMode</dd>
+
+            <dt class="col-sm-3">Application Open Date</dt>
+            <dd class="col-sm-9">@Model.AppOpenDate</dd>
+
+            <dt class="col-sm-3">Application Close Date</dt>
+            <dd class="col-sm-9">@Model.AppCloseDate</dd>
+
+            <dt class="col-sm-3">Capacity</dt>
+            <dd class="col-sm-9">@Model.Capacity</dd>
+
+            <dt class="col-sm-3">Agreement</dt>
+            <dd class="col-sm-9">@(Model.AgreementId?.ToString() ?? "-")</dd>
+
+            <dt class="col-sm-3">Offered By Rep</dt>
+            <dd class="col-sm-9">@(Model.OfferedByRepId?.ToString() ?? "-")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Requirements</div>
+    <div class="card-body">
+        <h6>Eligible Programs</h6>
+        @if (Model.Programs.Any())
+        {
+            <ul>
+            @foreach (var p in Model.Programs)
+            {
+                <li>@p.Name</li>
+            }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No eligible program restrictions listed.</p>
+        }
+
+        <h6>Prerequisite Courses</h6>
+        @if (Model.Courses.Any())
+        {
+            <ul>
+            @foreach (var c in Model.Courses)
+            {
+                <li>@c.Code - @c.Title</li>
+            }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No prerequisite courses listed.</p>
+        }
+
+        <h6>Required Skills</h6>
+        @if (Model.Skills.Any())
+        {
+            <ul>
+            @foreach (var s in Model.Skills)
+            {
+                <li>@s.Name</li>
+            }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No required skills listed.</p>
+        }
+
+        <h6>Language Requirements</h6>
+        @if (Model.OppLanguageReqs.Any())
+        {
+            <ul>
+            @foreach (var l in Model.OppLanguageReqs)
+            {
+                <li>@l.LanguageReq</li>
+            }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No language requirements listed.</p>
+        }
+
+        <h6>Relevant Dates</h6>
+        @if (Model.OppRelevantDates.Any())
+        {
+            <ul>
+            @foreach (var d in Model.OppRelevantDates)
+            {
+                <li>@d.RelevantDate</li>
+            }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No relevant dates listed.</p>
+        }
+
+        <h6>Fields</h6>
+        @if (Model.Fields.Any())
+        {
+            <ul>
+            @foreach (var f in Model.Fields)
+            {
+                <li>@f.Name</li>
+            }
+            </ul>
+        }
+        else
+        {
+            <p class="text-muted">No fields listed.</p>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Apply</div>
+    <div class="card-body">
+        @if (alreadyApplied)
+        {
+            <div class="alert alert-info mb-0">You have already applied to this opportunity.</div>
+        }
+        else if (!string.Equals(Model.Status, "Open", StringComparison.OrdinalIgnoreCase))
+        {
+            <div class="alert alert-warning mb-0">This opportunity is not open for applications.</div>
+        }
+        else
+        {
+            <form asp-action="Apply" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="oppId" value="@Model.OppId" />
+                <div class="mb-3">
+                    <label for="info" class="form-label">Application Info (optional)</label>
+                    <textarea id="info" name="info" class="form-control" rows="3" maxlength="500"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Apply</button>
+            </form>
+        }
+    </div>
+</div>

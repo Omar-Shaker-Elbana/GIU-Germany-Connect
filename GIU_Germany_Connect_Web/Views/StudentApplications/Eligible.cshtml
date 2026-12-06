@@ -1,0 +1,41 @@
+@model IEnumerable<GIU_Germany_Connect_Web.Models.Opportunity>
+
+@{
+    ViewData["Title"] = "Eligible Opportunities";
+}
+
+<h1>Eligible Open Opportunities</h1>
+<p class="text-muted">These are open opportunities you are eligible for (based on your program, prerequisites, and skills).</p>
+
+<div class="mb-3 d-flex gap-2">
+    <a asp-action="Index" class="btn btn-outline-secondary">All Open Opportunities</a>
+    <a asp-action="MyApplications" class="btn btn-outline-secondary">My Applications</a>
+</div>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Type</th>
+            <th>Location Mode</th>
+            <th>Application Close Date</th>
+            <th>Capacity</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+@foreach (var item in Model)
+{
+        <tr>
+            <td>@item.Title</td>
+            <td>@item.Type</td>
+            <td>@item.LocationMode</td>
+            <td>@item.AppCloseDate</td>
+            <td>@item.Capacity</td>
+            <td>
+                <a asp-action="Details" asp-route-id="@item.OppId" class="btn btn-sm btn-outline-primary">Details / Apply</a>
+            </td>
+        </tr>
+}
+    </tbody>
+</table>

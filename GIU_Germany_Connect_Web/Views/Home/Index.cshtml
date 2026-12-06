@@ -1,8 +1,169 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
+    var role = Context.Session.GetString(DevSession.Role);
+    var name = Context.Session.GetString(DevSession.DisplayName);
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+        <p class="hero-badge">
+            <span class="badge-dot" aria-hidden="true"></span>
+            GIU &bull; Germany Collaboration Platform
+        </p>
+
+        <h1 id="hero-title" class="hero-title">
+            Connect learning.
+            <span class="text-glow">Unlock opportunity.</span>
+        </h1>
+
+        <p class="hero-lead">
+            GIU Germany Connect brings students, coordinators, and partners into one clear workspace &mdash;
+            from academic opportunities and applications to collaboration across borders.
+        </p>
+
+        <div class="hero-actions" aria-label="Primary actions">
+            @if (role == DevSession.RoleStudent)
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="StudentApplications" asp-action="Index">
+                    Browse Applications
+                </a>
+                <a class="btn btn-glass btn-lg" asp-controller="StudentApplications" asp-action="MyApplications">
+                    My Applications
+                </a>
+            }
+            else if (role == DevSession.RoleCoordinator || role == DevSession.RoleTopicProvider)
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="Opportunities" asp-action="Index">
+                    Manage Opportunities
+                </a>
+                <a class="btn btn-glass btn-lg" asp-controller="Courses" asp-action="Index">
+                    View Courses
+                </a>
+            }
+            else
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="Dev" asp-action="PickUser">
+                    Choose a Role to Start
+                </a>
+                <a class="btn btn-glass btn-lg" asp-controller="Courses" asp-action="Index">
+                    Explore Courses
+                </a>
+            }
+        </div>
+
+        <div class="hero-stats" aria-label="Platform highlights">
+            <div class="stat">
+                <span class="stat-icon" aria-hidden="true">&#9670;</span>
+                <span>Opportunities in one place</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon" aria-hidden="true">&#8599;</span>
+                <span>Role-based workflows</span>
+            </div>
+            <div class="stat">
+                <span class="stat-icon" aria-hidden="true">&#10003;</span>
+                <span>Track applications clearly</span>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(name))
+        {
+            <p class="mt-4 text-muted mb-0">
+                Signed in as dev user: <strong style="color:#eef5ff;">@name</strong> (@role)
+            </p>
+        }
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+        <div class="floating-card fc-top">
+            <div class="fc-label">Application status</div>
+            <div class="fc-value"><span class="accent">Pending</span> &rarr; Reviewed</div>
+        </div>
+
+        <div class="glass-panel hero-panel-main">
+            <div class="panel-header">
+                <p class="panel-title">Your pathway</p>
+                <span class="panel-pill">Live platform</span>
+            </div>
+
+            <div class="flow-item">
+                <div class="flow-icon blue">&#128269;</div>
+                <div class="flow-text">
+                    <h3>Discover</h3>
+                    <p>Browse open opportunities by type and see what fits your profile.</p>
+                </div>
+            </div>
+
+            <div class="flow-item">
+                <div class="flow-icon purple">&#128196;</div>
+                <div class="flow-text">
+                    <h3>Apply</h3>
+                    <p>Review requirements, submit your application, and keep everything organized.</p>
+                </div>
+            </div>
+
+            <div class="flow-item">
+                <div class="flow-icon green">&#127757;</div>
+                <div class="flow-text">
+                    <h3>Connect</h3>
+                    <p>Move from application to participation through GIU&ndash;Germany collaboration.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="floating-card fc-bottom">
+            <div class="fc-label">Opportunity types</div>
+            <div class="fc-value">Short &bull; Mobility &bull; <span class="accent">Thesis</span></div>
+        </div>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="features-title">
+    <div class="section-header">
+        <p class="section-kicker">Built for clarity</p>
+        <h2 id="features-title" class="section-title">Everything in one glass-clear workspace.</h2>
+        <p class="section-lead">
+            A focused platform for the GIU Germany Connect workflow &mdash; designed to make the next step obvious.
+        </p>
+    </div>
+
+    <div class="feature-grid">
+        <article class="feature-card">
+            <div class="feature-icon blue" aria-hidden="true">&#127891;</div>
+            <h3>For Students</h3>
+            <p>Browse open opportunities, check eligibility, apply with confidence, and track your application status in one place.</p>
+        </article>
+
+        <article class="feature-card">
+            <div class="feature-icon purple" aria-hidden="true">&#9881;</div>
+            <h3>For Coordinators</h3>
+            <p>Create and manage short programs and mobility opportunities with clear controls and role-based access.</p>
+        </article>
+
+        <article class="feature-card">
+            <div class="feature-icon green" aria-hidden="true">&#129309;</div>
+            <h3>For Partners</h3>
+            <p>Support thesis topics and collaboration workflows that connect academic goals with real opportunities.</p>
+        </article>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="cta-title">
+    <div class="cta-band">
+        <div>
+            <h2 id="cta-title">Ready to explore?</h2>
+            <p>Pick a role and jump into the flow that matters to you.</p>
+        </div>
+        <div class="cta-actions">
+            <a class="btn btn-primary btn-lg" asp-controller="Dev" asp-action="PickUser">Switch User</a>
+            @if (role == DevSession.RoleStudent)
+            {
+                <a class="btn btn-glass btn-lg" asp-controller="StudentApplications" asp-action="Eligible">See Eligible Opportunities</a>
+            }
+            else
+            {
+                <a class="btn btn-glass btn-lg" asp-controller="Courses" asp-action="Index">View Courses</a>
+            }
+        </div>
+    </div>
+</section>

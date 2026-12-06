@@ -1,0 +1,12 @@
+﻿namespace GIU_Germany_Connect_Web.Models;
+
+public static class DevSession
+{
+    public const string PersonId = "Dev.PersonId";
+    public const string Role = "Dev.Role";
+    public const string DisplayName = "Dev.DisplayName";
+
+    public const string RoleStudent = "Student";
+    public const string RoleTopicProvider = "TopicProvider";
+    public const string RoleCoordinator = "Coordinator";
+}
