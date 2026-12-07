@@ -29,7 +29,7 @@ public class StudentProfileController : Controller
 
     private IActionResult RedirectToPickUser()
     {
-        return RedirectToAction("PickUser", "Dev", new { returnUrl = Request.Path + Request.QueryString });
+        return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
     }
 
     // ---------------------------------------------------------------
@@ -46,7 +46,7 @@ public class StudentProfileController : Controller
         if (profile == null)
         {
             // The view must check "Model == null" and show ViewBag.ErrorMessage.
-            ViewBag.ErrorMessage = "Your profile could not be loaded. Your account must be linked to a program, department and faculty. Please contact a System Admin.";
+            ViewBag.ErrorMessage = "Your student profile could not be found. Please contact a System Admin.";
         }
 
         return View(profile);

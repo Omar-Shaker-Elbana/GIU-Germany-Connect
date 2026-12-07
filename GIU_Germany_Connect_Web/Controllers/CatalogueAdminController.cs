@@ -25,7 +25,7 @@ public class CatalogueAdminController : Controller
 
     private IActionResult RedirectToPickUser()
     {
-        return RedirectToAction("PickUser", "Dev", new { returnUrl = Request.Path + Request.QueryString });
+        return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
     }
 
     // GET: /CatalogueAdmin  (landing page: links to Add Program, Add Partner University and Courses/Create)

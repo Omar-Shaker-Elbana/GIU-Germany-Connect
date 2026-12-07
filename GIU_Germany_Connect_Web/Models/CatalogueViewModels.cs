@@ -10,6 +10,7 @@ public class AddProgramViewModel
 
     [Required(ErrorMessage = "Degree level is required.")]
     [StringLength(30, ErrorMessage = "Degree level can be at most 30 characters.")]
+    [RegularExpression("^(Bachelor|Master|PhD)$", ErrorMessage = "Choose a degree level from the list (Bachelor, Master or PhD).")]
     [Display(Name = "Degree Level")]
     public string DegreeLevel { get; set; } = string.Empty;
 
@@ -66,6 +67,7 @@ public class AddPartnerUniversityViewModel
 
     [Required(ErrorMessage = "Partnership status is required.")]
     [StringLength(30, ErrorMessage = "Partnership status can be at most 30 characters.")]
+    [RegularExpression("^(Active|Pending|Inactive)$", ErrorMessage = "Choose a partnership status from the list (Active, Pending or Inactive).")]
     [Display(Name = "Partnership Status")]
     public string PartnershipStatus { get; set; } = string.Empty;
 

@@ -10,5 +10,5 @@ public static class DevSession
     public const string RoleStudent = "Student";
     public const string RoleTopicProvider = "TopicProvider";
     public const string RoleCoordinator = "Coordinator";
-    public const string RoleAdmin = "Admin"; // Component 1: temporary stub until the General Component adds real login
+    public const string RoleAdmin = "Admin";
 }

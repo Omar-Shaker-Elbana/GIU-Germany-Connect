@@ -1,5 +1,6 @@
 using System.Data;
 using GIU_Germany_Connect_Web.Data;
+using GIU_Germany_Connect_Web.Helpers;
 using GIU_Germany_Connect_Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -94,6 +95,7 @@ public class AccountController : Controller
     }
 
     [HttpGet]
+    [RegisterAdminGuard]
     public IActionResult RegisterAdmin()
     {
         return View();
@@ -101,6 +103,7 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [RegisterAdminGuard]
     public async Task<IActionResult> RegisterAdmin(string fullName, string email, string? phone, string password)
     {
         if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))

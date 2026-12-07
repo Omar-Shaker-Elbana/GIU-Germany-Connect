@@ -24,7 +24,7 @@ public class CoursesController : Controller
 
     private IActionResult RedirectToPickUser()
     {
-        return RedirectToAction("PickUser", "Dev", new { returnUrl = Request.Path + Request.QueryString });
+        return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
     }
 
     // GET: /Courses  (any logged-in role can browse the catalogue)
