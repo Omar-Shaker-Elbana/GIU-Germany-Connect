@@ -43,6 +43,15 @@ public class DevController : Controller
                     Label = $"{t.Person.FullName} ({t.Person.Email})"
                 })
                 .ToListAsync(),
+            Admins = await _context.People
+                .AsNoTracking()
+                .OrderBy(p => p.FullName)
+                .Select(p => new DevUserOption
+                {
+                    PersonId = p.PersonId,
+                    Label = $"{p.FullName} ({p.Email})"
+                })
+                .ToListAsync(),
             Coordinators = await _context.GiuAcademics
                 .AsNoTracking()
                 .Include(a => a.Person)
@@ -63,7 +72,7 @@ public class DevController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PickUser(int personId, string role, string? returnUrl)
     {
-        var allowedRoles = new[] { DevSession.RoleStudent, DevSession.RoleTopicProvider, DevSession.RoleCoordinator };
+        var allowedRoles = new[] { DevSession.RoleStudent, DevSession.RoleTopicProvider, DevSession.RoleCoordinator, DevSession.RoleAdmin };
         if (!allowedRoles.Contains(role))
         {
             ModelState.AddModelError(string.Empty, "Invalid role.");
@@ -82,6 +91,7 @@ public class DevController : Controller
             DevSession.RoleStudent => await _context.Students.AsNoTracking().AnyAsync(s => s.PersonId == personId),
             DevSession.RoleTopicProvider => await _context.TopicProviders.AsNoTracking().AnyAsync(t => t.PersonId == personId),
             DevSession.RoleCoordinator => await _context.GiuAcademics.AsNoTracking().AnyAsync(a => a.PersonId == personId),
+            DevSession.RoleAdmin => true, // stub: there is no admin table yet, so any existing person can act as admin
             _ => false
         };
 

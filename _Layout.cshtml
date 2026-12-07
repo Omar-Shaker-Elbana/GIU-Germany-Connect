@@ -1,0 +1,48 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - GIU Germany Connect</title>
+    <link rel="stylesheet" href="~/css/giu.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="shell">
+        <aside class="sidebar">
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <span class="brand-mark">G</span>Germany Connect
+            </a>
+            <nav class="nav">
+                <div class="nav-group">Opportunities</div>
+                <a asp-controller="Opportunity" asp-action="Index">Browse opportunities</a>
+                <a asp-controller="Application" asp-action="MyApplications">My applications</a>
+
+                <div class="nav-group">Coordinators</div>
+                <a asp-controller="Opportunity" asp-action="CreateProgram">New short program</a>
+                <a asp-controller="Opportunity" asp-action="SubmitThesis">New thesis topic</a>
+            </nav>
+            <div class="sidebar-footer">
+                <strong>@User.Identity?.Name</strong>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button class="btn btn-secondary btn-sm btn-block">Log out</button>
+                </form>
+            </div>
+        </aside>
+
+        <main class="main">
+            <div class="container">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success">@TempData["Success"]</div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-error">@TempData["Error"]</div>
+                }
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,15 +1,15 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GIU_Germany_Connect_Web.Models;
 using GIU_Germany_Connect_Web.Data;
+using GIU_Germany_Connect_Web.Helpers;
+using GIU_Germany_Connect_Web.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace GIU_Germany_Connect_Web.Controllers;
 
 public class CoursesController : Controller
 {
-    // Only these scalar columns are bound from the form (prevents overposting
-    // of navigation properties such as Students, Opps, PrereqCourses, ...).
-    private const string CreateFields = "Code,Title,CreditHours,Level,ProgramId";
-    private const string EditFields = "CourseId,Code,Title,CreditHours,Level,ProgramId";
-
     private readonly GIUGermanyConnectContext _context;
 
     public CoursesController(GIUGermanyConnectContext context)
@@ -17,158 +17,103 @@ public class CoursesController : Controller
         _context = context;
     }
 
-    // GET: Courses
+    // Same dev-session idea as Component 3: read the role from the session.
+    private string? GetRole() => HttpContext.Session.GetString(DevSession.Role);
+
+    private bool IsAdmin() => GetRole() == DevSession.RoleAdmin;
+
+    private IActionResult RedirectToPickUser()
+    {
+        return RedirectToAction("PickUser", "Dev", new { returnUrl = Request.Path + Request.QueryString });
+    }
+
+    // GET: /Courses  (any logged-in role can browse the catalogue)
     public async Task<IActionResult> Index()
     {
-        return View(await _context.Courses.AsNoTracking().OrderBy(c => c.Code).ToListAsync());
+        if (string.IsNullOrEmpty(GetRole())) return RedirectToPickUser();
+
+        var courses = await _context.Courses
+            .AsNoTracking()
+            .Include(c => c.Program)
+            .OrderBy(c => c.Code)
+            .ToListAsync();
+
+        // Lets the view show the "Add Course" button to admins only.
+        ViewBag.IsAdmin = IsAdmin();
+        return View(courses);
     }
 
-    // GET: Courses/Details/5
+    // GET: /Courses/Details/5  (any logged-in role)
     public async Task<IActionResult> Details(int? id)
     {
-        if (id == null)
-        {
-            return NotFound();
-        }
+        if (string.IsNullOrEmpty(GetRole())) return RedirectToPickUser();
 
-        var course = await _context.Courses.AsNoTracking()
-            .FirstOrDefaultAsync(m => m.CourseId == id);
-        if (course == null)
-        {
-            return NotFound();
-        }
+        if (id == null) return NotFound();
+
+        var course = await _context.Courses
+            .AsNoTracking()
+            .Include(c => c.Program)
+            .FirstOrDefaultAsync(c => c.CourseId == id);
+
+        if (course == null) return NotFound();
 
         return View(course);
     }
 
-    // GET: Courses/Create
-    public IActionResult Create()
+    // ---------------------------------------------------------------
+    // System Admin adds a new course to a program  -> dbo.AddCourse
+    // ---------------------------------------------------------------
+
+    // GET: /Courses/Create
+    public async Task<IActionResult> Create()
     {
-        return View();
+        if (!IsAdmin()) return RedirectToPickUser();
+
+        await PopulatePrograms(null);
+        return View(new AddCourseViewModel());
     }
 
-    // POST: Courses/Create
+    // POST: /Courses/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind(CreateFields)] Course course)
+    public async Task<IActionResult> Create(AddCourseViewModel model)
     {
-        if (ModelState.IsValid)
-        {
-            try
-            {
-                _context.Add(course);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            catch (DbUpdateException)
-            {
-                // Typically a duplicate course code (UNIQUE) or a ProgramId that does not exist (FK).
-                ModelState.AddModelError(string.Empty,
-                    "Could not save the course. Make sure the code is unique and the Program ID exists.");
-            }
-        }
-        return View(course);
-    }
-
-    // GET: Courses/Edit/5
-    public async Task<IActionResult> Edit(int? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var course = await _context.Courses.FindAsync(id);
-        if (course == null)
-        {
-            return NotFound();
-        }
-        return View(course);
-    }
-
-    // POST: Courses/Edit/5
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, [Bind(EditFields)] Course course)
-    {
-        if (id != course.CourseId)
-        {
-            return NotFound();
-        }
+        if (!IsAdmin()) return RedirectToPickUser();
 
         if (ModelState.IsValid)
         {
+            var code = model.Code.Trim();
+            var title = model.Title.Trim();
+
             try
             {
-                _context.Update(course);
-                await _context.SaveChangesAsync();
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.AddCourse {code}, {title}, {model.CreditHours}, {model.Level}, {model.ProgramId}");
+
+                TempData["StatusMessage"] = $"Course '{code} - {title}' was added successfully.";
                 return RedirectToAction(nameof(Index));
             }
-            catch (DbUpdateConcurrencyException)
+            catch (SqlException ex)
             {
-                if (!CourseExists(course.CourseId))
-                {
-                    return NotFound();
-                }
-                throw;
-            }
-            catch (DbUpdateException)
-            {
-                ModelState.AddModelError(string.Empty,
-                    "Could not save the course. Make sure the code is unique and the Program ID exists.");
+                // The Course table has a UNIQUE constraint on code, so duplicates land here.
+                ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
+                    "A course with this code already exists. Use a different course code.",
+                    "The selected program does not exist, or a number is not allowed (credit hours must be greater than 0). Please correct it and try again."));
             }
         }
-        return View(course);
+
+        await PopulatePrograms(model.ProgramId);
+        return View(model);
     }
 
-    // GET: Courses/Delete/5
-    public async Task<IActionResult> Delete(int? id)
+    private async Task PopulatePrograms(int? selectedProgramId)
     {
-        if (id == null)
-        {
-            return NotFound();
-        }
+        var programs = await _context.Programs
+            .AsNoTracking()
+            .OrderBy(p => p.Name)
+            .Select(p => new { p.ProgramId, Label = p.Name + " (" + p.DegreeLevel + ")" })
+            .ToListAsync();
 
-        var course = await _context.Courses.AsNoTracking()
-            .FirstOrDefaultAsync(m => m.CourseId == id);
-        if (course == null)
-        {
-            return NotFound();
-        }
-
-        return View(course);
-    }
-
-    // POST: Courses/Delete/5
-    [HttpPost, ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-        var course = await _context.Courses.FindAsync(id);
-        if (course == null)
-        {
-            return RedirectToAction(nameof(Index));
-        }
-
-        try
-        {
-            _context.Courses.Remove(course);
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            // The course is still referenced (prerequisites, opportunities, equivalencies, students).
-            _context.ChangeTracker.Clear();
-            ModelState.AddModelError(string.Empty,
-                "This course cannot be deleted because other records still reference it.");
-            return View("Delete", course);
-        }
-
-        return RedirectToAction(nameof(Index));
-    }
-
-    private bool CourseExists(int id)
-    {
-        return _context.Courses.Any(e => e.CourseId == id);
+        ViewBag.Programs = new SelectList(programs, "ProgramId", "Label", selectedProgramId);
     }
 }

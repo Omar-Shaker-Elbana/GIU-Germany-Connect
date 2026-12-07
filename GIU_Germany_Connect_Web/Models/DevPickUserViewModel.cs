@@ -10,6 +10,7 @@ public class DevPickUserViewModel
     public List<DevUserOption> Students { get; set; } = new();
     public List<DevUserOption> TopicProviders { get; set; } = new();
     public List<DevUserOption> Coordinators { get; set; } = new();
+    public List<DevUserOption> Admins { get; set; } = new();
 }
 
 public class DevUserOption
