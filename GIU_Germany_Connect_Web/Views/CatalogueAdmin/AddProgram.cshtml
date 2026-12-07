@@ -1,0 +1,88 @@
+@model GIU_Germany_Connect_Web.Models.AddProgramViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Add Program";
+    var departments = ViewBag.Departments as SelectList;
+    var noDepartments = departments == null || !departments.Any();
+}
+
+<div class="section-header">
+    <a class="section-kicker text-decoration-none" asp-action="Index">&larr; Academic Catalogue</a>
+    <h1 class="section-title">Add a degree program</h1>
+    <p class="section-lead">The program is added to the department you choose and can then receive courses.</p>
+</div>
+
+<partial name="_StatusMessages" />
+
+@if (noDepartments)
+{
+    <div class="alert alert-warning" role="alert">
+        No departments exist yet, so a program cannot be added. Add a department first, then come back to this page.
+    </div>
+}
+
+@if (ViewData.ModelState.TryGetValue(string.Empty, out var formErrors) && formErrors.Errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>The program was not added.</strong>
+        @foreach (var error in formErrors.Errors)
+        {
+            <div>@error.ErrorMessage</div>
+        }
+    </div>
+}
+
+<div class="glass-card p-4" style="max-width: 820px;">
+    <form asp-action="AddProgram" method="post">
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" placeholder="e.g. BSc Computer Science" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="DegreeLevel" class="form-label"></label>
+                <select asp-for="DegreeLevel" class="form-select" asp-items="ViewBag.DegreeLevels">
+                    <option value="">-- Choose a level --</option>
+                </select>
+                <span asp-validation-for="DegreeLevel" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-8">
+                <label asp-for="DeptId" class="form-label"></label>
+                <select asp-for="DeptId" class="form-select" asp-items="ViewBag.Departments">
+                    <option value="">-- Choose a department --</option>
+                </select>
+                <span asp-validation-for="DeptId" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="TotalCreditHours" class="form-label"></label>
+                <input asp-for="TotalCreditHours" class="form-control" type="number" min="1" max="1000" />
+                <span asp-validation-for="TotalCreditHours" class="text-danger"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3" placeholder="Optional short description"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+        </div>
+
+        <p class="text-muted small mt-3 mb-0">
+            A department cannot have two programs with the same name. Use Latin letters only
+            (accented letters such as &uuml; and &eacute; are fine).
+        </p>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary" disabled="@noDepartments">Add program</button>
+            <a class="btn btn-glass" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

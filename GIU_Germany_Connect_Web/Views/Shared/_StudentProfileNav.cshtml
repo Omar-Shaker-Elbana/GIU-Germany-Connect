@@ -1,0 +1,10 @@
+@* Small tab row shared by the four My Profile pages. *@
+@{
+    var current = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    string Tab(params string[] actions) => actions.Contains(current, StringComparer.OrdinalIgnoreCase) ? "btn btn-primary btn-sm" : "btn btn-glass btn-sm";
+}
+<div class="d-flex flex-wrap gap-2 mb-4" role="navigation" aria-label="My profile sections">
+    <a class="@Tab("Index", "Edit")" asp-controller="StudentProfile" asp-action="Index">Profile</a>
+    <a class="@Tab("CompletedCourses")" asp-controller="StudentProfile" asp-action="CompletedCourses">Completed courses</a>
+    <a class="@Tab("Skills")" asp-controller="StudentProfile" asp-action="Skills">Skills</a>
+</div>

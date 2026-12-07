@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "Academic Catalogue";
+}
+
+<div class="section-header">
+    <span class="section-kicker">System Admin</span>
+    <h1 class="section-title">Academic Catalogue</h1>
+    <p class="section-lead">
+        Manage the degree programs, courses and partner universities that students and
+        coordinators see across the platform.
+    </p>
+</div>
+
+<partial name="_StatusMessages" />
+
+<div class="feature-grid">
+    <a class="feature-card text-decoration-none d-block" asp-controller="CatalogueAdmin" asp-action="AddProgram">
+        <div class="feature-icon blue" aria-hidden="true">🎓</div>
+        <h3>Add degree program</h3>
+        <p>Create a new Bachelor, Master or PhD program and attach it to a department.</p>
+        <span class="d-inline-block mt-3 fw-semibold">Open form &rarr;</span>
+    </a>
+
+    <a class="feature-card text-decoration-none d-block" asp-controller="Courses" asp-action="Create">
+        <div class="feature-icon purple" aria-hidden="true">📘</div>
+        <h3>Add course</h3>
+        <p>Add a new course with its code, credit hours and level to an existing program.</p>
+        <span class="d-inline-block mt-3 fw-semibold">Open form &rarr;</span>
+    </a>
+
+    <a class="feature-card text-decoration-none d-block" asp-controller="CatalogueAdmin" asp-action="AddPartnerUniversity">
+        <div class="feature-icon green" aria-hidden="true">🌍</div>
+        <h3>Add partner university</h3>
+        <p>Register a new partner university with its location, status and contact details.</p>
+        <span class="d-inline-block mt-3 fw-semibold">Open form &rarr;</span>
+    </a>
+</div>
+
+<div class="mt-4">
+    <a class="btn btn-glass" asp-controller="Courses" asp-action="Index">Browse the course catalogue</a>
+</div>

@@ -21,8 +21,11 @@ BEGIN
        OR @contact_info COLLATE Latin1_General_BIN2 <> CAST(CAST(@contact_info AS varchar(300)) AS nvarchar(300)) COLLATE Latin1_General_BIN2
         THROW 50001, 'The text contains characters this database cannot store. Please use Latin letters only (accented letters such as u-umlaut or e-acute are fine).', 1;
 
+    IF @name IS NULL OR LTRIM(RTRIM(@name)) = '' OR @country IS NULL OR LTRIM(RTRIM(@country)) = ''
+        THROW 50003, 'University name and country are required.', 1;
+
     -- The table has no CHECK on the status, so it is enforced here.
-    IF @partnership_status NOT IN ('Active', 'Pending', 'Inactive')
+    IF @partnership_status IS NULL OR @partnership_status NOT IN ('Active', 'Pending', 'Inactive')
         THROW 50003, 'Partnership status is not allowed.', 1;
 
     -- Both inserts succeed together or neither is kept.

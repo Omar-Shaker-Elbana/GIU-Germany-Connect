@@ -49,6 +49,9 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="StudentApplications" asp-action="Index">Applications</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="StudentProfile" asp-action="Index">My Profile</a>
+                            </li>
                         }
                     </ul>
                     <div class="nav-actions d-flex align-items-center gap-2">
@@ -84,6 +87,7 @@
                                     @if (devRole == DevSession.RoleAdmin)
                                     {
                                         <li><hr class="dropdown-divider" /></li>
+                                        <li><a class="dropdown-item" asp-controller="CatalogueAdmin" asp-action="Index">Academic Catalogue</a></li>
                                         <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddStudent">Add Student</a></li>
                                         <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddGiuAcademic">Add GIU Academic</a></li>
                                         <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddPartnerProfessor">Add Partner Professor</a></li>

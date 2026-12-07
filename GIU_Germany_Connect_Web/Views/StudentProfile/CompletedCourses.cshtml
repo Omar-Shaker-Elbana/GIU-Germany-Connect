@@ -1,0 +1,81 @@
+@model List<GIU_Germany_Connect_Web.Models.Course>
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "Completed Courses";
+    var available = ViewBag.AvailableCourses as SelectList;
+    var hasAvailable = available != null && available.Any();
+    var totalCredits = Model.Sum(c => c.CreditHours ?? 0);
+}
+
+<div class="section-header">
+    <span class="section-kicker">Student</span>
+    <h1 class="section-title">Completed courses</h1>
+    <p class="section-lead">Record the courses you have finished. They are used to check your eligibility for opportunities.</p>
+</div>
+
+<partial name="_StatusMessages" />
+<partial name="_StudentProfileNav" />
+
+<div class="glass-card p-4 mb-4" style="max-width: 920px;">
+    <div class="panel-header">
+        <h2 class="panel-title">Add a completed course</h2>
+    </div>
+
+    @if (hasAvailable)
+    {
+        <form asp-action="AddCompletedCourse" method="post" class="d-flex flex-wrap gap-2 align-items-end">
+            <div class="flex-grow-1" style="min-width: 260px;">
+                <label for="courseId" class="form-label">Course</label>
+                <select id="courseId" name="courseId" class="form-select" asp-items="available" required>
+                    <option value="">-- Choose a course --</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Add course</button>
+        </form>
+    }
+    else
+    {
+        <p class="text-muted mb-0">
+            There are no more courses to add. You have recorded every course in the catalogue, or the catalogue is still empty.
+        </p>
+    }
+</div>
+
+<div class="glass-card p-4" style="max-width: 920px;">
+    <div class="panel-header">
+        <h2 class="panel-title">Your completed courses</h2>
+        <span class="panel-pill">@Model.Count course@(Model.Count == 1 ? "" : "s") &middot; @totalCredits credit hours</span>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted mb-0">You have not recorded any completed courses yet. Use the form above to add your first one.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Title</th>
+                        <th>Credit hours</th>
+                        <th>Level</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var course in Model)
+                    {
+                        <tr>
+                            <td>@course.Code</td>
+                            <td>@course.Title</td>
+                            <td>@(course.CreditHours?.ToString() ?? "-")</td>
+                            <td>@(course.Level?.ToString() ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

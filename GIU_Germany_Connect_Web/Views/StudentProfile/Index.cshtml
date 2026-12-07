@@ -1,0 +1,103 @@
+@model GIU_Germany_Connect_Web.Models.StudentProfileViewModel?
+
+@{
+    ViewData["Title"] = "My Profile";
+    var notSet = "Not set";
+}
+
+<div class="section-header">
+    <span class="section-kicker">Student</span>
+    <h1 class="section-title">My profile</h1>
+    <p class="section-lead">Your details, program and academic record as the platform sees them.</p>
+</div>
+
+<partial name="_StatusMessages" />
+<partial name="_StudentProfileNav" />
+
+@if (Model == null)
+{
+    <div class="alert alert-warning" role="alert">
+        @(ViewBag.ErrorMessage as string ?? "Your student profile could not be found. Please contact a System Admin.")
+    </div>
+}
+else
+{
+    var cv = Model.Cv;
+    var cvIsLink = !string.IsNullOrWhiteSpace(cv)
+                   && (cv.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                       || cv.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
+
+    <div class="glass-card p-4 mb-4" style="max-width: 920px;">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title" style="font-size: 1.35rem;">@Model.FullName</h2>
+                <div class="text-muted">@Model.Email</div>
+            </div>
+            <span class="panel-pill">@(Model.AccountStatus ?? "Active")</span>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="text-muted small">Student number</div>
+                <div class="fw-semibold">@(Model.StudentNo ?? notSet)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Current semester</div>
+                <div class="fw-semibold">@(Model.CurrentSemester?.ToString() ?? notSet)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">GPA</div>
+                <div class="fw-semibold">@(Model.Gpa?.ToString("0.00") ?? notSet)</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="text-muted small">Language level</div>
+                <div class="fw-semibold">@(string.IsNullOrWhiteSpace(Model.LanguageLevel) ? notSet : Model.LanguageLevel)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Phone</div>
+                <div class="fw-semibold">@(string.IsNullOrWhiteSpace(Model.Phone) ? notSet : Model.Phone)</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">CV</div>
+                <div class="fw-semibold" style="word-break: break-all;">
+                    @if (string.IsNullOrWhiteSpace(cv))
+                    {
+                        <span class="text-muted">No CV added yet</span>
+                    }
+                    else if (cvIsLink)
+                    {
+                        <a href="@cv" target="_blank" rel="noopener noreferrer">Open CV</a>
+                    }
+                    else
+                    {
+                        @cv
+                    }
+                </div>
+            </div>
+        </div>
+
+        <hr style="border-color: rgba(255,255,255,0.12);" class="my-4" />
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="text-muted small">Program</div>
+                <div class="fw-semibold">@(Model.Program ?? "Not assigned yet")</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Department</div>
+                <div class="fw-semibold">@(Model.Department ?? "Not assigned yet")</div>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Faculty</div>
+                <div class="fw-semibold">@(Model.Faculty ?? "Not assigned yet")</div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <a class="btn btn-primary" asp-action="Edit">Update semester, language level and CV</a>
+            <a class="btn btn-glass" asp-action="CompletedCourses">Completed courses</a>
+            <a class="btn btn-glass" asp-action="Skills">My skills</a>
+        </div>
+    </div>
+}

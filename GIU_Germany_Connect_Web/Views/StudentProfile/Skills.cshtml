@@ -1,0 +1,78 @@
+@model List<GIU_Germany_Connect_Web.Models.Skill>
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    ViewData["Title"] = "My Skills";
+    var available = ViewBag.AvailableSkills as SelectList;
+    var hasAvailable = available != null && available.Any();
+}
+
+<div class="section-header">
+    <span class="section-kicker">Student</span>
+    <h1 class="section-title">My skills</h1>
+    <p class="section-lead">Record the skills you have. They help match you with opportunities that need them.</p>
+</div>
+
+<partial name="_StatusMessages" />
+<partial name="_StudentProfileNav" />
+
+<div class="glass-card p-4 mb-4" style="max-width: 920px;">
+    <div class="panel-header">
+        <h2 class="panel-title">Add a skill</h2>
+    </div>
+
+    @if (hasAvailable)
+    {
+        <form asp-action="AddSkill" method="post" class="d-flex flex-wrap gap-2 align-items-end">
+            <div class="flex-grow-1" style="min-width: 260px;">
+                <label for="skillId" class="form-label">Skill</label>
+                <select id="skillId" name="skillId" class="form-select" asp-items="available" required>
+                    <option value="">-- Choose a skill --</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Add skill</button>
+        </form>
+    }
+    else
+    {
+        <p class="text-muted mb-0">
+            There are no more skills to add. You have recorded every skill in the catalogue, or the catalogue is still empty.
+        </p>
+    }
+</div>
+
+<div class="glass-card p-4" style="max-width: 920px;">
+    <div class="panel-header">
+        <h2 class="panel-title">Your skills</h2>
+        <span class="panel-pill">@Model.Count skill@(Model.Count == 1 ? "" : "s")</span>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <p class="text-muted mb-0">You have not recorded any skills yet. Use the form above to add your first one.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Skill</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var skill in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@skill.Name</td>
+                            <td>@(skill.Category ?? "-")</td>
+                            <td class="text-muted">@(skill.Description ?? "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

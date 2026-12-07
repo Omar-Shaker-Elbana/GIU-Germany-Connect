@@ -19,6 +19,9 @@ public static class SqlErrorHelper
             case 50003: // value rejected by a stored procedure
                 return invalidReferenceMessage;
 
+            case 50004: // stored procedure found no matching student
+                return "No student record was found for your account, so nothing was updated.";
+
             case 50001: // text a VARCHAR column cannot store
                 return "The text contains characters this system cannot store. Please use Latin letters only (accented letters such as \u00fc or \u00e9 are fine).";
 
@@ -35,7 +38,7 @@ public static class SqlErrorHelper
     // validation errors are normal user mistakes that Describe() already explains on screen.
     public static void LogUnexpected(ILogger logger, SqlException ex, string action)
     {
-        if (ex.Number is 2627 or 2601 or 547 or 50001 or 50002 or 50003) return;
+        if (ex.Number is 2627 or 2601 or 547 or 50001 or 50002 or 50003 or 50004) return;
 
         logger.LogError(ex, "{Action} failed with SQL error {SqlErrorNumber}.", action, ex.Number);
     }

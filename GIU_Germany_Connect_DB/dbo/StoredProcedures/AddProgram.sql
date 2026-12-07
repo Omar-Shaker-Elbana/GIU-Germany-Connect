@@ -14,8 +14,11 @@ BEGIN
         THROW 50001, 'The text contains characters this database cannot store. Please use Latin letters only (accented letters such as u-umlaut or e-acute are fine).', 1;
 
     -- Value rules (the table has no CHECK constraints, so they are enforced here).
-    IF @degree_level NOT IN ('Bachelor', 'Master', 'PhD')
-       OR @total_credit_hours NOT BETWEEN 1 AND 1000
+    IF @name IS NULL OR LTRIM(RTRIM(@name)) = '' OR @dept_id IS NULL
+        THROW 50003, 'Program name and department are required.', 1;
+
+    IF @degree_level IS NULL OR @degree_level NOT IN ('Bachelor', 'Master', 'PhD')
+       OR @total_credit_hours IS NULL OR @total_credit_hours NOT BETWEEN 1 AND 1000
         THROW 50003, 'Degree level or credit hours are not allowed.', 1;
 
     BEGIN TRANSACTION;

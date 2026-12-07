@@ -1,60 +1,76 @@
-@model GIU_Germany_Connect_Web.Models.Course
+@model GIU_Germany_Connect_Web.Models.AddCourseViewModel
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Add Course";
 }
 
-<h1>Create</h1>
+<div class="section-header">
+    <a class="section-kicker text-decoration-none" asp-controller="CatalogueAdmin" asp-action="Index">&larr; Academic Catalogue</a>
+    <h1 class="section-title">Add a course</h1>
+    <p class="section-lead">The course is added to the program you choose. Course codes must be unique.</p>
+</div>
 
-<h4>Course</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<partial name="_StatusMessages" />
 
-            <div class="form-group">
-                <label asp-for="Code" class="control-label"></label>
-                <input asp-for="Code" class="form-control" />
+@if (ViewData.ModelState.TryGetValue(string.Empty, out var formErrors) && formErrors.Errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>The course was not added.</strong>
+        @foreach (var error in formErrors.Errors)
+        {
+            <div>@error.ErrorMessage</div>
+        }
+    </div>
+}
+
+<div class="glass-card p-4" style="max-width: 820px;">
+    <form asp-action="Create" method="post">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="Code" class="form-label"></label>
+                <input asp-for="Code" class="form-control" placeholder="e.g. CSEN301" />
                 <span asp-validation-for="Code" class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="Title" class="control-label"></label>
-                <input asp-for="Title" class="form-control" />
+            <div class="col-md-8">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" placeholder="e.g. Database Systems" />
                 <span asp-validation-for="Title" class="text-danger"></span>
             </div>
 
-            <div class="form-group">
-                <label asp-for="CreditHours" class="control-label"></label>
-                <input asp-for="CreditHours" class="form-control" />
-                <span asp-validation-for="CreditHours" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Level" class="control-label"></label>
-                <input asp-for="Level" class="form-control" />
-                <span asp-validation-for="Level" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="ProgramId" class="control-label"></label>
-                <input asp-for="ProgramId" class="form-control" />
+            <div class="col-md-6">
+                <label asp-for="ProgramId" class="form-label"></label>
+                <select asp-for="ProgramId" class="form-select" asp-items="ViewBag.Programs">
+                    <option value="">-- Choose a program --</option>
+                </select>
                 <span asp-validation-for="ProgramId" class="text-danger"></span>
             </div>
 
-
-
-
-
-
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+            <div class="col-md-3">
+                <label asp-for="CreditHours" class="form-label"></label>
+                <input asp-for="CreditHours" class="form-control" type="number" min="1" max="30" />
+                <span asp-validation-for="CreditHours" class="text-danger"></span>
             </div>
-        </form>
-    </div>
+
+            <div class="col-md-3">
+                <label asp-for="Level" class="form-label"></label>
+                <input asp-for="Level" class="form-control" type="number" min="1" max="10" />
+                <span asp-validation-for="Level" class="text-danger"></span>
+            </div>
+        </div>
+
+        <p class="text-muted small mt-3 mb-0">
+            Level is a number from 1 to 10. Use Latin letters only in the title
+            (accented letters such as &uuml; and &eacute; are fine).
+        </p>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Add course</button>
+            <a class="btn btn-glass" asp-controller="CatalogueAdmin" asp-action="Index">Cancel</a>
+        </div>
+    </form>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

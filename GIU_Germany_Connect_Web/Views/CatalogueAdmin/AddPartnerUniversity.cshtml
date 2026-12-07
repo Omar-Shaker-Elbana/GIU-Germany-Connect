@@ -1,0 +1,82 @@
+@model GIU_Germany_Connect_Web.Models.AddPartnerUniversityViewModel
+
+@{
+    ViewData["Title"] = "Add Partner University";
+}
+
+<div class="section-header">
+    <a class="section-kicker text-decoration-none" asp-action="Index">&larr; Academic Catalogue</a>
+    <h1 class="section-title">Add a partner university</h1>
+    <p class="section-lead">Register a university that GIU cooperates with for mobility, research and exchange.</p>
+</div>
+
+<partial name="_StatusMessages" />
+
+@if (ViewData.ModelState.TryGetValue(string.Empty, out var formErrors) && formErrors.Errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>The partner university was not added.</strong>
+        @foreach (var error in formErrors.Errors)
+        {
+            <div>@error.ErrorMessage</div>
+        }
+    </div>
+}
+
+<div class="glass-card p-4" style="max-width: 820px;">
+    <form asp-action="AddPartnerUniversity" method="post">
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="Name" class="form-label"></label>
+                <input asp-for="Name" class="form-control" placeholder="e.g. Technical University of Berlin" />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Country" class="form-label"></label>
+                <input asp-for="Country" class="form-control" placeholder="e.g. Germany" />
+                <span asp-validation-for="Country" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="City" class="form-label"></label>
+                <input asp-for="City" class="form-control" placeholder="e.g. Berlin" />
+                <span asp-validation-for="City" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="PartnershipStatus" class="form-label"></label>
+                <select asp-for="PartnershipStatus" class="form-select" asp-items="ViewBag.StatusOptions">
+                    <option value="">-- Choose a status --</option>
+                </select>
+                <span asp-validation-for="PartnershipStatus" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="ContactInfo" class="form-label"></label>
+                <input asp-for="ContactInfo" class="form-control" placeholder="Email, phone or office" />
+                <span asp-validation-for="ContactInfo" class="text-danger"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="3" placeholder="Optional short description"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+        </div>
+
+        <p class="text-muted small mt-3 mb-0">
+            A university with the same name cannot be added twice in the same country. Use Latin letters only
+            (accented letters such as &uuml; and &eacute; are fine).
+        </p>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Add partner university</button>
+            <a class="btn btn-glass" asp-action="Index">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
