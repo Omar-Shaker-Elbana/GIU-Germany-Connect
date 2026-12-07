@@ -13,10 +13,12 @@ public class StudentProfileController : Controller
     private static readonly string[] LanguageLevels = { "A1", "A2", "B1", "B2", "C1", "C2" };
 
     private readonly GIUGermanyConnectContext _context;
+    private readonly ILogger<StudentProfileController> _logger;
 
-    public StudentProfileController(GIUGermanyConnectContext context)
+    public StudentProfileController(GIUGermanyConnectContext context, ILogger<StudentProfileController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     // Copied from StudentApplicationsController: only a logged-in (dev session) student may enter.
@@ -93,6 +95,25 @@ public class StudentProfileController : Controller
             ModelState.AddModelError(nameof(model.LanguageLevel), "Choose a language level from the list (A1 to C2).");
         }
 
+        // The CV is either an http/https link or a relative file path (for example cv/my_cv.pdf).
+        // Anything else with a colon (javascript:, data:, C:\...) is rejected so it can never be stored
+        // and later rendered as a clickable link.
+        if (!string.IsNullOrWhiteSpace(model.Cv))
+        {
+            var cv = model.Cv.Trim();
+            var isWebLink = Uri.TryCreate(cv, UriKind.Absolute, out var cvUri)
+                            && (cvUri.Scheme == Uri.UriSchemeHttp || cvUri.Scheme == Uri.UriSchemeHttps);
+
+            if (!isWebLink && cv.Contains(':'))
+            {
+                ModelState.AddModelError(nameof(model.Cv), "Enter the CV as an http(s) link or a relative file path such as cv/my_cv.pdf.");
+            }
+            else
+            {
+                model.Cv = cv;
+            }
+        }
+
         if (ModelState.IsValid)
         {
             try
@@ -113,6 +134,7 @@ public class StudentProfileController : Controller
             }
             catch (SqlException ex)
             {
+                SqlErrorHelper.LogUnexpected(_logger, ex, "UpdateStudentProfile");
                 ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
                     "This update conflicts with an existing record.",
                     "The current semester must be 1 or higher. Please correct it and try again."));
@@ -173,6 +195,7 @@ public class StudentProfileController : Controller
         }
         catch (SqlException ex)
         {
+            SqlErrorHelper.LogUnexpected(_logger, ex, "AddCompletedCourse");
             TempData["ErrorMessage"] = SqlErrorHelper.Describe(ex,
                 "You have already recorded this course as completed.",
                 "That course does not exist. Choose a course from the list.");
@@ -231,6 +254,7 @@ public class StudentProfileController : Controller
         }
         catch (SqlException ex)
         {
+            SqlErrorHelper.LogUnexpected(_logger, ex, "AddMySkill");
             TempData["ErrorMessage"] = SqlErrorHelper.Describe(ex,
                 "You have already added this skill.",
                 "That skill does not exist. Choose a skill from the list.");

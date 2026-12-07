@@ -11,10 +11,12 @@ namespace GIU_Germany_Connect_Web.Controllers;
 public class CatalogueAdminController : Controller
 {
     private readonly GIUGermanyConnectContext _context;
+    private readonly ILogger<CatalogueAdminController> _logger;
 
-    public CatalogueAdminController(GIUGermanyConnectContext context)
+    public CatalogueAdminController(GIUGermanyConnectContext context, ILogger<CatalogueAdminController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     // Same idea as CurrentStudentId() in Component 3: read the dev session, only Admin may enter.
@@ -81,9 +83,10 @@ public class CatalogueAdminController : Controller
                 }
                 catch (SqlException ex)
                 {
+                    SqlErrorHelper.LogUnexpected(_logger, ex, "AddProgram");
                     ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
                         "This program already exists. Use a different name.",
-                        "The selected department does not exist. Choose a department from the list."));
+                        "The selected department does not exist, or the degree level or credit hours are not allowed. Please correct them and try again."));
                 }
             }
         }
@@ -140,6 +143,7 @@ public class CatalogueAdminController : Controller
                 }
                 catch (SqlException ex)
                 {
+                    SqlErrorHelper.LogUnexpected(_logger, ex, "AddPartnerUniversity");
                     ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
                         "This university already exists.",
                         "One of the values is not allowed. Please check the form and try again."));

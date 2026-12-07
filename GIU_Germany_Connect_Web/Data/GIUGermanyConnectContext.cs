@@ -287,7 +287,6 @@ public partial class GIUGermanyConnectContext : DbContext
             entity.Property(e => e.ProgramId).HasColumnName("program_id");
             entity.Property(e => e.Title)
                 .HasMaxLength(150)
-                .IsUnicode(false)
                 .HasColumnName("title");
 
             entity.HasOne(d => d.Program).WithMany(p => p.Courses)
@@ -1269,11 +1268,9 @@ public partial class GIUGermanyConnectContext : DbContext
             entity.Property(e => e.DeptId).HasColumnName("dept_id");
             entity.Property(e => e.Description)
                 .HasMaxLength(500)
-                .IsUnicode(false)
                 .HasColumnName("description");
             entity.Property(e => e.Name)
                 .HasMaxLength(150)
-                .IsUnicode(false)
                 .HasColumnName("name");
             entity.Property(e => e.TotalCreditHours).HasColumnName("total_credit_hours");
 
@@ -1744,19 +1741,15 @@ public partial class GIUGermanyConnectContext : DbContext
             entity.Property(e => e.UniId).HasColumnName("uni_id");
             entity.Property(e => e.City)
                 .HasMaxLength(60)
-                .IsUnicode(false)
                 .HasColumnName("city");
             entity.Property(e => e.Country)
                 .HasMaxLength(60)
-                .IsUnicode(false)
                 .HasColumnName("country");
             entity.Property(e => e.Description)
                 .HasMaxLength(500)
-                .IsUnicode(false)
                 .HasColumnName("description");
             entity.Property(e => e.Name)
                 .HasMaxLength(150)
-                .IsUnicode(false)
                 .HasColumnName("name");
         });
 

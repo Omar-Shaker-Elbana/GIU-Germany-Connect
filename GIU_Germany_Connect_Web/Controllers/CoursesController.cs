@@ -11,10 +11,12 @@ namespace GIU_Germany_Connect_Web.Controllers;
 public class CoursesController : Controller
 {
     private readonly GIUGermanyConnectContext _context;
+    private readonly ILogger<CoursesController> _logger;
 
-    public CoursesController(GIUGermanyConnectContext context)
+    public CoursesController(GIUGermanyConnectContext context, ILogger<CoursesController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     // Same dev-session idea as Component 3: read the role from the session.
@@ -96,9 +98,10 @@ public class CoursesController : Controller
             catch (SqlException ex)
             {
                 // The Course table has a UNIQUE constraint on code, so duplicates land here.
+                SqlErrorHelper.LogUnexpected(_logger, ex, "AddCourse");
                 ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
                     "A course with this code already exists. Use a different course code.",
-                    "The selected program does not exist, or a number is not allowed (credit hours must be greater than 0). Please correct it and try again."));
+                    "The selected program does not exist, or a number is not allowed (credit hours must be greater than 0 and level must be between 1 and 10). Please correct it and try again."));
             }
         }
 
