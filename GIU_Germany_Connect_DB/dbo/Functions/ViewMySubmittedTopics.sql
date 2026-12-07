@@ -1,10 +1,11 @@
 
-CREATE FUNCTION ViewMySubmittedTopics (@provider_id int)
+ALTER FUNCTION dbo.ViewMySubmittedTopics (@provider_id int)
 RETURNS TABLE
 AS
 RETURN
 (
-    SELECT O.title AS topic, O.[status] AS [status], P1.full_name AS supervisor, P2.full_name AS co_supervisor,
+    -- opp_id added (corrected missing output) so the web app can navigate/manage the topic.
+    SELECT O.opp_id, O.title AS topic, O.[status] AS [status], P1.full_name AS supervisor, P2.full_name AS co_supervisor,
     (SELECT COUNT(app_id) FROM Application WHERE opp_id = TT.opp_id) AS applications,
     (SELECT COUNT(app_id) FROM Application WHERE opp_id = TT.opp_id AND [status] = 'Accepted') AS accepted_students
 

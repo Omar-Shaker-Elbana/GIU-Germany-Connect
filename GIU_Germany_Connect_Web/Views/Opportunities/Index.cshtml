@@ -4,13 +4,25 @@
     ViewData["Title"] = "Opportunities";
     var role = ViewBag.Role as string;
     var canCreate = ViewBag.CanCreateOpportunity is bool b && b;
+    var isTopicProviderList = ViewBag.IsTopicProviderList is bool tp && tp;
 }
 
 <h1>Opportunities</h1>
 
-@if (role == DevSession.RoleStudent)
+@if (TempData["StatusMessage"] is string statusMessage)
 {
-    <p class="text-muted">Showing open opportunities (read-only).</p>
+    <div class="alert alert-success">@statusMessage</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@if (isTopicProviderList)
+{
+}
+else
+{
 }
 
 @if (canCreate)
@@ -23,16 +35,13 @@
 <table class="table">
     <thead>
         <tr>
-            <th>@Html.DisplayNameFor(model => model.Title)</th>
-            <th>@Html.DisplayNameFor(model => model.Description)</th>
-            <th>@Html.DisplayNameFor(model => model.Type)</th>
-            <th>@Html.DisplayNameFor(model => model.Status)</th>
-            <th>@Html.DisplayNameFor(model => model.AppOpenDate)</th>
-            <th>@Html.DisplayNameFor(model => model.AppCloseDate)</th>
-            <th>@Html.DisplayNameFor(model => model.Capacity)</th>
-            <th>@Html.DisplayNameFor(model => model.LocationMode)</th>
-            <th>Agreement</th>
-            <th>Offered By Rep</th>
+            <th>Title</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>App Open</th>
+            <th>App Close</th>
+            <th>Capacity</th>
+            <th>Location Mode</th>
             <th></th>
         </tr>
     </thead>
@@ -41,24 +50,24 @@
         var canManageThis = (role == DevSession.RoleCoordinator && (item.Type == "Short Program" || item.Type == "Mobility Program"))
             || (role == DevSession.RoleTopicProvider && item.Type == "Thesis");
         <tr>
-            <td>@Html.DisplayFor(modelItem => item.Title)</td>
-            <td>@Html.DisplayFor(modelItem => item.Description)</td>
-            <td>@Html.DisplayFor(modelItem => item.Type)</td>
-            <td>@Html.DisplayFor(modelItem => item.Status)</td>
-            <td>@Html.DisplayFor(modelItem => item.AppOpenDate)</td>
-            <td>@Html.DisplayFor(modelItem => item.AppCloseDate)</td>
-            <td>@Html.DisplayFor(modelItem => item.Capacity)</td>
-            <td>@Html.DisplayFor(modelItem => item.LocationMode)</td>
-            <td>@item.Agreement?.AgreementId</td>
-            <td>@item.OfferedByRep?.PersonId</td>
+            <td>@item.Title</td>
+            <td>@item.Type</td>
+            <td>@item.Status</td>
+            <td>@(item.AppOpenDate == default ? "-" : item.AppOpenDate.ToString())</td>
+            <td>@(item.AppCloseDate == default ? "-" : item.AppCloseDate.ToString())</td>
+            <td>@item.Capacity</td>
+            <td>@item.LocationMode</td>
             <td>
                 <a asp-action="Details" asp-route-id="@item.OppId">Details</a>
                 @if (canManageThis)
                 {
                     <span> | </span>
-                    <a asp-action="Edit" asp-route-id="@item.OppId">Edit</a>
-                    <span> | </span>
-                    <a asp-action="Delete" asp-route-id="@item.OppId">Delete</a>
+                    <a asp-action="Edit" asp-route-id="@item.OppId">Edit/Status</a>
+                    @if (role == DevSession.RoleCoordinator)
+                    {
+                        <span> | </span>
+                        <a asp-action="AddEligibleProgram" asp-route-id="@item.OppId">Add Eligible Program</a>
+                    }
                 }
             </td>
         </tr>

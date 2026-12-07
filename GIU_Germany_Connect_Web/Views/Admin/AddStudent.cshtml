@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = "Add Student";
+}
+<h1>Add Student</h1>
+@if (ViewBag.Error is string err) { <div class="alert alert-danger">@err</div> }
+<form method="post">
+    @Html.AntiForgeryToken()
+    <div class="mb-2"><label class="form-label">Full name</label><input name="fullName" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required /></div>
+    <div class="mb-2"><label class="form-label">Phone</label><input name="phone" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Student No</label><input name="studentNo" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Current Semester</label><input name="currentSemester" type="number" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">GPA</label><input name="gpa" type="number" step="0.01" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Language Level</label><input name="languageLevel" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">CV</label><input name="cv" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Program ID</label><input name="programId" type="number" class="form-control" /></div>
+    <div class="mb-2"><label class="form-label">Password</label><input name="password" type="password" class="form-control" required /></div>
+    <button class="btn btn-primary" type="submit">Create Student</button>
+    <a asp-action="Index" class="btn btn-secondary">Back</a>
+</form>

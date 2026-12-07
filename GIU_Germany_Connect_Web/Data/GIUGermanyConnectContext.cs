@@ -75,6 +75,8 @@ public partial class GIUGermanyConnectContext : DbContext
 
     public virtual DbSet<Person> People { get; set; }
 
+    public virtual DbSet<SystemAdmin> SystemAdmins { get; set; }
+
     public virtual DbSet<PpParticipate> PpParticipates { get; set; }
 
     public virtual DbSet<ProfessorVisit> ProfessorVisits { get; set; }
@@ -1156,6 +1158,26 @@ public partial class GIUGermanyConnectContext : DbContext
                 .HasMaxLength(30)
                 .IsUnicode(false)
                 .HasColumnName("phone");
+            entity.Property(e => e.Password)
+                .HasMaxLength(100)
+                .IsUnicode(false)
+                .HasColumnName("password");
+            entity.Property(e => e.ProfilePicture)
+                .HasMaxLength(500)
+                .IsUnicode(false)
+                .HasColumnName("profile_picture");
+        });
+
+        modelBuilder.Entity<SystemAdmin>(entity =>
+        {
+            entity.HasKey(e => e.PersonId).HasName("PK_System_Admin");
+            entity.ToTable("System_Admin");
+            entity.Property(e => e.PersonId).ValueGeneratedNever().HasColumnName("person_id");
+
+            entity.HasOne(d => d.Person).WithOne(p => p.SystemAdmin)
+                .HasForeignKey<SystemAdmin>(d => d.PersonId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_System_Admin_Person");
         });
 
         modelBuilder.Entity<PpParticipate>(entity =>

@@ -126,7 +126,8 @@ body {
   outline-offset: 3px;
 }
 
-.site-header, .page-shell, .site-footer { position: relative; z-index: 1; }
+.site-header { position: relative; z-index: 1030; }
+.page-shell, .site-footer { position: relative; z-index: 1; }
 .page-shell { padding-top: 28px; padding-bottom: 24px; min-height: calc(100vh - 180px); }
 
 /* Glass nav */
@@ -616,3 +617,27 @@ a:hover { color: #c4eeff; }
   .nav-actions { margin-top: 12px; flex-wrap: wrap; }
   .footer-inner { flex-direction: column; align-items: flex-start; }
 }
+
+.nav-user-link { text-decoration: none; color: inherit; cursor: pointer; }
+.nav-user-link:hover { color: inherit; opacity: .95; }
+.nav-avatar {
+  width: 32px; height: 32px; border-radius: 50%; object-fit: cover;
+  border: 1px solid rgba(255,255,255,.25); flex: 0 0 32px;
+}
+.nav-avatar-initials {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(120,170,255,.28); color: #eef5ff; font-weight: 700; font-size: .78rem;
+}
+
+.glass-dropdown {
+  z-index: 2000;
+  background: rgba(20, 30, 55, 0.96);
+  border: 1px solid rgba(255,255,255,.12);
+  backdrop-filter: blur(10px);
+}
+.glass-dropdown .dropdown-item { color: #eaf1ff; }
+.glass-dropdown .dropdown-item:hover, .glass-dropdown .dropdown-item:focus {
+  background: rgba(120,170,255,.18);
+  color: #fff;
+}
+.glass-dropdown .dropdown-divider { border-color: rgba(255,255,255,.12); }

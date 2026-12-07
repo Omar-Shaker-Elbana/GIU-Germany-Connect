@@ -3,10 +3,10 @@
 @{
     ViewData["Title"] = "Opportunity Details";
     var alreadyApplied = ViewBag.AlreadyApplied is bool b && b;
+    string Req(string? value) => string.IsNullOrWhiteSpace(value) ? "None listed" : value;
 }
 
 <h1>Opportunity Details</h1>
-
 @if (TempData["StatusMessage"] is string statusMessage)
 {
     <div class="alert alert-success">@statusMessage</div>
@@ -26,35 +26,16 @@
     <div class="card-header">Opportunity</div>
     <div class="card-body">
         <dl class="row mb-0">
-            <dt class="col-sm-3">Title</dt>
-            <dd class="col-sm-9">@Model.Title</dd>
-
-            <dt class="col-sm-3">Description</dt>
-            <dd class="col-sm-9">@Model.Description</dd>
-
-            <dt class="col-sm-3">Type</dt>
-            <dd class="col-sm-9">@Model.Type</dd>
-
-            <dt class="col-sm-3">Status</dt>
-            <dd class="col-sm-9">@Model.Status</dd>
-
-            <dt class="col-sm-3">Location Mode</dt>
-            <dd class="col-sm-9">@Model.LocationMode</dd>
-
-            <dt class="col-sm-3">Application Open Date</dt>
-            <dd class="col-sm-9">@Model.AppOpenDate</dd>
-
-            <dt class="col-sm-3">Application Close Date</dt>
-            <dd class="col-sm-9">@Model.AppCloseDate</dd>
-
-            <dt class="col-sm-3">Capacity</dt>
-            <dd class="col-sm-9">@Model.Capacity</dd>
-
-            <dt class="col-sm-3">Agreement</dt>
-            <dd class="col-sm-9">@(Model.AgreementId?.ToString() ?? "-")</dd>
-
-            <dt class="col-sm-3">Offered By Rep</dt>
-            <dd class="col-sm-9">@(Model.OfferedByRepId?.ToString() ?? "-")</dd>
+            <dt class="col-sm-3">Title</dt><dd class="col-sm-9">@Model.Title</dd>
+            <dt class="col-sm-3">Description</dt><dd class="col-sm-9">@Model.Description</dd>
+            <dt class="col-sm-3">Type</dt><dd class="col-sm-9">@Model.Type</dd>
+            <dt class="col-sm-3">Status</dt><dd class="col-sm-9">@Model.Status</dd>
+            <dt class="col-sm-3">Location Mode</dt><dd class="col-sm-9">@Model.LocationMode</dd>
+            <dt class="col-sm-3">Application Open Date</dt><dd class="col-sm-9">@Model.AppOpenDate</dd>
+            <dt class="col-sm-3">Application Close Date</dt><dd class="col-sm-9">@Model.AppCloseDate</dd>
+            <dt class="col-sm-3">Capacity</dt><dd class="col-sm-9">@Model.Capacity</dd>
+            <dt class="col-sm-3">Agreement ID</dt><dd class="col-sm-9">@(Model.AgreementId?.ToString() ?? "-")</dd>
+            <dt class="col-sm-3">Offered By Rep ID</dt><dd class="col-sm-9">@(Model.OfferedByRepId?.ToString() ?? "-")</dd>
         </dl>
     </div>
 </div>
@@ -62,104 +43,68 @@
 <div class="card mb-3">
     <div class="card-header">Requirements</div>
     <div class="card-body">
-        <h6>Eligible Programs</h6>
-        @if (Model.Programs.Any())
-        {
-            <ul>
-            @foreach (var p in Model.Programs)
-            {
-                <li>@p.Name</li>
-            }
-            </ul>
-        }
-        else
-        {
-            <p class="text-muted">No eligible program restrictions listed.</p>
-        }
-
-        <h6>Prerequisite Courses</h6>
-        @if (Model.Courses.Any())
-        {
-            <ul>
-            @foreach (var c in Model.Courses)
-            {
-                <li>@c.Code - @c.Title</li>
-            }
-            </ul>
-        }
-        else
-        {
-            <p class="text-muted">No prerequisite courses listed.</p>
-        }
-
-        <h6>Required Skills</h6>
-        @if (Model.Skills.Any())
-        {
-            <ul>
-            @foreach (var s in Model.Skills)
-            {
-                <li>@s.Name</li>
-            }
-            </ul>
-        }
-        else
-        {
-            <p class="text-muted">No required skills listed.</p>
-        }
-
-        <h6>Language Requirements</h6>
-        @if (Model.OppLanguageReqs.Any())
-        {
-            <ul>
-            @foreach (var l in Model.OppLanguageReqs)
-            {
-                <li>@l.LanguageReq</li>
-            }
-            </ul>
-        }
-        else
-        {
-            <p class="text-muted">No language requirements listed.</p>
-        }
-
-        <h6>Relevant Dates</h6>
-        @if (Model.OppRelevantDates.Any())
-        {
-            <ul>
-            @foreach (var d in Model.OppRelevantDates)
-            {
-                <li>@d.RelevantDate</li>
-            }
-            </ul>
-        }
-        else
-        {
-            <p class="text-muted">No relevant dates listed.</p>
-        }
-
-        <h6>Fields</h6>
-        @if (Model.Fields.Any())
-        {
-            <ul>
-            @foreach (var f in Model.Fields)
-            {
-                <li>@f.Name</li>
-            }
-            </ul>
-        }
-        else
-        {
-            <p class="text-muted">No fields listed.</p>
-        }
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Eligible Programs</dt><dd class="col-sm-9">@Req((string?)ViewBag.ProgramName)</dd>
+            <dt class="col-sm-3">Prerequisite Courses</dt><dd class="col-sm-9">@Req((string?)ViewBag.PrerequisiteCourse)</dd>
+            <dt class="col-sm-3">Required Skills</dt><dd class="col-sm-9">@Req((string?)ViewBag.SkillName)</dd>
+            <dt class="col-sm-3">Language Requirements</dt><dd class="col-sm-9">@Req((string?)ViewBag.LanguageReq)</dd>
+            <dt class="col-sm-3">Fields</dt><dd class="col-sm-9">@Req((string?)ViewBag.FieldName)</dd>
+        </dl>
     </div>
 </div>
+
+@if (string.Equals(Model.Type, "Short Program", StringComparison.OrdinalIgnoreCase))
+{
+    <div class="card mb-3">
+        <div class="card-header">Short Program Details</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Duration</dt><dd class="col-sm-9">@ViewBag.ShortDuration</dd>
+                <dt class="col-sm-3">Location</dt><dd class="col-sm-9">@ViewBag.ShortLocation</dd>
+                <dt class="col-sm-3">Hosting Arrangements</dt><dd class="col-sm-9">@ViewBag.HostingArrangements</dd>
+                <dt class="col-sm-3">Host University ID</dt><dd class="col-sm-9">@ViewBag.ShortHostUniId</dd>
+            </dl>
+        </div>
+    </div>
+}
+@if (string.Equals(Model.Type, "Mobility Program", StringComparison.OrdinalIgnoreCase) || string.Equals(Model.Type, "Mobility", StringComparison.OrdinalIgnoreCase))
+{
+    <div class="card mb-3">
+        <div class="card-header">Mobility Program Details</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Mobility Type</dt><dd class="col-sm-9">@ViewBag.MobilityType</dd>
+                <dt class="col-sm-3">Duration</dt><dd class="col-sm-9">@ViewBag.MobilityDuration</dd>
+                <dt class="col-sm-3">Sending University ID</dt><dd class="col-sm-9">@ViewBag.SendingUniId</dd>
+                <dt class="col-sm-3">Host University ID</dt><dd class="col-sm-9">@ViewBag.MobilityHostUniId</dd>
+            </dl>
+        </div>
+    </div>
+}
+@if (string.Equals(Model.Type, "Thesis", StringComparison.OrdinalIgnoreCase))
+{
+    <div class="card mb-3">
+        <div class="card-header">Thesis Topic Details</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Expected Outcomes</dt><dd class="col-sm-9">@ViewBag.ExpectedOutcomes</dd>
+                <dt class="col-sm-3">Funding Info</dt><dd class="col-sm-9">@ViewBag.FundingInfo</dd>
+                <dt class="col-sm-3">Travel Info</dt><dd class="col-sm-9">@ViewBag.TravelInfo</dd>
+                <dt class="col-sm-3">Accommodation Info</dt><dd class="col-sm-9">@ViewBag.AccommodationInfo</dd>
+                <dt class="col-sm-3">Provider ID</dt><dd class="col-sm-9">@ViewBag.ProviderId</dd>
+                <dt class="col-sm-3">Supervisor ID</dt><dd class="col-sm-9">@ViewBag.SupervisorId</dd>
+                <dt class="col-sm-3">Co-Supervisor ID</dt><dd class="col-sm-9">@ViewBag.CoSupervisorId</dd>
+            </dl>
+        </div>
+    </div>
+}
 
 <div class="card mb-3">
     <div class="card-header">Apply</div>
     <div class="card-body">
         @if (alreadyApplied)
         {
-            <div class="alert alert-info mb-0">You have already applied to this opportunity.</div>
+            <div class="alert alert-info mb-0">You have already applied to this opportunity. You can track its status in <a asp-action="MyApplications">My Applications</a>.</div>
         }
         else if (!string.Equals(Model.Status, "Open", StringComparison.OrdinalIgnoreCase))
         {

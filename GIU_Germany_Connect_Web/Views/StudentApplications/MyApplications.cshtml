@@ -2,10 +2,10 @@
 
 @{
     ViewData["Title"] = "My Applications";
+    var nextInterviewByAppId = ViewBag.NextInterviewByAppId as Dictionary<int, DateTime?> ?? new Dictionary<int, DateTime?>();
 }
 
 <h1>My Applications</h1>
-
 @if (TempData["StatusMessage"] is string statusMessage)
 {
     <div class="alert alert-success">@statusMessage</div>
@@ -36,12 +36,7 @@
     <tbody>
 @foreach (var item in Model)
 {
-        var nextInterview = item.Interviews
-            .Where(i => i.Date.HasValue && i.Date.Value > DateOnly.FromDateTime(DateTime.Today))
-            .OrderBy(i => i.Date)
-            .Select(i => i.Date)
-            .FirstOrDefault();
-
+        nextInterviewByAppId.TryGetValue(item.AppId, out var nextInterview);
         <tr>
             <td>@item.AppId</td>
             <td>@item.Opp?.Title</td>

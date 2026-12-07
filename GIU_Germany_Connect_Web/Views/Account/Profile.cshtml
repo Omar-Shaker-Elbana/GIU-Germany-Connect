@@ -1,0 +1,68 @@
+@{
+    ViewData["Title"] = "Profile";
+    var info = ViewBag.PersonInfo as Dictionary<string, object?>;
+    var picture = ViewBag.ProfilePicture as string;
+    var isAdmin = Context.Session.GetString(DevSession.Role) == DevSession.RoleAdmin;
+}
+
+<h1>Profile</h1>
+
+@if (TempData["StatusMessage"] is string statusMessage) { <div class="alert alert-success">@statusMessage</div> }
+@if (TempData["ErrorMessage"] is string errorMessage) { <div class="alert alert-danger">@errorMessage</div> }
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card glass-card p-3">
+            <h5>Profile picture</h5>
+            <div class="mb-3">
+                @if (!string.IsNullOrWhiteSpace(picture))
+                {
+                    <img src="@picture" alt="Profile picture" style="width:96px;height:96px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.25);" />
+                }
+                else
+                {
+                    <div class="nav-avatar nav-avatar-initials" style="width:96px;height:96px;font-size:1.4rem;">@((Context.Session.GetString(DevSession.DisplayName) ?? "?").Substring(0,1).ToUpperInvariant())</div>
+                }
+            </div>
+            <form method="post" asp-action="Profile">
+                @Html.AntiForgeryToken()
+                <div class="mb-2">
+                    <label class="form-label" for="profilePictureUrl">Profile picture URL/path</label>
+                    <input class="form-control" id="profilePictureUrl" name="profilePictureUrl" value="@picture" />
+                </div>
+                <button class="btn btn-primary" type="submit">Save picture</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card glass-card p-3 mb-3">
+            <h5>Account details</h5>
+            @if (info != null)
+            {
+                <table class="table table-sm mb-0">
+                    <tbody>
+                    @foreach (var kv in info)
+                    {
+                        <tr><th style="width:35%">@kv.Key</th><td>@kv.Value</td></tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        @if (isAdmin)
+        {
+            <div class="card glass-card p-3">
+                <h5>Admin services</h5>
+                <div class="list-group">
+                    <a class="list-group-item list-group-item-action" asp-controller="Admin" asp-action="AddStudent">Add Student</a>
+                    <a class="list-group-item list-group-item-action" asp-controller="Admin" asp-action="AddGiuAcademic">Add GIU Academic</a>
+                    <a class="list-group-item list-group-item-action" asp-controller="Admin" asp-action="AddPartnerProfessor">Add Partner Professor</a>
+                    <a class="list-group-item list-group-item-action" asp-controller="Admin" asp-action="AddCompanyRep">Add Company Representative</a>
+                    <a class="list-group-item list-group-item-action" asp-controller="Admin" asp-action="ViewPerson">View / Manage Person</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>

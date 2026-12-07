@@ -1,5 +1,5 @@
 
-CREATE FUNCTION ViewPersonInfo(
+CREATE FUNCTION dbo.ViewPersonInfo(
     @person_id int
 )
 RETURNS TABLE
@@ -12,8 +12,10 @@ RETURN
         P.email,
         P.phone,
         P.account_status,
+        P.profile_picture,
         
         CASE
+            WHEN SA.person_id IS NOT NULL THEN 'System Admin'
             WHEN S.person_id IS NOT NULL THEN 'Student'
             WHEN GA.person_id IS NOT NULL THEN 'GIU Academic'
             WHEN PP.person_id IS NOT NULL THEN 'Partner Professor'
@@ -46,6 +48,8 @@ RETURN
         TP.person_id AS topic_provider_id
 
     FROM Person P
+    LEFT JOIN System_Admin SA
+        ON P.person_id = SA.person_id
     LEFT JOIN Student S
         ON P.person_id = S.person_id
     LEFT JOIN GIU_Academic GA
@@ -61,6 +65,5 @@ RETURN
 
     WHERE P.person_id = @person_id
 );
-
 GO
 

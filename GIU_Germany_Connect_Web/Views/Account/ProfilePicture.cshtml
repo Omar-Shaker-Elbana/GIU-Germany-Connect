@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Profile Picture";
+}
+<h1>Profile Picture</h1>
+@if (ViewBag.Error is string err) { <div class="alert alert-danger">@err</div> }
+<form method="post">
+    @Html.AntiForgeryToken()
+    <div class="mb-3">
+        <label class="form-label" for="profilePictureUrl">Profile picture URL/path</label>
+        <input class="form-control" id="profilePictureUrl" name="profilePictureUrl" required />
+    </div>
+    <button class="btn btn-primary" type="submit">Save</button>
+</form>

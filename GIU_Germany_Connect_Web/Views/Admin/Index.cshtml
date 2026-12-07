@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "Admin";
+}
+
+<h1>System Admin</h1>
+
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <div class="alert alert-success">@statusMessage</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+<div class="list-group">
+    <a class="list-group-item list-group-item-action" asp-action="AddStudent">Add Student</a>
+    <a class="list-group-item list-group-item-action" asp-action="AddGiuAcademic">Add GIU Academic</a>
+    <a class="list-group-item list-group-item-action" asp-action="AddPartnerProfessor">Add Partner Professor</a>
+    <a class="list-group-item list-group-item-action" asp-action="AddCompanyRep">Add Company Representative</a>
+    <a class="list-group-item list-group-item-action" asp-action="ViewPerson">View / Manage Person</a>
+</div>

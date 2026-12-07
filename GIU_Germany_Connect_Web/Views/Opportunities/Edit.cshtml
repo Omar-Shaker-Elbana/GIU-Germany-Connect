@@ -1,77 +1,66 @@
 @model GIU_Germany_Connect_Web.Models.Opportunity
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Edit Opportunity";
+    var isThesis = string.Equals(Model.Type, "Thesis", StringComparison.OrdinalIgnoreCase);
 }
 
-<h1>Edit</h1>
+<h1>Edit Opportunity</h1>
 
-<h4>Opportunity</h4>
-<hr />
 <div class="row">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <form asp-action="Edit">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="OppId" />
-            <div class="form-group">
-                <label asp-for="Title" class="control-label"></label>
-                <input asp-for="Title" class="form-control" />
-                <span asp-validation-for="Title" class="text-danger"></span>
+            <input type="hidden" asp-for="Title" />
+            <input type="hidden" asp-for="AppOpenDate" />
+            <input type="hidden" asp-for="LocationMode" />
+            <input type="hidden" asp-for="AgreementId" />
+            <input type="hidden" asp-for="OfferedByRepId" />
+
+            <div class="form-group mb-2">
+                <label class="control-label">Type</label>
+                <input class="form-control" value="@Model.Type" disabled />
             </div>
-            <div class="form-group">
-                <label asp-for="Description" class="control-label"></label>
-                <input asp-for="Description" class="form-control" />
-                <span asp-validation-for="Description" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Type" class="control-label"></label>
-                <input asp-for="Type" class="form-control" />
-                <span asp-validation-for="Type" class="text-danger"></span>
-            </div>
-            <div class="form-group">
+
+            <div class="form-group mb-2">
                 <label asp-for="Status" class="control-label"></label>
-                <input asp-for="Status" class="form-control" />
-                <span asp-validation-for="Status" class="text-danger"></span>
+                <select asp-for="Status" class="form-control">
+                    <option value="Open">Open</option>
+                    <option value="Closed">Closed</option>
+                    <option value="Pending">Pending</option>
+                </select>
             </div>
-            <div class="form-group">
-                <label asp-for="AppOpenDate" class="control-label"></label>
-                <input asp-for="AppOpenDate" class="form-control" />
-                <span asp-validation-for="AppOpenDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="AppCloseDate" class="control-label"></label>
-                <input asp-for="AppCloseDate" class="form-control" />
-                <span asp-validation-for="AppCloseDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Capacity" class="control-label"></label>
-                <input asp-for="Capacity" class="form-control" />
-                <span asp-validation-for="Capacity" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="LocationMode" class="control-label"></label>
-                <input asp-for="LocationMode" class="form-control" />
-                <span asp-validation-for="LocationMode" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="AgreementId" class="control-label"></label>
-                <select asp-for="AgreementId" class="form-control" asp-items="ViewBag.AgreementId"></select>
-                <span asp-validation-for="AgreementId" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="OfferedByRepId" class="control-label"></label>
-                <select asp-for="OfferedByRepId" class="form-control" asp-items="ViewBag.OfferedByRepId"></select>
-                <span asp-validation-for="OfferedByRepId" class="text-danger"></span>
-            </div>
-            <div class="form-group">
+
+            @if (isThesis)
+            {
+                <div class="form-group mb-2">
+                    <label asp-for="Description" class="control-label"></label>
+                    <textarea asp-for="Description" class="form-control"></textarea>
+                </div>
+                <div class="form-group mb-2">
+                    <label asp-for="Capacity" class="control-label"></label>
+                    <input asp-for="Capacity" class="form-control" />
+                </div>
+                <div class="form-group mb-2">
+                    <label asp-for="AppCloseDate" class="control-label"></label>
+                    <input asp-for="AppCloseDate" class="form-control" type="date" />
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">Only status can be updated for this opportunity type.</div>
+                <input type="hidden" asp-for="Description" />
+                <input type="hidden" asp-for="Capacity" />
+                <input type="hidden" asp-for="AppCloseDate" />
+            }
+
+            <div class="form-group mt-3">
                 <input type="submit" value="Save" class="btn btn-primary" />
+                <a asp-action="Index" class="btn btn-secondary">Back to List</a>
             </div>
         </form>
     </div>
-</div>
-
-<div>
-    <a asp-action="Index">Back to List</a>
 </div>
 
 @section Scripts {

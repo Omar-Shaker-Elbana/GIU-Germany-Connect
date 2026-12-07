@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Home";
     var role = Context.Session.GetString(DevSession.Role);
     var name = Context.Session.GetString(DevSession.DisplayName);
@@ -42,7 +42,7 @@
             }
             else
             {
-                <a class="btn btn-primary btn-lg" asp-controller="Dev" asp-action="PickUser">
+                <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Login">
                     Choose a Role to Start
                 </a>
                 <a class="btn btn-glass btn-lg" asp-controller="Courses" asp-action="Index">
@@ -69,7 +69,7 @@
         @if (!string.IsNullOrWhiteSpace(name))
         {
             <p class="mt-4 text-muted mb-0">
-                Signed in as dev user: <strong style="color:#eef5ff;">@name</strong> (@role)
+                Signed in as: <strong style="color:#eef5ff;">@name</strong> (@role)
             </p>
         }
     </div>
@@ -155,7 +155,7 @@
             <p>Pick a role and jump into the flow that matters to you.</p>
         </div>
         <div class="cta-actions">
-            <a class="btn btn-primary btn-lg" asp-controller="Dev" asp-action="PickUser">Switch User</a>
+            <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Login">Log in / Switch</a>
             @if (role == DevSession.RoleStudent)
             {
                 <a class="btn btn-glass btn-lg" asp-controller="StudentApplications" asp-action="Eligible">See Eligible Opportunities</a>
