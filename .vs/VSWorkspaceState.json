@@ -1,9 +1,8 @@
 {
   "ExpandedNodes": [
     "",
-    "\\GIU_Germany_Connect_Web",
-    "\\GIU_Germany_Connect_Web\\Controllers"
+    "\\GIU_Germany_Connect_Web"
   ],
-  "SelectedNode": "\\GIU_Germany_Connect_Web\\Controllers\\StudentApplicationsController.cs",
+  "SelectedNode": "\\GIU_Germany_Connect_Web\\appsettings.json",
   "PreviewInSolutionExplorer": false
 }
