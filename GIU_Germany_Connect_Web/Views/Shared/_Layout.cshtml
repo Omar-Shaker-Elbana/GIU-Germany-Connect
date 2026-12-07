@@ -37,6 +37,18 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Courses" asp-action="Index">Courses</a>
                         </li>
+                        @if (!string.IsNullOrEmpty(Context.Session.GetString(DevSession.Role)))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Agreements" asp-action="Index">Agreements</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="ProfessorVisits" asp-action="Index">Professor Visits</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Agreements" asp-action="Dashboard">Analytics</a>
+                            </li>
+                        }
                         @if (Context.Session.GetString(DevSession.Role) == DevSession.RoleCoordinator
                              || Context.Session.GetString(DevSession.Role) == DevSession.RoleTopicProvider)
                         {

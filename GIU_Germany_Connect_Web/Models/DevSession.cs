@@ -10,5 +10,7 @@ public static class DevSession
     public const string RoleStudent = "Student";
     public const string RoleTopicProvider = "TopicProvider";
     public const string RoleCoordinator = "Coordinator";
+    public const string RoleGiuAcademic = "GIU Academic";
+    public const string RolePartnerProfessor = "Partner Professor";
     public const string RoleAdmin = "Admin";
 }
