@@ -15,6 +15,9 @@ BEGIN
     IF @current_semester IS NULL OR @language_level IS NULL
         THROW 50003, 'Current semester and language level are required.', 1;
 
+    IF @language_level NOT IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2')
+        THROW 50003, 'Language level is not allowed.', 1;
+
     UPDATE Student
     SET current_semester = @current_semester,
         language_level = @language_level,

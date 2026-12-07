@@ -6,6 +6,7 @@ CREATE PROCEDURE dbo.RegisterSystemAdmin
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
     IF EXISTS (SELECT 1 FROM dbo.Person WHERE email = @email)
     BEGIN
@@ -13,13 +14,21 @@ BEGIN
         RETURN;
     END
 
-    INSERT INTO dbo.Person (full_name, email, phone, account_status, [password])
-    VALUES (@full_name, @email, @phone, 'Active', @password);
+    DECLARE @salt VARCHAR(32) = CONVERT(VARCHAR(32), CRYPT_GEN_RANDOM(16), 2);
+    DECLARE @person_id INT;
 
-    DECLARE @person_id INT = SCOPE_IDENTITY();
+    BEGIN TRANSACTION;
+
+    INSERT INTO dbo.Person (full_name, email, phone, account_status, [password])
+    VALUES (@full_name, @email, @phone, 'Active',
+            @salt + '$' + CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', @salt + @password), 2));
+
+    SET @person_id = SCOPE_IDENTITY();
 
     INSERT INTO dbo.System_Admin (person_id)
     VALUES (@person_id);
+
+    COMMIT TRANSACTION;
 
     SELECT CAST(1 AS bit) AS Success, 'System admin account created successfully.' AS Message, @person_id AS PersonId;
 END;
