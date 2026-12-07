@@ -1946,6 +1946,7 @@ BEGIN
 END;
 GO
 
+
 CREATE PROCEDURE AddInterest
     @person_id int,
     @interest varchar(100)
