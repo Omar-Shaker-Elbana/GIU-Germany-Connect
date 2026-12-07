@@ -10,7 +10,7 @@ namespace GIU_Germany_Connect_Web.Controllers;
 
 public class StudentProfileController : Controller
 {
-    private static readonly string[] LanguageLevels = { "A1", "A2", "B1", "B2", "C1", "C2" };
+    private static readonly string[] LanguageLevels = StudentProfileOptions.LanguageLevels;
 
     private readonly GIUGermanyConnectContext _context;
     private readonly ILogger<StudentProfileController> _logger;
@@ -34,6 +34,15 @@ public class StudentProfileController : Controller
         return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
     }
 
+    // Unauthenticated visitors go to the login page; logged-in users with another role get 403.
+    private IActionResult RequireStudentAccess()
+    {
+        if (HttpContext.Session.GetInt32(DevSession.PersonId) == null)
+            return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
+
+        return StatusCode(StatusCodes.Status403Forbidden);
+    }
+
     // ---------------------------------------------------------------
     // a) View my profile (program, department, faculty)  -> dbo.ViewMyProfile
     // ---------------------------------------------------------------
@@ -42,7 +51,7 @@ public class StudentProfileController : Controller
     public async Task<IActionResult> Index()
     {
         var studentId = CurrentStudentId();
-        if (studentId == null) return RedirectToPickUser();
+        if (studentId == null) return RequireStudentAccess();
 
         var profile = await LoadProfile(studentId.Value);
         if (profile == null)
@@ -62,7 +71,7 @@ public class StudentProfileController : Controller
     public async Task<IActionResult> Edit()
     {
         var studentId = CurrentStudentId();
-        if (studentId == null) return RedirectToPickUser();
+        if (studentId == null) return RequireStudentAccess();
 
         var profile = await LoadProfile(studentId.Value);
         if (profile == null)
@@ -88,7 +97,7 @@ public class StudentProfileController : Controller
     public async Task<IActionResult> Edit(UpdateStudentProfileViewModel model)
     {
         var studentId = CurrentStudentId();
-        if (studentId == null) return RedirectToPickUser();
+        if (studentId == null) return RequireStudentAccess();
 
         if (!LanguageLevels.Contains(model.LanguageLevel))
         {
@@ -113,31 +122,46 @@ public class StudentProfileController : Controller
                 model.Cv = cv;
             }
         }
+        else
+        {
+            // An empty value clears the stored CV instead of saving an empty string.
+            model.Cv = null;
+            ModelState.Remove(nameof(model.Cv));
+        }
 
         if (ModelState.IsValid)
         {
-            try
+            var unsupported = await SqlTextValidator.FindUnsupportedFieldsAsync(_context, ("CV", model.Cv));
+            if (unsupported.Count > 0)
             {
-                var rowsAffected = await _context.Database.ExecuteSqlInterpolatedAsync(
-                    $"EXEC dbo.UpdateStudentProfile {studentId.Value}, {model.CurrentSemester}, {model.LanguageLevel}, {model.Cv}");
-
-                // The procedure does not complain if no student matches, so we check the row count ourselves.
-                if (rowsAffected == 0)
-                {
-                    ModelState.AddModelError(string.Empty, "No student record was found for your account, so nothing was updated.");
-                }
-                else
-                {
-                    TempData["StatusMessage"] = "Your profile was updated successfully.";
-                    return RedirectToAction(nameof(Index));
-                }
+                SqlTextValidator.AddErrors(ModelState, unsupported);
             }
-            catch (SqlException ex)
+            else
             {
-                SqlErrorHelper.LogUnexpected(_logger, ex, "UpdateStudentProfile");
-                ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
-                    "This update conflicts with an existing record.",
-                    "The current semester must be 1 or higher. Please correct it and try again."));
+                try
+                {
+                    var rowsAffected = await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $"EXEC dbo.UpdateStudentProfile {studentId.Value}, {model.CurrentSemester}, {model.LanguageLevel}, {model.Cv}");
+
+                    // The procedure itself now throws when no student matches; keep the row-count check
+                    // as a second safety net so the page never reports a false success.
+                    if (rowsAffected == 0)
+                    {
+                        ModelState.AddModelError(string.Empty, "No student record was found for your account, so nothing was updated.");
+                    }
+                    else
+                    {
+                        TempData["StatusMessage"] = "Your profile was updated successfully.";
+                        return RedirectToAction(nameof(Index));
+                    }
+                }
+                catch (SqlException ex)
+                {
+                    SqlErrorHelper.LogUnexpected(_logger, ex, "UpdateStudentProfile");
+                    ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
+                        "This update conflicts with an existing record.",
+                        "The current semester must be between 1 and 20, and the language level must be A1, A2, B1, B2, C1 or C2. Please correct it and try again."));
+                }
             }
         }
 

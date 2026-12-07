@@ -1,5 +1,5 @@
 
-ALTER PROCEDURE dbo.WithdrawApplication
+CREATE PROCEDURE dbo.WithdrawApplication
     @app_id INT, @student_id INT
 AS
 BEGIN

@@ -25,15 +25,22 @@ public class CatalogueAdminController : Controller
         return HttpContext.Session.GetString(DevSession.Role) == DevSession.RoleAdmin;
     }
 
-    private IActionResult RedirectToPickUser()
+    // Unauthenticated visitors go to the login page; logged-in users with another role get 403.
+    private IActionResult? RequireAdmin()
     {
-        return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
+        if (IsAdmin()) return null;
+
+        if (HttpContext.Session.GetInt32(DevSession.PersonId) == null)
+            return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
+
+        return StatusCode(StatusCodes.Status403Forbidden);
     }
 
     // GET: /CatalogueAdmin  (landing page: links to Add Program, Add Partner University and Courses/Create)
     public IActionResult Index()
     {
-        if (!IsAdmin()) return RedirectToPickUser();
+        var denied = RequireAdmin();
+        if (denied != null) return denied;
         return View();
     }
 
@@ -44,7 +51,8 @@ public class CatalogueAdminController : Controller
     // GET: /CatalogueAdmin/AddProgram
     public async Task<IActionResult> AddProgram()
     {
-        if (!IsAdmin()) return RedirectToPickUser();
+        var denied = RequireAdmin();
+        if (denied != null) return denied;
 
         await PopulateDepartments(null);
         return View(new AddProgramViewModel());
@@ -55,38 +63,57 @@ public class CatalogueAdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddProgram(AddProgramViewModel model)
     {
-        if (!IsAdmin()) return RedirectToPickUser();
+        var denied = RequireAdmin();
+        if (denied != null) return denied;
 
         if (ModelState.IsValid)
         {
             var name = model.Name.Trim();
             var degreeLevel = model.DegreeLevel.Trim();
+            var description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
 
-            // The table has no UNIQUE constraint on program name, so we check for duplicates here.
-            var alreadyExists = await _context.Programs
-                .AnyAsync(p => p.Name == name && p.DeptId == model.DeptId);
+            var unsupported = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+                ("Program name", name),
+                ("Description", description));
 
-            if (alreadyExists)
+            if (unsupported.Count > 0)
+            {
+                SqlTextValidator.AddErrors(ModelState, unsupported);
+            }
+            else if (!await _context.Departments.AnyAsync(d => d.DeptId == model.DeptId))
             {
                 ModelState.AddModelError(string.Empty,
-                    "This department already has a program with that name. Use a different name or choose another department.");
+                    "The selected department does not exist. Choose a department from the list.");
             }
             else
             {
-                try
-                {
-                    await _context.Database.ExecuteSqlInterpolatedAsync(
-                        $"EXEC dbo.AddProgram {name}, {degreeLevel}, {model.TotalCreditHours}, {model.Description}, {model.DeptId}");
+                // The table has no UNIQUE constraint on program name, so we check for duplicates here.
+                // The stored procedure repeats the check under a lock to protect against concurrent inserts.
+                var alreadyExists = await _context.Programs
+                    .AnyAsync(p => p.Name == name && p.DeptId == model.DeptId);
 
-                    TempData["StatusMessage"] = $"Program '{name}' was added successfully.";
-                    return RedirectToAction(nameof(AddProgram));
-                }
-                catch (SqlException ex)
+                if (alreadyExists)
                 {
-                    SqlErrorHelper.LogUnexpected(_logger, ex, "AddProgram");
-                    ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
-                        "This program already exists. Use a different name.",
-                        "The selected department does not exist, or the degree level or credit hours are not allowed. Please correct them and try again."));
+                    ModelState.AddModelError(string.Empty,
+                        "This department already has a program with that name. Use a different name or choose another department.");
+                }
+                else
+                {
+                    try
+                    {
+                        await _context.Database.ExecuteSqlInterpolatedAsync(
+                            $"EXEC dbo.AddProgram {name}, {degreeLevel}, {model.TotalCreditHours}, {description}, {model.DeptId}");
+
+                        TempData["StatusMessage"] = $"Program '{name}' was added successfully.";
+                        return RedirectToAction(nameof(AddProgram));
+                    }
+                    catch (SqlException ex)
+                    {
+                        SqlErrorHelper.LogUnexpected(_logger, ex, "AddProgram");
+                        ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
+                            "This program already exists. Use a different name.",
+                            "The selected department does not exist, or the degree level or credit hours are not allowed. Please correct them and try again."));
+                    }
                 }
             }
         }
@@ -102,7 +129,8 @@ public class CatalogueAdminController : Controller
     // GET: /CatalogueAdmin/AddPartnerUniversity
     public IActionResult AddPartnerUniversity()
     {
-        if (!IsAdmin()) return RedirectToPickUser();
+        var denied = RequireAdmin();
+        if (denied != null) return denied;
 
         PopulateStatusOptions(null);
         return View(new AddPartnerUniversityViewModel());
@@ -113,7 +141,8 @@ public class CatalogueAdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddPartnerUniversity(AddPartnerUniversityViewModel model)
     {
-        if (!IsAdmin()) return RedirectToPickUser();
+        var denied = RequireAdmin();
+        if (denied != null) return denied;
 
         if (ModelState.IsValid)
         {
@@ -121,32 +150,49 @@ public class CatalogueAdminController : Controller
             var country = model.Country.Trim();
             var city = model.City.Trim();
             var status = model.PartnershipStatus.Trim();
+            var description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
+            var contactInfo = string.IsNullOrWhiteSpace(model.ContactInfo) ? null : model.ContactInfo.Trim();
 
-            // The table has no UNIQUE constraint on university name, so we check for duplicates here.
-            var alreadyExists = await _context.Universities
-                .AnyAsync(u => u.Name == name && u.Country == country);
+            var unsupported = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+                ("University name", name),
+                ("Country", country),
+                ("City", city),
+                ("Description", description),
+                ("Contact information", contactInfo));
 
-            if (alreadyExists)
+            if (unsupported.Count > 0)
             {
-                ModelState.AddModelError(string.Empty,
-                    "A university with that name already exists in that country. Check the name and country.");
+                SqlTextValidator.AddErrors(ModelState, unsupported);
             }
             else
             {
-                try
-                {
-                    await _context.Database.ExecuteSqlInterpolatedAsync(
-                        $"EXEC dbo.AddPartnerUniversity {name}, {country}, {city}, {model.Description}, {status}, {model.ContactInfo}");
+                // The table has no UNIQUE constraint on university name, so we check for duplicates here.
+                // The stored procedure repeats the check under a lock to protect against concurrent inserts.
+                var alreadyExists = await _context.Universities
+                    .AnyAsync(u => u.Name == name && u.Country == country);
 
-                    TempData["StatusMessage"] = $"Partner university '{name}' was added successfully.";
-                    return RedirectToAction(nameof(AddPartnerUniversity));
-                }
-                catch (SqlException ex)
+                if (alreadyExists)
                 {
-                    SqlErrorHelper.LogUnexpected(_logger, ex, "AddPartnerUniversity");
-                    ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
-                        "This university already exists.",
-                        "One of the values is not allowed. Please check the form and try again."));
+                    ModelState.AddModelError(string.Empty,
+                        "A university with that name already exists in that country. Check the name and country.");
+                }
+                else
+                {
+                    try
+                    {
+                        await _context.Database.ExecuteSqlInterpolatedAsync(
+                            $"EXEC dbo.AddPartnerUniversity {name}, {country}, {city}, {description}, {status}, {contactInfo}");
+
+                        TempData["StatusMessage"] = $"Partner university '{name}' was added successfully.";
+                        return RedirectToAction(nameof(AddPartnerUniversity));
+                    }
+                    catch (SqlException ex)
+                    {
+                        SqlErrorHelper.LogUnexpected(_logger, ex, "AddPartnerUniversity");
+                        ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
+                            "This university already exists.",
+                            "One of the values is not allowed. Please check the form and try again."));
+                    }
                 }
             }
         }

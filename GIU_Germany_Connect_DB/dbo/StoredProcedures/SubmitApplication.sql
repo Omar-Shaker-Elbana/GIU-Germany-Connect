@@ -1,6 +1,6 @@
 
 
-ALTER PROCEDURE dbo.SubmitApplication
+CREATE PROCEDURE dbo.SubmitApplication
     @student_id INT, @opp_id INT, @info VARCHAR(500)
 AS
 BEGIN

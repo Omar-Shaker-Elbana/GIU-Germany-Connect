@@ -1,7 +1,9 @@
 using System.Data;
 using GIU_Germany_Connect_Web.Data;
+using GIU_Germany_Connect_Web.Helpers;
 using GIU_Germany_Connect_Web.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace GIU_Germany_Connect_Web.Controllers;
@@ -17,12 +19,14 @@ public class AdminController : Controller
 
     private bool IsAdmin() => HttpContext.Session.GetString(DevSession.Role) == DevSession.RoleAdmin;
 
+    // Unauthenticated visitors go to the login page; logged-in users with another role get 403.
+    // The app has no authentication scheme, so Forbid() would fail; return the status code directly.
     private IActionResult RequireAdmin()
     {
         if (IsAdmin()) return null!;
         if (HttpContext.Session.GetInt32(DevSession.PersonId) == null)
             return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
-        return Forbid();
+        return StatusCode(StatusCodes.Status403Forbidden);
     }
 
     public IActionResult Index()
@@ -32,31 +36,120 @@ public class AdminController : Controller
     }
 
     [HttpGet]
-    public IActionResult AddStudent()
+    public async Task<IActionResult> AddStudent()
     {
         if (!IsAdmin()) return RequireAdmin();
-        return View();
+        await PopulateAddStudentOptionsAsync(null, null);
+        return View(new AddStudentViewModel());
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddStudent(string fullName, string email, string? phone, string? studentNo, int? currentSemester, decimal? gpa, string? languageLevel, string? cv, int? programId, string? password)
+    public async Task<IActionResult> AddStudent(AddStudentViewModel model)
     {
         if (!IsAdmin()) return RequireAdmin();
-        return await ExecPersonProc("dbo.AddStudent", async cmd =>
+
+        if (!string.IsNullOrWhiteSpace(model.LanguageLevel)
+            && !StudentProfileOptions.LanguageLevels.Contains(model.LanguageLevel))
         {
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", email));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone", (object?)phone ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@student_no", (object?)studentNo ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@current_semester", (object?)currentSemester ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@gpa", (object?)gpa ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@language_level", (object?)languageLevel ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@cv", (object?)cv ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@program_id", (object?)programId ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@password", (object?)password ?? DBNull.Value));
-            await Task.CompletedTask;
-        }, nameof(AddStudent));
+            ModelState.AddModelError(nameof(model.LanguageLevel),
+                "Choose a language level from the list (A1 to C2), or leave it as Not set.");
+        }
+
+        if (model.ProgramId.HasValue
+            && !await _context.Programs.AnyAsync(p => p.ProgramId == model.ProgramId.Value))
+        {
+            ModelState.AddModelError(nameof(model.ProgramId),
+                "The selected program does not exist. Choose a program from the list.");
+        }
+
+        var unsupported = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+            ("Full name", model.FullName),
+            ("Email", model.Email),
+            ("Phone", model.Phone),
+            ("Student number", model.StudentNo),
+            ("CV", model.Cv));
+        SqlTextValidator.AddErrors(ModelState, unsupported);
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateAddStudentOptionsAsync(model.ProgramId, model.LanguageLevel);
+            return View(model);
+        }
+
+        return await CreateStudentAsync(model);
+    }
+
+    private async Task<IActionResult> CreateStudentAsync(AddStudentViewModel model)
+    {
+        var conn = _context.Database.GetDbConnection();
+        await _context.Database.OpenConnectionAsync();
+        try
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "dbo.AddStudent";
+            cmd.CommandType = CommandType.StoredProcedure;
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", model.FullName.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", model.Email.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone",
+                string.IsNullOrWhiteSpace(model.Phone) ? DBNull.Value : model.Phone.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@student_no",
+                string.IsNullOrWhiteSpace(model.StudentNo) ? DBNull.Value : model.StudentNo.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@current_semester",
+                (object?)model.CurrentSemester ?? DBNull.Value));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@gpa",
+                (object?)model.Gpa ?? DBNull.Value));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@language_level",
+                string.IsNullOrWhiteSpace(model.LanguageLevel) ? DBNull.Value : model.LanguageLevel));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@cv",
+                string.IsNullOrWhiteSpace(model.Cv) ? DBNull.Value : model.Cv.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@program_id",
+                (object?)model.ProgramId ?? DBNull.Value));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@password", model.Password));
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                var success = !reader.IsDBNull(reader.GetOrdinal("Success")) && Convert.ToBoolean(reader["Success"]);
+                var message = reader["Message"]?.ToString() ?? "";
+
+                if (success)
+                {
+                    TempData["StatusMessage"] = message;
+                    return RedirectToAction(nameof(Index));
+                }
+
+                ViewBag.Error = message;
+            }
+            else
+            {
+                ViewBag.Error = "The student account could not be created. Please check the details and try again.";
+            }
+        }
+        catch (Exception)
+        {
+            // Do not expose raw database exception details to the user.
+            ViewBag.Error = "The student account could not be created. Please check the details and try again.";
+        }
+        finally
+        {
+            await _context.Database.CloseConnectionAsync();
+        }
+
+        await PopulateAddStudentOptionsAsync(model.ProgramId, model.LanguageLevel);
+        return View(nameof(AddStudent), model);
+    }
+
+    private async Task PopulateAddStudentOptionsAsync(int? selectedProgramId, string? selectedLanguageLevel)
+    {
+        var programs = await _context.Programs
+            .AsNoTracking()
+            .OrderBy(p => p.Name)
+            .Select(p => new { p.ProgramId, Label = p.Name + " (" + p.DegreeLevel + ")" })
+            .ToListAsync();
+
+        ViewBag.Programs = new SelectList(programs, "ProgramId", "Label", selectedProgramId);
+        ViewBag.LanguageLevels = new SelectList(StudentProfileOptions.LanguageLevels, selectedLanguageLevel);
     }
 
     [HttpGet]

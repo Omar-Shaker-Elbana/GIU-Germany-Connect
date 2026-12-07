@@ -1,5 +1,5 @@
 
-ALTER FUNCTION dbo.ViewMySubmittedTopics (@provider_id int)
+CREATE FUNCTION dbo.ViewMySubmittedTopics (@provider_id int)
 RETURNS TABLE
 AS
 RETURN
