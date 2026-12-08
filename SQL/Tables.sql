@@ -3497,7 +3497,19 @@ CREATE PROCEDURE AddCompletedCourse
     @course_id int
 AS
 BEGIN
-INSERT INTO Completed_Course (student_id, course_id) VALUES (@student_id, @course_id);
+    IF @student_id IS NULL OR @course_id IS NULL
+        THROW 50003, 'Student and course are required.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM Student WHERE person_id = @student_id)
+        THROW 50004, 'No student record was found for that person.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM Course WHERE course_id = @course_id)
+        THROW 50003, 'The selected course does not exist.', 1;
+
+    IF EXISTS (SELECT 1 FROM Completed_Course WHERE student_id = @student_id AND course_id = @course_id)
+        THROW 50002, 'This course is already recorded as completed.', 1;
+
+    INSERT INTO Completed_Course (student_id, course_id) VALUES (@student_id, @course_id);
 PRINT 'Completed course added successfully.';
 END;
 GO
@@ -3709,7 +3721,19 @@ CREATE PROCEDURE AddMySkill
     @skill_id int
 AS
 BEGIN
-Insert INTO Student_Skill (student_id, skill_id) VALUES (@student_id, @skill_id);
+    IF @student_id IS NULL OR @skill_id IS NULL
+        THROW 50003, 'Student and skill are required.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM Student WHERE person_id = @student_id)
+        THROW 50004, 'No student record was found for that person.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM Skill WHERE skill_id = @skill_id)
+        THROW 50003, 'The selected skill does not exist.', 1;
+
+    IF EXISTS (SELECT 1 FROM Student_Skill WHERE student_id = @student_id AND skill_id = @skill_id)
+        THROW 50002, 'This skill is already recorded for the student.', 1;
+
+    INSERT INTO Student_Skill (student_id, skill_id) VALUES (@student_id, @skill_id);
 PRINT 'Skill added successfully.';
 END;
 GO

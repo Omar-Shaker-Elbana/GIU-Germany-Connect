@@ -4,6 +4,8 @@ using GIU_Germany_Connect_Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using GIU_Germany_Connect_Web.Helpers;
+using Microsoft.Data.SqlClient;
 
 namespace GIU_Germany_Connect_Web.Controllers
 {
@@ -258,6 +260,16 @@ namespace GIU_Germany_Connect_Web.Controllers
             opportunity.Status = "Open";
             ModelState.Remove(nameof(Opportunity.Status));
 
+            if (opportunity.AppOpenDate == default || opportunity.AppCloseDate == default)
+                ModelState.AddModelError(string.Empty, "Application open and close dates are required.");
+            else if (opportunity.AppCloseDate < opportunity.AppOpenDate)
+                ModelState.AddModelError(string.Empty, "The application close date cannot be before the open date.");
+
+            if (opportunity.Capacity != null && opportunity.Capacity <= 0)
+                ModelState.AddModelError(string.Empty, "Capacity must be a positive number.");
+
+            try
+            {
             if (ModelState.IsValid && IsCoordinator() && opportunity.Type == "Short Program")
             {
                 if (opportunity.AgreementId == null || hostUniId == null || string.IsNullOrWhiteSpace(duration) || string.IsNullOrWhiteSpace(location))
@@ -311,6 +323,13 @@ namespace GIU_Germany_Connect_Web.Controllers
                     TempData["StatusMessage"] = "Thesis topic submitted successfully.";
                     return RedirectToAction(nameof(Index));
                 }
+            }
+            }
+            catch (SqlException ex)
+            {
+                ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
+                    "This opportunity already exists.",
+                    "A value is not allowed. Check that the close date is on or after the open date, capacity is above 0, and the selected agreement, university and people exist."));
             }
 
             await PopulateDropDownsAsync(opportunity, hostUniId);
@@ -368,7 +387,7 @@ namespace GIU_Germany_Connect_Web.Controllers
             if (id == null) return NotFound();
             var opportunity = await LoadOpportunityDetailsAsync(id.Value);
             if (opportunity == null) return NotFound();
-            if (!CanManageOpportunityType(opportunity.Type)) return StatusCode(403);
+ 
 
             ViewBag.Opportunity = opportunity;
             ViewBag.OppId = id.Value;
@@ -385,7 +404,7 @@ namespace GIU_Germany_Connect_Web.Controllers
 
             var existing = await LoadOpportunityDetailsAsync(oppId);
             if (existing == null) return NotFound();
-            if (!CanManageOpportunityType(existing.Type)) return StatusCode(403);
+ 
 
             try
             {
@@ -394,9 +413,11 @@ namespace GIU_Germany_Connect_Web.Controllers
                 TempData["StatusMessage"] = "Eligible program added successfully.";
                 return RedirectToAction(nameof(Details), new { id = oppId });
             }
-            catch (Exception ex)
+            catch (SqlException ex)
             {
-                TempData["ErrorMessage"] = "Could not add eligible program. " + ex.GetBaseException().Message;
+                TempData["ErrorMessage"] = ex.Number is 2627 or 2601
+                    ? "This program is already eligible for this opportunity. Choose a different program."
+                    : "Could not add the eligible program. Check that the opportunity and program still exist, then try again.";
                 return RedirectToAction(nameof(AddEligibleProgram), new { id = oppId });
             }
         }

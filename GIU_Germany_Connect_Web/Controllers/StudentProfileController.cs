@@ -168,7 +168,7 @@ public class StudentProfileController : Controller
     public async Task<IActionResult> CompletedCourses()
     {
         var studentId = CurrentStudentId();
-        if (studentId == null) return RedirectToPickUser();
+        if (studentId == null) return RequireStudentAccess();
 
         var student = await _context.Students
             .AsNoTracking()
@@ -199,7 +199,7 @@ public class StudentProfileController : Controller
     public async Task<IActionResult> AddCompletedCourse(int courseId)
     {
         var studentId = CurrentStudentId();
-        if (studentId == null) return RedirectToPickUser();
+        if (studentId == null) return RequireStudentAccess();
 
         try
         {
@@ -227,7 +227,7 @@ public class StudentProfileController : Controller
     public async Task<IActionResult> Skills()
     {
         var studentId = CurrentStudentId();
-        if (studentId == null) return RedirectToPickUser();
+        if (studentId == null) return RequireStudentAccess();
 
         var student = await _context.Students
             .AsNoTracking()
@@ -258,7 +258,7 @@ public class StudentProfileController : Controller
     public async Task<IActionResult> AddSkill(int skillId)
     {
         var studentId = CurrentStudentId();
-        if (studentId == null) return RedirectToPickUser();
+        if (studentId == null) return RequireStudentAccess();
 
         try
         {

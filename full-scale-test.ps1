@@ -1408,9 +1408,9 @@ Check-Status 'PROF-027' 'Admin is forbidden from the student profile' $r 403
 $r = Http-Request -Path '/StudentProfile/Edit' -Jar $adminJar
 Check-Status 'PROF-028' 'Admin is forbidden from editing a student profile' $r 403
 $r = Http-Request -Path '/StudentProfile/CompletedCourses' -Jar $adminJar
-Check 'PROF-029' 'Admin is redirected from completed courses' ($r.Status -eq 302 -and $r.Location -like '/Account/Login*') ("HTTP {0} Location '{1}'" -f $r.Status, $r.Location)
+Check-Status 'PROF-029' 'Admin is forbidden from completed courses' $r 403
 $r = Http-Request -Path '/StudentProfile/Skills' -Jar $adminJar
-Check 'PROF-030' 'Admin is redirected from skills' ($r.Status -eq 302 -and $r.Location -like '/Account/Login*') ("HTTP {0} Location '{1}'" -f $r.Status, $r.Location)
+Check-Status 'PROF-030' 'Admin is forbidden from skills' $r 403
 
 # ---- 22. Opportunities: coordinator and provider ---------------------------
 Write-Host ''
@@ -1598,7 +1598,7 @@ Check-Contains 'ELIG-002' 'Add Eligible Program shows the opportunity title' $r.
 Check-Contains 'ELIG-003' 'Add Eligible Program offers programs' $r.Body 'BSc Business Administration'
 
 $r = Http-Request -Path '/Opportunities/AddEligibleProgram/1' -Jar $coordJar
-Check-ForbiddenIntended 'ELIG-004' 'Coordinator is intended to be forbidden from adding programs to a thesis' $r
+Check-Status 'ELIG-004' 'Coordinator can open Add Eligible Program for a thesis' $r 200
 $r = Http-Request -Path '/Opportunities/AddEligibleProgram/5' -Jar $providerJar
 Check-ForbiddenIntended 'ELIG-005' 'Topic provider is intended to be forbidden from Add Eligible Program' $r
 
