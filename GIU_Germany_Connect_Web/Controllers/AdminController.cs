@@ -174,6 +174,11 @@ public class AdminController : Controller
     public async Task<IActionResult> AddGiuAcademic(string fullName, string email, string? phone, string? academicRank, int? deptId, string? password)
     {
         if (!IsAdmin()) return RequireAdmin();
+        if (string.IsNullOrWhiteSpace(password) || password.Length > 100)
+        {
+            ViewBag.Error = "Enter a password of up to 100 characters.";
+            return View();
+        }
         return await ExecPersonProc("dbo.AddGIUAcademic", async cmd =>
         {
             cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName));
@@ -198,6 +203,11 @@ public class AdminController : Controller
     public async Task<IActionResult> AddPartnerProfessor(string fullName, string email, string? phone, string? title, int? pdeptId, string? password)
     {
         if (!IsAdmin()) return RequireAdmin();
+        if (string.IsNullOrWhiteSpace(password) || password.Length > 100)
+        {
+            ViewBag.Error = "Enter a password of up to 100 characters.";
+            return View();
+        }
         return await ExecPersonProc("dbo.AddPartnerProfessor", async cmd =>
         {
             cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName));
@@ -222,6 +232,11 @@ public class AdminController : Controller
     public async Task<IActionResult> AddCompanyRep(string fullName, string email, string? phone, string? companyName, string? sector, string? position, string? location, string? password)
     {
         if (!IsAdmin()) return RequireAdmin();
+        if (string.IsNullOrWhiteSpace(password) || password.Length > 100)
+        {
+            ViewBag.Error = "Enter a password of up to 100 characters.";
+            return View();
+        }
         return await ExecPersonProc("dbo.AddCompanyRep", async cmd =>
         {
             cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName));
