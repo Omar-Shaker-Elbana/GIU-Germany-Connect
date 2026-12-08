@@ -145,7 +145,7 @@ function Note-Result {
 # ---- SQL helpers ------------------------------------------------------------
 function Invoke-SqlRaw {
     param([string]$Database, [string]$Query)
-    $out = & sqlcmd -S $script:sqlServer -E -C -d $Database -h -1 -W -b -Q ("SET NOCOUNT ON;`r`n" + $Query) 2>&1
+    $out = & sqlcmd -S $script:sqlServer -E -C -l 60 -d $Database -h -1 -W -b -Q ("SET NOCOUNT ON;`r`n" + $Query) 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw ("sqlcmd failed ({0}) on {1}: {2}" -f $LASTEXITCODE, $Database, (($out | Out-String).Trim()))
     }
@@ -181,7 +181,7 @@ function Sql-Exec {
 
 function Drop-Database {
     param([string]$Database)
-    & sqlcmd -S $script:sqlServer -E -C -b -Q "IF DB_ID(N'$Database') IS NOT NULL BEGIN ALTER DATABASE [$Database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$Database]; END" 2>&1 | Out-Null
+    & sqlcmd -S $script:sqlServer -E -C -l 60 -b -Q "IF DB_ID(N'$Database') IS NOT NULL BEGIN ALTER DATABASE [$Database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$Database]; END" 2>&1 | Out-Null
 }
 
 function Deploy-Database {
@@ -204,7 +204,7 @@ function Deploy-Database {
 
     foreach ($f in @('Tables.sql', 'Insertions.sql')) {
         $log = Join-Path $dir ($f + '.log')
-        & sqlcmd -S $script:sqlServer -E -C -b -i (Join-Path $dir $f) 2>&1 | Set-Content -Path $log -Encoding UTF8
+        & sqlcmd -S $script:sqlServer -E -C -l 60 -b -i (Join-Path $dir $f) 2>&1 | Set-Content -Path $log -Encoding UTF8
         if ($LASTEXITCODE -ne 0) {
             throw ("Deployment failed for {0} ({1}): {2}" -f $Database, $f, (Shorten (Get-Content $log -Raw) 800))
         }
@@ -212,7 +212,7 @@ function Deploy-Database {
 
     if ($WithExecutions) {
         $log = Join-Path $dir 'Executions.sql.log'
-        & sqlcmd -S $script:sqlServer -E -C -b -i (Join-Path $dir 'Executions.sql') 2>&1 | Set-Content -Path $log -Encoding UTF8
+        & sqlcmd -S $script:sqlServer -E -C -l 60 -b -i (Join-Path $dir 'Executions.sql') 2>&1 | Set-Content -Path $log -Encoding UTF8
         if ($LASTEXITCODE -ne 0) {
             throw ("Executions.sql failed on {0}: {1}" -f $Database, (Shorten (Get-Content $log -Raw) 800))
         }
@@ -549,7 +549,7 @@ Write-Host '=== 6. Starting disposable app instance ==='
 function Start-TestApp {
     if (-not (Test-Path $webDll)) { throw ("Web DLL not found: {0}" -f $webDll) }
 
-    $conn = "Server=$($script:sqlServer);Database=$httpDb;Trusted_Connection=True;TrustServerCertificate=True;"
+    $conn = "Server=$($script:sqlServer);Database=$httpDb;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=60;"
     $names = @('ASPNETCORE_URLS', 'ASPNETCORE_ENVIRONMENT', 'ConnectionStrings__DefaultConnection')
     $old = @{}
     foreach ($n in $names) { $old[$n] = [Environment]::GetEnvironmentVariable($n, 'Process') }
@@ -814,7 +814,7 @@ $baseStudent = @{
 
 function Invoke-AddStudent {
     param([hashtable]$Fields)
-    return Submit-Page '/StudentProfile/Skills' '/Admin/AddStudent' $Fields $adminJar
+    return Submit-Page '/Admin/AddStudent' '/Admin/AddStudent' $Fields $adminJar
 }
 
 $r = Invoke-AddStudent @{ FullName = ''; Email = ''; Phone = ''; StudentNo = ''; CurrentSemester = ''; Gpa = ''; LanguageLevel = ''; ProgramId = ''; Cv = ''; Password = '' }
@@ -1541,6 +1541,21 @@ $bad = @{} + $thesisForm; $bad.Remove('AgreementId')
 $r = Submit-Page '/Opportunities/Create' '/Opportunities/Create' $bad $providerJar
 Check-Status 'OPP-050' 'Thesis without an agreement is rejected' $r 200
 Check-Contains 'OPP-051' 'Thesis validation explains the missing agreement' $r.Body 'Thesis topic requires a selected topic provider (session) and agreement.'
+
+$beforeOpps = [int](Sql-Scalar $httpDb "SELECT COUNT(*) FROM dbo.Opportunity;")
+
+$bad = @{} + $thesisForm; $bad.Title = "Test Bad Supervisor $runTag"; $bad.supervisorId = '99999'
+$r = Submit-Page '/Opportunities/Create' '/Opportunities/Create' $bad $providerJar
+Check-Status 'OPP-052' 'Thesis with a nonexistent supervisor is rejected with the form' $r 200
+Check-Contains 'OPP-053' 'Nonexistent supervisor message is shown' $r.Body 'The selected supervisor does not exist.'
+
+$bad = @{} + $thesisForm; $bad.Title = "Test Bad CoSupervisor $runTag"; $bad.coSupervisorId = '99999'
+$r = Submit-Page '/Opportunities/Create' '/Opportunities/Create' $bad $providerJar
+Check-Status 'OPP-054' 'Thesis with a nonexistent co-supervisor is rejected with the form' $r 200
+Check-Contains 'OPP-055' 'Nonexistent co-supervisor message is shown' $r.Body 'The selected co-supervisor does not exist.'
+
+$afterOpps = [int](Sql-Scalar $httpDb "SELECT COUNT(*) FROM dbo.Opportunity;")
+Check 'OPP-056' 'Rejected thesis submissions left no orphan opportunity rows' ($afterOpps -eq $beforeOpps) ("before {0}, after {1}" -f $beforeOpps, $afterOpps)
 
 # ---- 23. Opportunities: edit / status -------------------------------------
 Write-Host ''

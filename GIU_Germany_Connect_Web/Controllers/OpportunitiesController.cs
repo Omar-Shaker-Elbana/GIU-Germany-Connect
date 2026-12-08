@@ -296,6 +296,10 @@ namespace GIU_Germany_Connect_Web.Controllers
                 var providerId = HttpContext.Session.GetInt32(DevSession.PersonId);
                 if (providerId == null || opportunity.AgreementId == null)
                     ModelState.AddModelError(string.Empty, "Thesis topic requires a selected topic provider (session) and agreement.");
+                else if (supervisorId != null && !await _context.GiuAcademics.AnyAsync(a => a.PersonId == supervisorId.Value))
+                    ModelState.AddModelError(string.Empty, "The selected supervisor does not exist. Choose a GIU academic from the list.");
+                else if (coSupervisorId != null && !await _context.PartnerProfessors.AnyAsync(p => p.PersonId == coSupervisorId.Value))
+                    ModelState.AddModelError(string.Empty, "The selected co-supervisor does not exist. Choose a partner professor from the list.");
                 else
                 {
                     await _context.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.SubmitThesisTopic
