@@ -1,0 +1,33 @@
+@model List<Notification>
+@{
+    ViewData["Title"] = "Notifications";
+    bool unread = ViewBag.Unread;
+}
+<h1>Notifications</h1>
+<partial name="_StatusMessages" />
+<div class="d-flex flex-wrap gap-2 my-4">
+    <a asp-action="Index" class="btn @(unread ? "btn-outline-primary" : "btn-primary")">All</a>
+    <a asp-action="Index" asp-route-unread="true" class="btn @(unread ? "btn-primary" : "btn-outline-primary")">Unread (@Model.Count(n => n.ReadStatus == "Unread"))</a>
+    @if (Context.Session.GetString(DevSession.Role) == DevSession.RoleAdmin)
+    {
+        <a asp-action="Send" class="btn btn-primary ms-auto">Send notification</a>
+    }
+</div>
+@if (Model.Count == 0) { <p>@(unread ? "You're all caught up." : "No notifications yet.")</p> }
+@foreach (var n in Model)
+{
+    <article class="card p-4 mb-3">
+        <div class="d-flex flex-wrap gap-2 justify-content-between">
+            <strong>@n.Category · @n.Urgency priority</strong>
+            <small>@n.Timestamp?.ToString("dd MMM yyyy, HH:mm")</small>
+        </div>
+        <p class="my-3 text-break">@n.Message</p>
+        @if (n.ReadStatus == "Unread")
+        {
+            <form asp-action="Read" asp-route-id="@n.NotifId" asp-route-unread="@unread" method="post">
+                <button class="btn btn-outline-primary btn-sm">Mark as read</button>
+            </form>
+        }
+        else { <small>Read</small> }
+    </article>
+}

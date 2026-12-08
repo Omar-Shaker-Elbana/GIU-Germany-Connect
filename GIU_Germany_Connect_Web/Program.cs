@@ -48,6 +48,11 @@ app.Use(async (context, next) =>
             return;
         }
         context.Items["AccountRoles"] = roles;
+        if (session.GetString(DevSession.Role) == DevSession.RoleCoordinator)
+        {
+            context.Items["CooperationCoordinator"] = await db.People.AnyAsync(p => p.PersonId == id &&
+                p.GiuAcademic != null && (p.GiuAcademic.CooperationAgreements.Any() || p.GiuAcademic.ProfessorVisits.Any()));
+        }
     }
     await next();
 });

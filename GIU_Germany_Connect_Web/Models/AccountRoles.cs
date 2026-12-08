@@ -25,7 +25,7 @@ public static class AccountRoles
         if (person.Student) roles.Add(DevSession.RoleStudent);
         if (person.Academic) roles.Add(DevSession.RoleCoordinator);
         if (person.Provider) roles.Add(DevSession.RoleTopicProvider);
-        if (person.Professor) roles.Add("PartnerProfessor");
+        if (person.Professor) roles.Add(DevSession.RolePartnerProfessor);
         if (person.Representative) roles.Add("CompanyRep");
         if (person.Interviewer) roles.Add("Interviewer");
         if (roles.Count == 0) roles.Add("User");

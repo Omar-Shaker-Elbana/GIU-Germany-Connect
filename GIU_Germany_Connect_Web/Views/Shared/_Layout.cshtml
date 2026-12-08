@@ -93,6 +93,19 @@
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark glass-dropdown">
                                     <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">Profile</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index">Notifications</a></li>
+                                    @if (devRole == DevSession.RoleCoordinator || devRole == DevSession.RolePartnerProfessor)
+                                    {
+                                        <li><a class="dropdown-item" asp-controller="Research" asp-action="Index">Research projects</a></li>
+                                    }
+                                    @if (devRole == DevSession.RoleCoordinator)
+                                    {
+                                        <li><a class="dropdown-item" asp-controller="Reports" asp-action="FillRates">Opportunity fill rates</a></li>
+                                        @if (Context.Items["CooperationCoordinator"] is true)
+                                        {
+                                            <li><a class="dropdown-item" asp-controller="Reports" asp-action="Partners">Partner universities</a></li>
+                                        }
+                                    }
                                     @if (Context.Items["AccountRoles"] is List<string> roles && roles.Count > 1)
                                     {
                                         @foreach (var role in roles.Where(r => r != devRole))

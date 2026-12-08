@@ -1,0 +1,17 @@
+@model Notification
+@{ ViewData["Title"] = "Send notification"; }
+<h1>Send notification</h1>
+<form asp-action="Send" method="post" class="card p-4 col-lg-8">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <label asp-for="RecipientId">Recipient</label>
+    <select asp-for="RecipientId" asp-items="ViewBag.Recipients" class="form-select mb-3" required>
+        <option value="">Choose a person</option>
+    </select>
+    <label asp-for="Category"></label>
+    <input asp-for="Category" maxlength="30" class="form-control mb-3" required />
+    <label asp-for="Urgency"></label>
+    <select asp-for="Urgency" class="form-select mb-3"><option>Low</option><option>Medium</option><option>High</option></select>
+    <label asp-for="Message"></label>
+    <textarea asp-for="Message" rows="5" maxlength="500" required class="form-control mb-4"></textarea>
+    <div><button class="btn btn-primary">Send notification</button> <a asp-action="Index" class="btn btn-link">Cancel</a></div>
+</form>

@@ -1,0 +1,24 @@
+@model CreateProjectViewModel
+@{ ViewData["Title"] = "Create research project"; }
+<h1>Create research project</h1>
+<p>You will be registered as the principal investigator.</p>
+<form asp-action="Create" method="post" class="card p-4 col-lg-8">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <label asp-for="Title">Project title</label>
+    <input asp-for="Title" class="form-control mb-3" maxlength="200" required />
+    <label asp-for="Description"></label>
+    <textarea asp-for="Description" class="form-control mb-3" rows="4" maxlength="1000" required></textarea>
+    <label asp-for="AgreementId">Research agreement</label>
+    <select asp-for="AgreementId" class="form-select mb-3" required>
+        <option value="">Choose an agreement</option>
+        @foreach (ResearchAgreement a in ViewBag.Agreements)
+        {
+            <option value="@a.AgreementId">@a.Agreement.Title (#@a.AgreementId)</option>
+        }
+    </select>
+    <div class="row mb-4">
+        <div class="col-sm-6"><label asp-for="StartDate">Start date</label><input asp-for="StartDate" class="form-control" required /></div>
+        <div class="col-sm-6"><label asp-for="EndDate">End date</label><input asp-for="EndDate" class="form-control" required /></div>
+    </div>
+    <div><button class="btn btn-primary">Create project</button> <a asp-action="Index" class="btn btn-link">Cancel</a></div>
+</form>
