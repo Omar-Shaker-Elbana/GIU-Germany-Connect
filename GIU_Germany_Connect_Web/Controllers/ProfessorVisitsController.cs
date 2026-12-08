@@ -13,6 +13,8 @@ public class ProfessorVisitsController : Controller
     private readonly GIUGermanyConnectContext _context;
     private readonly ILogger<ProfessorVisitsController> _logger;
 
+    private static readonly string[] AllowedVisitStatuses = { "Pending", "Scheduled", "Completed", "Cancelled" };
+
     public ProfessorVisitsController(GIUGermanyConnectContext context, ILogger<ProfessorVisitsController> logger)
     {
         _context = context;
@@ -21,90 +23,117 @@ public class ProfessorVisitsController : Controller
 
     private string? GetRole() => HttpContext.Session.GetString(DevSession.Role);
     private int? GetPersonId() => HttpContext.Session.GetInt32(DevSession.PersonId);
-
-    private bool IsCoordinatorOrAdmin()
-    {
-        var role = GetRole();
-        return role == DevSession.RoleCoordinator
-            || role == DevSession.RoleGiuAcademic
-            || role == DevSession.RoleAdmin;
-    }
-
-    private bool IsPartnerProfessor() => GetRole() == DevSession.RolePartnerProfessor;
+    private bool IsLoggedIn() => !string.IsNullOrEmpty(GetRole()) && GetPersonId().HasValue;
+    private bool IsCoordinator() => GetRole() == DevSession.RoleCoordinator;
+    private bool IsPartnerProfessor() => GetRole() is "PartnerProfessor" or "Partner Professor" or "TopicProvider";
 
     private IActionResult RedirectToLogin() =>
         RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
 
+    private IActionResult ForbiddenResponse() =>
+        StatusCode(StatusCodes.Status403Forbidden, "Access denied: You are not authorized to access this visit or page.");
+
     // GET: /ProfessorVisits
     public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate)
     {
-        var role = GetRole();
-        var personId = GetPersonId();
-        if (string.IsNullOrEmpty(role) || personId == null) return RedirectToLogin();
+        if (!IsLoggedIn()) return RedirectToLogin();
+        if (!IsCoordinator() && !IsPartnerProfessor()) return ForbiddenResponse();
 
-        var query = _context.ProfessorVisits
-            .AsNoTracking()
-            .Include(v => v.PartnerProf).ThenInclude(p => p!.Person)
-            .Include(v => v.HostFaculty)
-            .Include(v => v.Coordinator).ThenInclude(c => c!.Person)
-            .Include(v => v.Agreement)
-            .AsQueryable();
+        var personId = GetPersonId()!.Value;
+        ViewBag.IsCoordinator = IsCoordinator();
+        ViewBag.IsPartnerProf = IsPartnerProfessor();
 
-        // Partner Professor sees their own visits; Coordinator sees coordinated or all visits
         if (IsPartnerProfessor())
         {
-            query = query.Where(v => v.PartnerProfId == personId.Value);
+            var myVisits = await _context.ProfessorVisits
+                .AsNoTracking()
+                .Include(v => v.HostFaculty)
+                .Include(v => v.Coordinator).ThenInclude(c => c!.Person)
+                .Include(v => v.Agreement)
+                .Where(v => v.PartnerProfId == personId)
+                .OrderByDescending(v => v.VisitId)
+                .ToListAsync();
+
+            return View("ProfessorIndex", myVisits);
         }
 
-        var visits = await query.OrderByDescending(v => v.VisitId).ToListAsync();
-
-        // Optional period search using dbo.ViewVisitsInPeriod(@start_date, @end_date)
+        // Coordinator: use dbo.ViewMyCoordinatedVisits(@coordinator_id)
+        var coordinatedVisits = new List<CoordinatedVisitRow>();
         var periodVisits = new List<VisitPeriodRow>();
-        if (startDate.HasValue && endDate.HasValue)
+
+        var conn = _context.Database.GetDbConnection();
+        await _context.Database.OpenConnectionAsync();
+        try
         {
-            var conn = _context.Database.GetDbConnection();
-            await _context.Database.OpenConnectionAsync();
-            try
+            using (var cmd = conn.CreateCommand())
             {
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT * FROM dbo.ViewVisitsInPeriod(@start_date, @end_date)";
-                cmd.Parameters.Add(new SqlParameter("@start_date", startDate.Value.Date));
-                cmd.Parameters.Add(new SqlParameter("@end_date", endDate.Value.Date));
+                cmd.CommandText = "SELECT * FROM dbo.ViewMyCoordinatedVisits(@coordinator_id) ORDER BY start_date DESC";
+                cmd.Parameters.Add(new SqlParameter("@coordinator_id", personId));
                 using var r = await cmd.ExecuteReaderAsync();
                 while (await r.ReadAsync())
                 {
-                    periodVisits.Add(new VisitPeriodRow
+                    coordinatedVisits.Add(new CoordinatedVisitRow
                     {
-                        Professor = r["Professor"]?.ToString() ?? "",
-                        University = r["University"]?.ToString() ?? "",
-                        HostFaculty = r["HostFaculty"]?.ToString() ?? "",
+                        VisitId = Convert.ToInt32(r["visit_id"]),
+                        VisitingProfessor = r["visiting_professor"]?.ToString() ?? "",
                         StartDate = Convert.ToDateTime(r["start_date"]),
                         EndDate = Convert.ToDateTime(r["end_date"]),
-                        Status = r["status"]?.ToString() ?? "",
+                        Status = r["Status"]?.ToString() ?? "",
                         NumberOfAgendaItems = Convert.ToInt32(r["NumberOfAgendaItems"])
                     });
                 }
             }
-            finally
+
+            if (startDate.HasValue && endDate.HasValue)
             {
-                await _context.Database.CloseConnectionAsync();
+                if (endDate.Value.Date < startDate.Value.Date)
+                {
+                    ViewBag.ErrorMessage = "End date cannot be earlier than start date. Select a valid date range.";
+                }
+                else
+                {
+                    using var periodCmd = conn.CreateCommand();
+                    periodCmd.CommandText = "SELECT * FROM dbo.ViewVisitsInPeriod(@start_date, @end_date)";
+                    periodCmd.Parameters.Add(new SqlParameter("@start_date", startDate.Value.Date));
+                    periodCmd.Parameters.Add(new SqlParameter("@end_date", endDate.Value.Date));
+                    using var pr = await periodCmd.ExecuteReaderAsync();
+                    while (await pr.ReadAsync())
+                    {
+                        periodVisits.Add(new VisitPeriodRow
+                        {
+                            Professor = pr["Professor"]?.ToString() ?? "",
+                            University = pr["University"]?.ToString() ?? "",
+                            HostFaculty = pr["HostFaculty"]?.ToString() ?? "",
+                            StartDate = Convert.ToDateTime(pr["start_date"]),
+                            EndDate = Convert.ToDateTime(pr["end_date"]),
+                            Status = pr["status"]?.ToString() ?? "",
+                            NumberOfAgendaItems = Convert.ToInt32(pr["NumberOfAgendaItems"])
+                        });
+                    }
+                }
             }
         }
+        finally
+        {
+            await _context.Database.CloseConnectionAsync();
+        }
 
-        ViewBag.IsCoordinator = IsCoordinatorOrAdmin();
-        ViewBag.IsPartnerProf = IsPartnerProfessor();
         ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
         ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
         ViewBag.PeriodVisits = periodVisits;
+        ViewBag.AllowedStatuses = AllowedVisitStatuses;
 
-        return View(visits);
+        return View(coordinatedVisits);
     }
 
     // GET: /ProfessorVisits/Details/5
     public async Task<IActionResult> Details(int? id)
     {
-        if (string.IsNullOrEmpty(GetRole())) return RedirectToLogin();
+        if (!IsLoggedIn()) return RedirectToLogin();
+        if (!IsCoordinator() && !IsPartnerProfessor()) return ForbiddenResponse();
         if (id == null) return NotFound();
+
+        var personId = GetPersonId()!.Value;
 
         var visit = await _context.ProfessorVisits
             .AsNoTracking()
@@ -112,12 +141,17 @@ public class ProfessorVisitsController : Controller
             .Include(v => v.HostFaculty)
             .Include(v => v.Coordinator).ThenInclude(c => c!.Person)
             .Include(v => v.Agreement)
-            .Include(v => v.VisitOutcomes)
-            .FirstOrDefaultAsync(v => v.VisitId == id);
+            .FirstOrDefaultAsync(v => v.VisitId == id.Value);
 
         if (visit == null) return NotFound();
 
-        // Read agenda using dbo.ViewVisitAgenda(@visit_id)
+        // Ownership / Authorization check (prevents IDOR)
+        if (IsPartnerProfessor() && visit.PartnerProfId != personId)
+            return ForbiddenResponse();
+
+        if (IsCoordinator() && visit.CoordinatorId != personId)
+            return ForbiddenResponse();
+
         var agenda = new List<AgendaItem>();
         var conn = _context.Database.GetDbConnection();
         await _context.Database.OpenConnectionAsync();
@@ -146,21 +180,21 @@ public class ProfessorVisitsController : Controller
             await _context.Database.CloseConnectionAsync();
         }
 
-        var vm = new VisitDetailsViewModel
+        ViewBag.IsCoordinator = IsCoordinator();
+        ViewBag.AllowedStatuses = new SelectList(AllowedVisitStatuses, visit.Status);
+
+        return View(new VisitDetailsViewModel
         {
             Visit = visit,
-            AgendaItems = agenda,
-            Outcomes = visit.VisitOutcomes.Select(o => o.Outcome).ToList()
-        };
-
-        ViewBag.IsCoordinator = IsCoordinatorOrAdmin();
-        return View(vm);
+            AgendaItems = agenda
+        });
     }
 
-    // GET: /ProfessorVisits/Schedule (Coordinator schedules a visit)
+    // GET: /ProfessorVisits/Schedule (Coordinator only)
     public async Task<IActionResult> Schedule()
     {
-        if (!IsCoordinatorOrAdmin()) return RedirectToLogin();
+        if (!IsLoggedIn()) return RedirectToLogin();
+        if (!IsCoordinator()) return ForbiddenResponse();
 
         await PopulateVisitLookups();
         return View(new ScheduleVisitViewModel());
@@ -171,19 +205,45 @@ public class ProfessorVisitsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Schedule(ScheduleVisitViewModel model)
     {
-        if (!IsCoordinatorOrAdmin()) return RedirectToLogin();
+        if (!IsLoggedIn()) return RedirectToLogin();
+        if (!IsCoordinator()) return ForbiddenResponse();
 
         if (model.EndDate < model.StartDate)
-            ModelState.AddModelError(nameof(model.EndDate), "End date cannot be earlier than start date.");
+            ModelState.AddModelError(nameof(model.EndDate), "End date cannot be earlier than start date. Choose an end date on or after the start date.");
 
-        var coordId = model.CoordinatorId ?? GetPersonId() ?? 0;
+        if (model.StartDate.Date < DateTime.Today)
+            ModelState.AddModelError(nameof(model.StartDate), "Start date cannot be in the past. Choose today or a future date.");
+
+        var agreement = await _context.CooperationAgreements
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AgreementId == model.AgreementId);
+
+        if (agreement == null || agreement.Status != "Active")
+        {
+            ModelState.AddModelError(nameof(model.AgreementId), "Selected agreement must exist and be Active.");
+        }
+        else
+        {
+            var prof = await _context.PartnerProfessors
+                .AsNoTracking()
+                .Include(p => p.Pdept)
+                .FirstOrDefaultAsync(p => p.PersonId == model.PartnerProfId);
+
+            if (prof == null || prof.Pdept?.PartnerUniId != agreement.PartnerUniId)
+            {
+                ModelState.AddModelError(nameof(model.PartnerProfId),
+                    "Selected professor does not belong to the agreement's partner university. Choose a professor from the matching university.");
+            }
+        }
+
+        var coordId = GetPersonId()!.Value;
 
         if (ModelState.IsValid)
         {
             try
             {
                 await _context.Database.ExecuteSqlInterpolatedAsync(
-                    $"EXEC dbo.ScheduleProfessorVisit {model.PartnerProfId}, {model.HostFacultyId}, {coordId}, {model.AgreementId}, {model.StartDate}, {model.EndDate}, {model.Purpose}, {model.TravelArr ?? ""}, {model.AccommodationArr ?? ""}");
+                    $"EXEC dbo.ScheduleProfessorVisit {model.PartnerProfId}, {model.HostFacultyId}, {coordId}, {model.AgreementId}, {model.StartDate.Date}, {model.EndDate.Date}, {model.Purpose.Trim()}, {model.TravelArr?.Trim() ?? ""}, {model.AccommodationArr?.Trim() ?? ""}");
 
                 TempData["StatusMessage"] = "Professor visit scheduled successfully.";
                 return RedirectToAction(nameof(Index));
@@ -191,9 +251,12 @@ public class ProfessorVisitsController : Controller
             catch (SqlException ex)
             {
                 SqlErrorHelper.LogUnexpected(_logger, ex, "ScheduleProfessorVisit");
-                ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
-                    "Duplicate visit record.",
-                    "Invalid Partner Professor, Faculty, Coordinator, or Agreement reference."));
+                var msg = ex.Number == 50003
+                    ? ex.Message
+                    : SqlErrorHelper.Describe(ex,
+                        "A visit with these exact details already exists.",
+                        "Invalid Partner Professor, Host Faculty, or Agreement reference. Check your selections and try again.");
+                ModelState.AddModelError(string.Empty, msg);
             }
         }
 
@@ -201,12 +264,13 @@ public class ProfessorVisitsController : Controller
         return View(model);
     }
 
-    // GET: /ProfessorVisits/RequestVisit (Partner Professor requests a visit)
+    // GET: /ProfessorVisits/RequestVisit (Partner Professor only)
     public async Task<IActionResult> RequestVisit()
     {
-        if (!IsPartnerProfessor()) return RedirectToLogin();
+        if (!IsLoggedIn()) return RedirectToLogin();
+        if (!IsPartnerProfessor()) return ForbiddenResponse();
 
-        await PopulateVisitLookups();
+        await PopulatePartnerProfessorAgreements(GetPersonId()!.Value);
         return View(new RequestVisitViewModel());
     }
 
@@ -215,83 +279,100 @@ public class ProfessorVisitsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RequestVisit(RequestVisitViewModel model)
     {
-        if (!IsPartnerProfessor()) return RedirectToLogin();
+        if (!IsLoggedIn()) return RedirectToLogin();
+        if (!IsPartnerProfessor()) return ForbiddenResponse();
 
         var partnerProfId = GetPersonId()!.Value;
 
         if (model.EndDate < model.StartDate)
-            ModelState.AddModelError(nameof(model.EndDate), "End date cannot be earlier than start date.");
+            ModelState.AddModelError(nameof(model.EndDate), "End date cannot be earlier than start date. Select a valid end date.");
+
+        if (model.StartDate.Date < DateTime.Today)
+            ModelState.AddModelError(nameof(model.StartDate), "Start date cannot be in the past. Select today or a future date.");
 
         if (ModelState.IsValid)
         {
             try
             {
                 await _context.Database.ExecuteSqlInterpolatedAsync(
-                    $"EXEC dbo.RequestVisit {partnerProfId}, {model.AgreementId}, {model.HostFacultyId}, {model.StartDate}, {model.EndDate}, {model.Purpose}");
+                    $"EXEC dbo.RequestVisit {partnerProfId}, {model.AgreementId}, {model.HostFacultyId}, {model.StartDate.Date}, {model.EndDate.Date}, {model.Purpose.Trim()}");
 
-                TempData["StatusMessage"] = "Visit request submitted successfully (Pending coordinator approval).";
+                TempData["StatusMessage"] = "Visit request submitted successfully and is pending coordinator approval.";
                 return RedirectToAction(nameof(Index));
             }
             catch (SqlException ex)
             {
                 SqlErrorHelper.LogUnexpected(_logger, ex, "RequestVisit");
-                ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
-                    "Duplicate visit request.",
-                    "Invalid Agreement or Host Faculty selection."));
+                var msg = ex.Number == 50003
+                    ? ex.Message
+                    : SqlErrorHelper.Describe(ex,
+                        "You already submitted a matching visit request.",
+                        "Invalid Agreement or Host Faculty selection. Ensure the agreement belongs to your university and is Active.");
+                ModelState.AddModelError(string.Empty, msg);
             }
         }
 
-        await PopulateVisitLookups();
+        await PopulatePartnerProfessorAgreements(partnerProfId);
         return View(model);
     }
 
-    // POST: /ProfessorVisits/AddAgendaItem
+    // POST: /ProfessorVisits/AddAgendaItem (Coordinator only)
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddAgendaItem(int visitId, string activityType, string title, DateTime dateTime, string location, string audience)
     {
-        if (!IsCoordinatorOrAdmin()) return RedirectToLogin();
+        if (!IsLoggedIn()) return RedirectToLogin();
+        if (!IsCoordinator()) return ForbiddenResponse();
+
+        var personId = GetPersonId()!.Value;
+        var visit = await _context.ProfessorVisits.AsNoTracking().FirstOrDefaultAsync(v => v.VisitId == visitId);
+
+        if (visit == null) return NotFound();
+        if (visit.CoordinatorId != personId) return ForbiddenResponse();
+
+        if (string.IsNullOrWhiteSpace(activityType) || string.IsNullOrWhiteSpace(title) ||
+            string.IsNullOrWhiteSpace(location) || string.IsNullOrWhiteSpace(audience))
+        {
+            TempData["ErrorMessage"] = "All agenda item fields (Activity Type, Title, Date/Time, Location, Audience) are required. Fill in all fields and try again.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
 
         try
         {
             await _context.Database.ExecuteSqlInterpolatedAsync(
-                $"EXEC dbo.AddAgendaItem {visitId}, {activityType}, {title}, {dateTime}, {location}, {audience}");
-            TempData["StatusMessage"] = "Agenda item added.";
+                $"EXEC dbo.AddAgendaItem {visitId}, {activityType.Trim()}, {title.Trim()}, {dateTime}, {location.Trim()}, {audience.Trim()}");
+            TempData["StatusMessage"] = "Agenda item added successfully.";
         }
         catch (SqlException ex)
         {
-            TempData["ErrorMessage"] = SqlErrorHelper.Describe(ex, "Duplicate agenda item.", "Invalid agenda details.");
+            SqlErrorHelper.LogUnexpected(_logger, ex, "AddAgendaItem");
+            TempData["ErrorMessage"] = ex.Number == 50003
+                ? ex.Message
+                : SqlErrorHelper.Describe(ex, "Duplicate agenda item.", "Invalid agenda details. Check the date and fields and try again.");
         }
 
         return RedirectToAction(nameof(Details), new { id = visitId });
     }
 
-    // POST: /ProfessorVisits/NotifyAgenda
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> NotifyAgenda(int visitId)
-    {
-        if (!IsCoordinatorOrAdmin()) return RedirectToLogin();
-
-        try
-        {
-            await _context.Database.ExecuteSqlInterpolatedAsync($"EXEC dbo.NotifyVisitAgenda {visitId}");
-            TempData["StatusMessage"] = "Notifications sent to visiting professor and coordinator.";
-        }
-        catch (SqlException ex)
-        {
-            TempData["ErrorMessage"] = SqlErrorHelper.Describe(ex, "", "Could not send visit notifications.");
-        }
-
-        return RedirectToAction(nameof(Details), new { id = visitId });
-    }
-
-    // POST: /ProfessorVisits/UpdateStatus
+    // POST: /ProfessorVisits/UpdateStatus (Coordinator only)
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateStatus(int visitId, string status)
     {
-        if (!IsCoordinatorOrAdmin()) return RedirectToLogin();
+        if (!IsLoggedIn()) return RedirectToLogin();
+        if (!IsCoordinator()) return ForbiddenResponse();
+
+        var personId = GetPersonId()!.Value;
+        var visit = await _context.ProfessorVisits.AsNoTracking().FirstOrDefaultAsync(v => v.VisitId == visitId);
+
+        if (visit == null) return NotFound();
+        if (visit.CoordinatorId != personId) return ForbiddenResponse();
+
+        if (!AllowedVisitStatuses.Contains(status))
+        {
+            TempData["ErrorMessage"] = "Invalid visit status selected. Choose Pending, Scheduled, Completed, or Cancelled.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
 
         try
         {
@@ -300,54 +381,10 @@ public class ProfessorVisitsController : Controller
         }
         catch (SqlException ex)
         {
-            TempData["ErrorMessage"] = SqlErrorHelper.Describe(ex, "", "Invalid visit status.");
-        }
-
-        return RedirectToAction(nameof(Details), new { id = visitId });
-    }
-
-    // POST: /ProfessorVisits/CompleteVisit
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CompleteVisit(int visitId, string followUpReport)
-    {
-        if (!IsCoordinatorOrAdmin()) return RedirectToLogin();
-
-        try
-        {
-            await _context.Database.ExecuteSqlInterpolatedAsync(
-                $"EXEC dbo.CompleteProfessorVisit {visitId}, {followUpReport}");
-            TempData["StatusMessage"] = "Visit marked as Completed with follow-up report.";
-        }
-        catch (SqlException ex)
-        {
-            TempData["ErrorMessage"] = SqlErrorHelper.Describe(ex, "", "Could not complete visit.");
-        }
-
-        return RedirectToAction(nameof(Details), new { id = visitId });
-    }
-
-    // POST: /ProfessorVisits/AddOutcome
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddOutcome(int visitId, string outcome)
-    {
-        if (!IsCoordinatorOrAdmin()) return RedirectToLogin();
-
-        if (!string.IsNullOrWhiteSpace(outcome))
-        {
-            try
-            {
-                await _context.Database.ExecuteSqlInterpolatedAsync(
-                    $"EXEC dbo.AddVisitOutcome {visitId}, {outcome.Trim()}");
-                TempData["StatusMessage"] = "Visit outcome recorded.";
-            }
-            catch (SqlException ex)
-            {
-                TempData["ErrorMessage"] = SqlErrorHelper.Describe(ex,
-                    "This outcome is already recorded for this visit.",
-                    "Invalid outcome value.");
-            }
+            SqlErrorHelper.LogUnexpected(_logger, ex, "UpdateVisitStatus");
+            TempData["ErrorMessage"] = ex.Number == 50003
+                ? ex.Message
+                : SqlErrorHelper.Describe(ex, "", "Could not update visit status. Verify the status value and try again.");
         }
 
         return RedirectToAction(nameof(Details), new { id = visitId });
@@ -363,27 +400,45 @@ public class ProfessorVisitsController : Controller
             .Select(p => new
             {
                 p.PersonId,
+                UniId = p.Pdept != null ? p.Pdept.PartnerUniId : 0,
                 Label = p.Title + " " + p.Person.FullName + " (" + (p.Pdept != null && p.Pdept.PartnerUni != null ? p.Pdept.PartnerUni.Uni.Name : "Partner") + ")"
             })
             .ToListAsync();
 
         var faculties = await _context.Faculties.AsNoTracking().OrderBy(f => f.Name).ToListAsync();
+
         var agreements = await _context.CooperationAgreements
             .AsNoTracking()
             .Where(a => a.Status == "Active")
             .OrderBy(a => a.Title)
-            .ToListAsync();
-
-        var academics = await _context.GiuAcademics
-            .AsNoTracking()
-            .Include(a => a.Person)
-            .OrderBy(a => a.Person.FullName)
-            .Select(a => new { a.PersonId, a.Person.FullName })
+            .Select(a => new { a.AgreementId, a.Title, a.PartnerUniId })
             .ToListAsync();
 
         ViewBag.PartnerProfessors = new SelectList(profs, "PersonId", "Label");
         ViewBag.Faculties = new SelectList(faculties, "FacultyId", "Name");
         ViewBag.Agreements = new SelectList(agreements, "AgreementId", "Title");
-        ViewBag.Coordinators = new SelectList(academics, "PersonId", "FullName", GetPersonId());
+        ViewBag.ProfUniMap = profs.ToDictionary(p => p.PersonId, p => p.UniId);
+        ViewBag.AgreementUniMap = agreements.ToDictionary(a => a.AgreementId, a => a.PartnerUniId);
+    }
+
+    private async Task PopulatePartnerProfessorAgreements(int partnerProfId)
+    {
+        var prof = await _context.PartnerProfessors
+            .AsNoTracking()
+            .Include(p => p.Pdept)
+            .FirstOrDefaultAsync(p => p.PersonId == partnerProfId);
+
+        int uniId = prof?.Pdept?.PartnerUniId ?? 0;
+
+        var agreements = await _context.CooperationAgreements
+            .AsNoTracking()
+            .Where(a => a.Status == "Active" && a.PartnerUniId == uniId)
+            .OrderBy(a => a.Title)
+            .ToListAsync();
+
+        var faculties = await _context.Faculties.AsNoTracking().OrderBy(f => f.Name).ToListAsync();
+
+        ViewBag.Agreements = new SelectList(agreements, "AgreementId", "Title");
+        ViewBag.Faculties = new SelectList(faculties, "FacultyId", "Name");
     }
 }

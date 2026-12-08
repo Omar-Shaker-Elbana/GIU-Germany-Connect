@@ -1,0 +1,111 @@
+@model IEnumerable<GIU_Germany_Connect_Web.Models.CoordinatedVisitRow>
+@{
+    ViewData["Title"] = "Coordinated Professor Visits";
+    var periodVisits = ViewBag.PeriodVisits as List<GIU_Germany_Connect_Web.Models.VisitPeriodRow> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">My Coordinated Professor Visits</h1>
+        <p class="text-secondary mb-0">Schedule visits, review requests, and manage visit agendas.</p>
+    </div>
+    <a asp-action="Schedule" class="btn btn-primary-glow">+ Schedule Professor Visit</a>
+</div>
+
+@await Html.PartialAsync("_StatusMessages")
+
+@if (ViewBag.ErrorMessage is string err)
+{
+    <div class="alert alert-danger" role="alert">@err</div>
+}
+
+<div class="card bg-dark border-secondary mb-4">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Visiting Professor</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Agenda Items</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-secondary py-4">No coordinated visits found.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var v in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@v.VisitingProfessor</td>
+                            <td>@v.StartDate.ToString("yyyy-MM-dd")</td>
+                            <td>@v.EndDate.ToString("yyyy-MM-dd")</td>
+                            <td><span class="badge bg-info text-dark">@v.NumberOfAgendaItems</span></td>
+                            <td><span class="badge bg-secondary">@v.Status</span></td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@v.VisitId" class="btn btn-sm btn-outline-light">
+                                    Details &amp; Agenda
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card bg-dark border-secondary text-light p-3 mb-3">
+    <h2 class="h5 mb-3">Search Visits by Period</h2>
+    <form asp-action="Index" method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="startDate" class="form-label">Start Date</label>
+            <input type="date" id="startDate" name="startDate" value="@ViewBag.StartDate" class="form-control bg-dark text-light border-secondary" />
+        </div>
+        <div class="col-md-4">
+            <label for="endDate" class="form-label">End Date</label>
+            <input type="date" id="endDate" name="endDate" value="@ViewBag.EndDate" class="form-control bg-dark text-light border-secondary" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-info">Search Period</button>
+        </div>
+    </form>
+
+    @if (periodVisits.Any())
+    {
+        <div class="table-responsive mt-3">
+            <table class="table table-dark table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Professor</th>
+                        <th>University</th>
+                        <th>Host Faculty</th>
+                        <th>Dates</th>
+                        <th>Status</th>
+                        <th>Agenda Items</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pv in periodVisits)
+                    {
+                        <tr>
+                            <td>@pv.Professor</td>
+                            <td>@pv.University</td>
+                            <td>@pv.HostFaculty</td>
+                            <td>@pv.StartDate.ToString("yyyy-MM-dd") &rarr; @pv.EndDate.ToString("yyyy-MM-dd")</td>
+                            <td>@pv.Status</td>
+                            <td>@pv.NumberOfAgendaItems</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

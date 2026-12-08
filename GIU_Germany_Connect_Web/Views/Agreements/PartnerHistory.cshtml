@@ -1,0 +1,69 @@
+@model IEnumerable<GIU_Germany_Connect_Web.Models.PartnerHistoryRow>
+@{
+    ViewData["Title"] = "Partner Cooperation History";
+    int? selectedId = ViewBag.SelectedPartnerUniId;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Partner University Cooperation History</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">&larr; Back to Agreements</a>
+</div>
+
+@if (ViewBag.ErrorMessage is string err)
+{
+    <div class="alert alert-danger" role="alert">@err</div>
+}
+
+<div class="card bg-dark border-secondary text-light p-3 mb-4">
+    <form asp-action="PartnerHistory" method="get" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label for="partnerUniId" class="form-label">Select Partner University</label>
+            <select id="partnerUniId" name="partnerUniId" asp-items="ViewBag.PartnerUniversities" class="form-select bg-dark text-light border-secondary">
+                <option value="">-- Choose a Partner University --</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary-glow">View History</button>
+        </div>
+    </form>
+</div>
+
+@if (selectedId.HasValue)
+{
+    if (!Model.Any())
+    {
+        <div class="alert alert-info">No cooperation history found for the selected university.</div>
+    }
+    else
+    {
+        foreach (var group in Model.GroupBy(m => m.Type))
+        {
+            <h2 class="h5 mt-4 mb-2 text-info">@group.Key (@group.Count())</h2>
+            <div class="card bg-dark border-secondary mb-3">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Title / Purpose</th>
+                                <th>Start Date</th>
+                                <th>End Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in group)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@item.Title</td>
+                                    <td>@(item.StartDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                                    <td>@(item.EndDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                                    <td><span class="badge bg-secondary">@(item.Status ?? "-")</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+}

@@ -39,3 +39,4 @@ SchemaComparison.xml
 
 # Temporary extraction
 _GIU_DB_Extract/
+.vs/ 

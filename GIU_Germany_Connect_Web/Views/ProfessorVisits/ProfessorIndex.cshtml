@@ -1,0 +1,57 @@
+@model IEnumerable<GIU_Germany_Connect_Web.Models.ProfessorVisit>
+@{
+    ViewData["Title"] = "My Visits to GIU";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">My Visits to GIU</h1>
+        <p class="text-secondary mb-0">View your scheduled or requested visits and inspect your visit agenda.</p>
+    </div>
+    <a asp-action="RequestVisit" class="btn btn-primary-glow">+ Request a Visit</a>
+</div>
+
+@await Html.PartialAsync("_StatusMessages")
+
+<div class="card bg-dark border-secondary">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Agreement</th>
+                    <th>Host Faculty</th>
+                    <th>Coordinator</th>
+                    <th>Dates</th>
+                    <th>Status</th>
+                    <th class="text-end">Agenda</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-secondary py-4">You have no visit records yet. Click "Request a Visit" to submit one.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var v in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@(v.Agreement?.Title ?? "-")</td>
+                            <td>@(v.HostFaculty?.Name ?? "-")</td>
+                            <td>@(v.Coordinator?.Person?.FullName ?? "-")</td>
+                            <td>@(v.StartDate?.ToString("yyyy-MM-dd") ?? "-") &rarr; @(v.EndDate?.ToString("yyyy-MM-dd") ?? "-")</td>
+                            <td><span class="badge bg-secondary">@v.Status</span></td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@v.VisitId" class="btn btn-sm btn-outline-light">
+                                    View Agenda
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
