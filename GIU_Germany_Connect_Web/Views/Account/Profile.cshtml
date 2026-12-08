@@ -24,10 +24,13 @@
                     <div class="nav-avatar nav-avatar-initials" style="width:96px;height:96px;font-size:1.4rem;">@((Context.Session.GetString(DevSession.DisplayName) ?? "?").Substring(0,1).ToUpperInvariant())</div>
                 }
             </div>
-            <form method="post" asp-action="Profile">
+            <form method="post" asp-action="Profile" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
                 <div class="mb-2">
-                    <label class="form-label" for="profilePictureUrl">Profile picture URL/path</label>
+                    <label class="form-label" for="pictureFile">Upload a profile picture</label>
+                    <input class="form-control mb-2" type="file" id="pictureFile" name="pictureFile" accept="image/png,image/jpeg" />
+                    <small>PNG or JPEG, up to 2 MB. A selected file takes priority.</small>
+                    <label class="form-label mt-2" for="profilePictureUrl">Or enter an image URL</label>
                     <input class="form-control" id="profilePictureUrl" name="profilePictureUrl" value="@picture" />
                 </div>
                 <button class="btn btn-primary" type="submit">Save picture</button>

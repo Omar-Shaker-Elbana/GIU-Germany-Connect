@@ -1,0 +1,63 @@
+@model List<ApplicantViewModel>
+@{
+    ViewData["Title"] = "Selection";
+    Opportunity? selected = ViewBag.Selected;
+}
+<h1>Application selection</h1>
+<partial name="_StatusMessages" />
+<form method="get" class="d-flex gap-2 mb-4">
+    <select class="form-select" name="id" aria-label="Opportunity" required>
+        <option value="">Choose an opportunity</option>
+        @foreach (Opportunity o in ViewBag.Options)
+        {
+            <option value="@o.OppId" selected="@(selected?.OppId == o.OppId)">@o.Title · @o.Type (#@o.OppId)</option>
+        }
+    </select>
+    <button class="btn btn-primary text-nowrap">View applications</button>
+</form>
+@if (selected != null)
+{
+    <h2>@selected.Title</h2>
+    <p>@Model.Count applications · @Model.Count(a => a.Status == "Pending") pending</p>
+    @foreach (var a in Model)
+    {
+        <article class="card p-4 mb-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <h3 class="h5">@a.StudentName</h3>
+                <span class="badge bg-secondary">@a.Status</span>
+            </div>
+            <p>@(a.Program ?? "No program") · GPA @(a.Gpa?.ToString() ?? "N/A") · @a.UploadedDocuments documents · Applied @a.ApplicationDate</p>
+            @if (a.Status == "Pending")
+            {
+                <form asp-action="DecideApplication" asp-route-id="@selected.OppId" asp-route-appId="@a.Application" method="post" class="d-flex gap-2">
+                    <button class="btn btn-success" name="status" value="Accepted">Accept</button>
+                    <button class="btn btn-outline-danger" name="status" value="Rejected">Reject</button>
+                </form>
+                <details class="mt-3">
+                    <summary>Schedule interview</summary>
+                    <form asp-action="ScheduleInterview" asp-route-id="@selected.OppId" asp-route-appId="@a.Application" method="post" class="d-flex flex-wrap gap-3 align-items-end mt-2">
+                        <label>Date<input class="form-control" type="date" name="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
+                        <label>Time<input class="form-control" type="time" name="time" required /></label>
+                        <label>Location or mode<input class="form-control" name="location" maxlength="30" required /></label>
+                        <button class="btn btn-primary">Schedule</button>
+                    </form>
+                </details>
+            }
+            else if (a.Status == "Accepted")
+            {
+                if (((List<int>)ViewBag.Registered).Contains(a.Application))
+                {
+                    <strong>Participation recorded</strong>
+                }
+                else
+                {
+                    <form asp-action="CreateParticipation" asp-route-id="@selected.OppId" asp-route-appId="@a.Application" method="post" class="d-flex flex-wrap gap-3 align-items-end">
+                        <label>Start date<input class="form-control" type="date" name="start" required /></label>
+                        <label>End date<input class="form-control" type="date" name="end" required /></label>
+                        <button class="btn btn-primary">Create participation</button>
+                    </form>
+                }
+            }
+        </article>
+    }
+}

@@ -562,4 +562,41 @@ INSERT INTO Fund_Supports_Mobility (fund_id, part_id) VALUES (2, 3);
 INSERT INTO Fund_Supports_Mobility (fund_id, part_id) VALUES (4, 4);
 INSERT INTO Fund_Supports_Mobility (fund_id, part_id) VALUES (4, 5);
 
-
+DECLARE @demoSalt VARCHAR(32);
+DECLARE @demoId INT;
+DECLARE demoAccounts CURSOR LOCAL FAST_FORWARD FOR
+    SELECT person_id FROM dbo.Person
+    WHERE [password] IS NULL AND email IN (
+        'ahmed.hassan@student.giu.example',
+        'sara.mostafa@student.giu.example',
+        'omar.khaled@student.giu.example',
+        'mariam.adel@student.giu.example',
+        'youssef.nabil@student.giu.example',
+        'nour.ibrahim@student.giu.example',
+        'karim.samir@student.giu.example',
+        'laila.farouk@student.giu.example',
+        'hoda.mansour@giu.example',
+        'tarek.zaki@giu.example',
+        'rania.fathy@giu.example',
+        'walid.anwar@giu.example',
+        'klaus.weber@tu-berlin.example',
+        'anna.rossi@polimi.example',
+        'elena.garcia@uv.example',
+        'markus.schneider@tum.example',
+        'hana.youssef@technova.example',
+        'daniel.becker@autodrive.example',
+        'sherif.gamal@giu.example'
+    );
+OPEN demoAccounts;
+FETCH NEXT FROM demoAccounts INTO @demoId;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    SET @demoSalt = CONVERT(VARCHAR(32), CRYPT_GEN_RANDOM(16), 2);
+    UPDATE dbo.Person
+    SET [password] = @demoSalt + '$' + CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', @demoSalt + 'DemoGIU26!'), 2)
+    WHERE person_id = @demoId AND [password] IS NULL;
+    FETCH NEXT FROM demoAccounts INTO @demoId;
+END;
+CLOSE demoAccounts;
+DEALLOCATE demoAccounts;
+GO
