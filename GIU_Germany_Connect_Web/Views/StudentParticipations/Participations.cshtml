@@ -1,0 +1,13 @@
+@model List<ParticipationViewModel>
+@{ ViewData["Title"] = "My participations"; }
+<h1>My participations</h1>
+<p>Short programs and mobility programs</p>
+@if (Model.Count == 0) { <p>No participations recorded yet.</p> }
+@foreach (var item in Model)
+{
+    <article class="card p-4 mb-3">
+        <div>@(item.Type == "Program" ? "Short program" : "Mobility") · @item.Status</div>
+        <h2 class="h4 mt-2">@item.Title</h2>
+        <span>@item.StartDate?.ToString("dd MMM yyyy") – @item.EndDate?.ToString("dd MMM yyyy")</span>
+    </article>
+}

@@ -1,0 +1,23 @@
+@model List<InterviewViewModel>
+@{
+    ViewData["Title"] = "My interviews";
+    var now = DateTime.Now;
+    var scheduled = Model.Where(m => m.Date.HasValue && m.Time.HasValue)
+        .OrderBy(m => m.Date).ThenBy(m => m.Time).ToList();
+    var past = scheduled.TakeWhile(m => m.Date!.Value.ToDateTime(m.Time!.Value) < now).ToList();
+}
+<h1>My interviews</h1>
+@foreach (var group in new[] { ("Upcoming", scheduled.Skip(past.Count)), ("Past", past.AsEnumerable().Reverse()), ("Awaiting schedule", Model.Except(scheduled)) })
+{
+    if (group.Item1 == "Awaiting schedule" && !group.Item2.Any()) continue;
+    <h2 class="h4 mt-4">@group.Item1</h2>
+    @if (!group.Item2.Any()) { <p>No interviews in this section.</p> }
+    @foreach (var item in group.Item2)
+    {
+        <article class="card p-4 mb-3">
+            <h3 class="h5">@item.Title</h3>
+            <p>@item.Date?.ToString("dd MMM yyyy") @item.Time?.ToString("HH:mm") · @(item.LocationMode ?? "Location pending")</p>
+            @if (item.Outcome != null) { <strong>Outcome · @item.Outcome</strong> }
+        </article>
+    }
+}
