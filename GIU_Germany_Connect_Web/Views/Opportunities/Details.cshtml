@@ -69,10 +69,10 @@
     @if (canManage)
     {
         <a asp-action="Edit" asp-route-id="@Model.OppId" class="btn btn-primary">Edit / Update Status</a>
-        @if (ViewBag.Role as string == DevSession.RoleCoordinator)
-        {
-            <a asp-action="AddEligibleProgram" asp-route-id="@Model.OppId" class="btn btn-outline-primary">Add Eligible Program</a>
-        }
+    }
+    @if (ViewBag.Role as string == DevSession.RoleCoordinator)
+    {
+        <a asp-action="AddEligibleProgram" asp-route-id="@Model.OppId" class="btn btn-outline-primary">Add Eligible Program</a>
     }
     <a asp-action="Index" class="btn btn-secondary">Back to List</a>
 </div>

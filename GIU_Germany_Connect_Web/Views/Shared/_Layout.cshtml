@@ -59,6 +59,15 @@
                                 <a class="nav-link" asp-area="" asp-controller="Opportunities" asp-action="Index">Opportunities</a>
                             </li>
                         }
+                        @if (Context.Session.GetString(DevSession.Role) == DevSession.RoleCoordinator)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Selection" asp-action="Index">Selection</a></li>
+                        }
+                        @if (Context.Session.GetString(DevSession.Role) == DevSession.RoleStudent)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="StudentParticipations" asp-action="Interviews">Interviews</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="StudentParticipations" asp-action="Participations">Participations</a></li>
+                        }
                         @if (Context.Session.GetString(DevSession.Role) == DevSession.RoleStudent)
                         {
                             <li class="nav-item">
@@ -99,6 +108,17 @@
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark glass-dropdown">
                                     <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">Profile</a></li>
+                                    @if (Context.Items["AccountRoles"] is List<string> roles && roles.Count > 1)
+                                    {
+                                        @foreach (var role in roles.Where(r => r != devRole))
+                                        {
+                                            <li>
+                                                <form asp-controller="Account" asp-action="SwitchRole" method="post">
+                                                    <button class="dropdown-item" name="role" value="@role">Switch to @role</button>
+                                                </form>
+                                            </li>
+                                        }
+                                    }
                                     @if (devRole == DevSession.RoleAdmin)
                                     {
                                         <li><hr class="dropdown-divider" /></li>

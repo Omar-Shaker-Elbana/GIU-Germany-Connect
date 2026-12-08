@@ -6,6 +6,10 @@
 <div class="row justify-content-center">
     <div class="col-md-5">
         <h1>Log in</h1>
+        @if (Context.Request.Query["expired"] == "true")
+        {
+            <div class="alert alert-warning">Account access changed. Sign in again or contact an administrator.</div>
+        }
 
         @if (TempData["StatusMessage"] is string statusMessage)
         {

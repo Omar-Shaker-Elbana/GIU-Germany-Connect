@@ -1,4 +1,5 @@
 
+using GIU_Germany_Connect_Web.Models;
 using GIU_Germany_Connect_Web.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,6 +32,25 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseSession();
+
+app.Use(async (context, next) =>
+{
+    var session = context.Session;
+    var id = session.GetInt32(DevSession.PersonId);
+    if (id.HasValue && context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>() != null)
+    {
+        var db = context.RequestServices.GetRequiredService<GIUGermanyConnectContext>();
+        var roles = await AccountRoles.GetAsync(db, id.Value);
+        if (!roles.Contains(session.GetString(DevSession.Role) ?? ""))
+        {
+            session.Clear();
+            context.Response.Redirect("/Account/Login?expired=true");
+            return;
+        }
+        context.Items["AccountRoles"] = roles;
+    }
+    await next();
+});
 
 app.UseAuthorization();
 
