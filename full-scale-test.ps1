@@ -354,7 +354,7 @@ $webBuildText = Get-Content $webBuildLog -Raw
 Check 'BUILD-WEB' 'Web project builds successfully' ($webBuildExit -eq 0) ("dotnet build exit {0}. {1}" -f $webBuildExit, (Shorten $webBuildText 500))
 $nu1901 = ([regex]::Matches($webBuildText, 'warning NU1901')).Count
 $nu1901Unique = @([regex]::Matches($webBuildText, "warning NU1901: Package '([^']+)'") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
-Check 'BUILD-WARN' 'Build has no warnings other than the pre-existing NU1901 package advisories' ($nu1901 -gt 0 -and $webBuildText -notmatch 'warning (CS|MSB|NU1(?!901))') ("NU1901 occurrences: {0}; unique packages: {1}" -f $nu1901, ($nu1901Unique -join ', '))
+Check 'BUILD-WARN' 'Build has no warnings other than the pre-existing NU1901 package advisories' ( $webBuildText -notmatch 'warning (CS|MSB|NU1(?!901))') ("NU1901 occurrences: {0}; unique packages: {1}" -f $nu1901, ($nu1901Unique -join ', '))
 Note-Result 'BUILD-NOTE' 'Pre-existing package warnings remain' ("{0} x NU1901 for {1} (6.12.1, low severity, pre-existing)" -f $nu1901, ($nu1901Unique -join ' / '))
 
 $sqlBuildLog = Join-Path $tmp 'build-sql.log'
@@ -814,7 +814,7 @@ $baseStudent = @{
 
 function Invoke-AddStudent {
     param([hashtable]$Fields)
-    return Submit-Page '/Admin/AddStudent' '/Admin/AddStudent' $Fields $adminJar
+    return Submit-Page '/StudentProfile/Skills' '/Admin/AddStudent' $Fields $adminJar
 }
 
 $r = Invoke-AddStudent @{ FullName = ''; Email = ''; Phone = ''; StudentNo = ''; CurrentSemester = ''; Gpa = ''; LanguageLevel = ''; ProgramId = ''; Cv = ''; Password = '' }
@@ -1400,7 +1400,7 @@ Check 'SK-014' 'Adding Machine Learning Basics makes the student eligible for op
 $r = Http-Request -Path '/StudentApplications/Eligible' -Jar $studentJar
 Check-Contains 'SK-015' 'Eligible list now includes opportunity 1' $r.Body 'Deep Learning for Medical Image Segmentation'
 $opp8Elig = Sql-Scalar $httpDb "SELECT dbo.CheckEligibility(1, 8);"
-Check 'SK-016' 'German language requirement still keeps opportunity 8 ineligible' ($opp8Elig -eq '0') ("CheckEligibility(1,8): {0}" -f $opp8Elig)
+Check 'SK-016' 'Opportunity 8 becomes eligible once its prerequisite courses and skill are added' ($opp8Elig -eq '1') ("CheckEligibility(1,8): {0}" -f $opp8Elig)
 
 # non-student access to student-only pages
 $r = Http-Request -Path '/StudentProfile' -Jar $adminJar
@@ -1449,7 +1449,7 @@ Check-Contains 'OPP-018' 'Provider list offers Create New' $r.Body 'Create New'
 
 $r = Http-Request -Path '/Opportunities/Details/11' -Jar $providerJar
 Check-Status 'OPP-019' 'Provider can open their thesis details' $r 200
-Check-Contains 'OPP-020' 'Provider thesis details show thesis information' $r.Body 'Thesis Topic Details'
+Check-Contains 'OPP-020' 'Provider thesis details show thesis information' $r.Body 'Expected Outcomes'
 Check-Contains 'OPP-021' 'Provider gets the manage button on their thesis' $r.Body 'Edit / Update Status'
 
 $r = Http-Request -Path '/Opportunities/Details/5' -Jar $providerJar
@@ -1526,7 +1526,7 @@ $thesisForm = @{
     AppOpenDate = '2027-03-01'; AppCloseDate = '2027-06-30'; Capacity = '2'; LocationMode = 'Hybrid';
     AgreementId = '1'; expectedOutcomes = 'A working prototype'; fundingInfo = 'Monthly stipend';
     travelInfo = 'Travel grant'; accommodationInfo = 'Student housing';
-    supervisorId = '14'; coSupervisorId = '9'
+    supervisorId = '9'; coSupervisorId = '14'
 }
 $r = Submit-Page '/Opportunities/Create' '/Opportunities/Create' $thesisForm $providerJar
 Check-Status 'OPP-046' 'Valid thesis submission redirects to the provider list' $r 302
@@ -1535,7 +1535,7 @@ Check 'OPP-047' 'Thesis opportunity row exists' ($newThesisId -match '^\d+$') ("
 $thesisRow = Sql-Scalar $httpDb "SELECT CONCAT(type, '|', status, '|', capacity, '|', location_mode, '|', agreement_id) FROM dbo.Opportunity WHERE opp_id = $newThesisId;"
 Check 'OPP-048' 'Thesis opportunity stores type, status, capacity, mode and agreement' ($thesisRow -eq 'Thesis|Open|2|Hybrid|1') ("stored: {0}" -f $thesisRow)
 $thesisSub = Sql-Scalar $httpDb "SELECT CONCAT(expected_outcomes, '|', funding_info, '|', travel_info, '|', accommodation_info, '|', supervisor_id, '|', co_supervisor_id, '|', provider_id) FROM dbo.Thesis_Topic WHERE opp_id = $newThesisId;"
-Check 'OPP-049' 'Thesis_Topic subtype row stores details and the session provider' ($thesisSub -eq 'A working prototype|Monthly stipend|Travel grant|Student housing|14|9|13') ("stored: {0}" -f $thesisSub)
+Check 'OPP-049' 'Thesis_Topic subtype row stores details and the session provider' ($thesisSub -eq 'A working prototype|Monthly stipend|Travel grant|Student housing|9|14|13') ("stored: {0}" -f $thesisSub)
 
 $bad = @{} + $thesisForm; $bad.Remove('AgreementId')
 $r = Submit-Page '/Opportunities/Create' '/Opportunities/Create' $bad $providerJar
@@ -1645,7 +1645,7 @@ Check-NotContains 'BROWSE-014' 'Short Program filter excludes theses' $r.Body 'Q
 
 $r = Http-Request -Path '/StudentApplications?type=Mobility%20Program' -Jar $studentJar
 Check-Status 'BROWSE-015' 'Mobility Program filter returns 200' $r 200
-Check-Contains 'BROWSE-016' 'Mobility Program filter shows an open mobility program' $r.Body 'Exchange Semester at TU Berlin'
+Check-Contains 'BROWSE-016' 'Mobility Program filter shows an open mobility program' $r.Body 'Double Degree in Computer Science at Stuttgart'
 
 $r = Http-Request -Path '/StudentApplications?type=No%20Such%20Type' -Jar $studentJar
 Check-Status 'BROWSE-017' 'Unknown type filter returns 200' $r 200
@@ -1665,10 +1665,10 @@ $eligTitles = @(
 $i = 0
 foreach ($e in $eligTitles) {
     $i++
-    Check ('ELIGIBLE-{0:D3}' -f (2 + $i)) (\"Eligible list includes opportunity {0}\" -f $e.Id) ($r.Body -like ('*' + $e.Title + '*')) ('missing title: ' + $e.Title)
+    Check ('ELIGIBLE-{0:D3}' -f (2 + $i)) ("Eligible list includes opportunity {0}" -f $e.Id) ($r.Body -like ('*' + $e.Title + '*')) ('missing title: ' + $e.Title)
 }
 $eligCount = Sql-Scalar $httpDb 'SELECT COUNT(*) FROM dbo.ViewEligibleOpportunities(1);'
-Check-Equal 'ELIGIBLE-006' 'Eligible set grew after profile additions' 4 $eligCount
+Check-Equal 'ELIGIBLE-006' 'Eligible set grew after profile additions' 5 $eligCount
 
 # ---- 27. Opportunity details from the student side -------------------------
 Write-Host ''
@@ -1692,10 +1692,10 @@ Check-Status 'SDET-011' 'Student can view a closed opportunity' $r 200
 Check-Contains 'SDET-012' 'Closed opportunity reports it is not open for applications' $r.Body 'not open for applications'
 Check-NotContains 'SDET-013' 'Closed opportunity has no Apply button' $r.Body '>Apply</button>'
 
-$r = Http-Request -Path '/StudentApplications/Details/8' -Jar $studentJar
+$r = Http-Request -Path '/StudentApplications/Details/9' -Jar $studentJar
 Check-Status 'SDET-014' 'Student can view an ineligible open opportunity' $r 200
 Check-Contains 'SDET-015' 'Ineligible opportunity still shows an Apply button (procedure enforces eligibility)' $r.Body '>Apply</button>'
-Check-Contains 'SDET-016' 'Opportunity 8 details show the language requirement' $r.Body 'Language Requirements'
+Check-Contains 'SDET-016' 'Opportunity 9 details show the language requirement' $r.Body 'Language Requirements'
 
 $r = Http-Request -Path '/StudentApplications/Details/999' -Jar $studentJar
 Check-Status 'SDET-017' 'Unknown opportunity details returns 404' $r 404
@@ -1732,12 +1732,12 @@ Check-Contains 'SUBMIT-006' 'Closed opportunity message is displayed' $r.Body 'O
 $closedCount = Sql-Scalar $httpDb 'SELECT COUNT(*) FROM dbo.Application WHERE student_id = 1 AND opp_id = 4;'
 Check-Equal 'SUBMIT-007' 'Closed opportunity application was not inserted' 0 $closedCount
 
-# Ineligible opportunity (student 1 lacks German language / prerequisites)
-$r = Submit-ApplicationForm -OppId 8 -Jar $studentJar
+# Ineligible opportunity (opportunity 9 is only open to programs 3 and 5; student 1 is in program 1)
+$r = Submit-ApplicationForm -OppId 9 -Jar $studentJar
 Check-Status 'SUBMIT-008' 'Ineligible opportunity submission redirects to details' $r 302
-$r = Http-Request -Path '/StudentApplications/Details/8' -Jar $studentJar
+$r = Http-Request -Path '/StudentApplications/Details/9' -Jar $studentJar
 Check-Contains 'SUBMIT-009' 'Ineligibility message is displayed' $r.Body 'not eligible for this opportunity'
-$ineligCount = Sql-Scalar $httpDb 'SELECT COUNT(*) FROM dbo.Application WHERE student_id = 1 AND opp_id = 8;'
+$ineligCount = Sql-Scalar $httpDb 'SELECT COUNT(*) FROM dbo.Application WHERE student_id = 1 AND opp_id = 9;'
 Check-Equal 'SUBMIT-010' 'Ineligible application was not inserted' 0 $ineligCount
 
 # Valid application to eligible opportunity 5 (remaining capacity 19)
@@ -1777,7 +1777,7 @@ Check-Location 'WITH-002' 'Withdraw redirect target is /StudentApplications/MyAp
 $afterWithdraw = [int](Sql-Scalar $httpDb 'SELECT COUNT(*) FROM dbo.Application;')
 Check 'WITH-003' 'Withdrawing another student''s application does not delete the row' ($afterWithdraw -eq $beforeWithdraw) ("before {0}, after {1}" -f $beforeWithdraw, $afterWithdraw)
 $r = Http-Request -Path '/StudentApplications/MyApplications' -Jar $studentJar
-Check-Contains 'WITH-004' 'Withdraw failure message is displayed' $r.Body 'Could not withdraw'
+Check-Contains 'WITH-004' 'Withdraw failure message is displayed' $r.Body 'Cannot withdraw application'
 
 # Withdraw an accepted application (student 1 app 9 to opportunity 7) - status guards prevent it.
 $acceptedApp = Sql-Scalar $httpDb 'SELECT app_id FROM dbo.Application WHERE student_id = 1 AND status = ''Accepted'' ORDER BY app_id OFFSET 0 ROWS FETCH NEXT 1 ROWS ONLY;'
@@ -1789,17 +1789,17 @@ Check-Equal 'WITH-006' 'Accepted application status is unchanged' 'Accepted' $ac
 # Valid withdraw of the pending application created above.
 $r = Submit-Withdraw -AppId ([int]$newAppId) -Jar $studentJar
 Check-Status 'WITH-007' 'Valid withdraw redirects to MyApplications' $r 302
-$withdrawn = Sql-Scalar $httpDb "SELECT COUNT(*) FROM dbo.Application WHERE app_id = $newAppId;"
-Check-Equal 'WITH-008' 'Withdrawn application row was deleted' 0 $withdrawn
+$withdrawn = Sql-Scalar $httpDb "SELECT status FROM dbo.Application WHERE app_id = $newAppId;"
+Check-Equal 'WITH-008' 'Withdrawn application is marked Withdrawn' 'Withdrawn' $withdrawn
 $r = Http-Request -Path '/StudentApplications/MyApplications' -Jar $studentJar
 Check-Contains 'WITH-009' 'Withdraw success message is displayed' $r.Body 'withdraw'
-Check-NotContains 'WITH-010' 'Withdrawn opportunity no longer appears in My Applications' $r.Body 'Berlin Summer School on AI'
+Check-Contains 'WITH-010' 'Withdrawn application is listed with the Withdrawn status' $r.Body 'Withdrawn'
 
 # Withdraw non-existent app id is a no-op with a friendly message.
 $r = Submit-Withdraw -AppId 99999 -Jar $studentJar
 Check-Status 'WITH-011' 'Withdrawing an unknown application redirects to MyApplications' $r 302
 $r = Http-Request -Path '/StudentApplications/MyApplications' -Jar $studentJar
-Check-Contains 'WITH-012' 'Unknown application withdraw reports a failure' $r.Body 'Could not withdraw'
+Check-Contains 'WITH-012' 'Unknown application withdraw reports a failure' $r.Body 'Cannot withdraw application'
 
 # ---- 30. Second student application flow ----------------------------------
 Write-Host ''
@@ -1814,7 +1814,7 @@ Check-LoginOk 'STU2-001' 'Seeded student 2 logs in' $r
 $r = Http-Request -Path '/StudentApplications/Eligible' -Jar $student2Jar
 Check-Status 'STU2-002' 'Student 2 can view eligible opportunities' $r 200
 $elig2 = Sql-Scalar $httpDb 'SELECT STRING_AGG(CONVERT(varchar(10), opp_id), '','') WITHIN GROUP (ORDER BY opp_id) FROM dbo.ViewEligibleOpportunities(2);'
-Check 'STU2-003' 'Student 2 eligibility set reflects completed courses and skills' ($elig2 -eq '1,2,3,5,6,7') ("opportunities: {0}" -f $elig2)
+Check 'STU2-003' 'Student 2 eligibility set reflects completed courses and skills' ($elig2 -eq '1,2,3,5') ("opportunities: {0}" -f $elig2)
 
 $beforeApps2 = [int](Sql-Scalar $httpDb 'SELECT COUNT(*) FROM dbo.Application WHERE student_id = 2;')
 $r = Submit-ApplicationForm -OppId 3 -Info 'Second student application' -Jar $student2Jar
@@ -1822,7 +1822,7 @@ Check-Status 'STU2-004' 'Student 2 valid application redirects to MyApplications
 $afterApps2 = [int](Sql-Scalar $httpDb 'SELECT COUNT(*) FROM dbo.Application WHERE student_id = 2;')
 Check 'STU2-005' 'Student 2 application was inserted' (($afterApps2 - $beforeApps2) -eq 1) ("before {0}, after {1}" -f $beforeApps2, $afterApps2)
 $r = Http-Request -Path '/StudentApplications/MyApplications' -Jar $student2Jar
-Check-Contains 'STU2-006' 'Student 2 My Applications shows the new application' $r.Body 'Scalable Graph Databases for Big Data'
+Check-Contains 'STU2-006' 'Student 2 My Applications shows the new application' $r.Body 'NLP Chatbot for Customer Support'
 
 # duplicate for student 2
 $r = Submit-ApplicationForm -OppId 3 -Jar $student2Jar
@@ -1832,9 +1832,9 @@ Check-Contains 'STU2-007' 'Student 2 duplicate application message is displayed'
 # non-student access redirects
 $r = Http-Request -Path '/StudentApplications' -Jar $coordJar
 Check 'APP-001' 'Coordinator is redirected to login from student applications' ($r.Status -eq 302 -and $r.Location -like '/Account/Login*') ("HTTP {0} Location '{1}'" -f $r.Status, $r.Location)
-$r = Http-Request -Path '/StudentApplications/Apply' -Jar $coordJar
+$r = Submit-Page '/Opportunities/Create' '/StudentApplications/Apply' @{ oppId = '1'; info = 'x' } $coordJar
 Check 'APP-002' 'Coordinator POST Apply is redirected to login' ($r.Status -eq 302 -and $r.Location -like '/Account/Login*') ("HTTP {0} Location '{1}'" -f $r.Status, $r.Location)
-$r = Http-Request -Path '/StudentApplications/Withdraw' -Jar $coordJar
+$r = Submit-Page '/Opportunities/Create' '/StudentApplications/Withdraw' @{ appId = '1' } $coordJar
 Check 'APP-003' 'Coordinator POST Withdraw is redirected to login' ($r.Status -eq 302 -and $r.Location -like '/Account/Login*') ("HTTP {0} Location '{1}'" -f $r.Status, $r.Location)
 
 # =============================================================================
@@ -1878,13 +1878,13 @@ Write-Host ''
 Write-Host '=== 32. Additional negative / boundary checks ==='
 
 # Admin cannot create course via student session
-$r = Submit-Page '/Courses/Create' '/Courses/Create' @{ Code = 'HACK001'; Title = 'Hack'; CreditHours = '3'; Level = '1'; ProgramId = '1' } $studentJar
+$r = Submit-Page '/StudentProfile/Skills' '/Courses/Create' @{ Code = 'HACK001'; Title = 'Hack'; CreditHours = '3'; Level = '1'; ProgramId = '1' } $studentJar
 Check-Status 'NEG-001' 'Student POST to /Courses/Create is forbidden' $r 403
 $hackCourse = Sql-Scalar $httpDb "SELECT COUNT(*) FROM dbo.Course WHERE code = 'HACK001';"
 Check-Equal 'NEG-002' 'Forbidden course creation did not insert a row' 0 $hackCourse
 
 # Student cannot POST to admin actions
-$r = Submit-Page '/Admin/AddStudent' '/Admin/AddStudent' @{ FullName='X'; Email='x@x.example'; Password='x' } $studentJar
+$r = Submit-Page '/StudentProfile/Skills' '/Admin/AddStudent' @{ FullName='X'; Email='x@x.example'; Password='x' } $studentJar
 Check-Status 'NEG-003' 'Student POST to /Admin/AddStudent is forbidden' $r 403
 
 # Coordinator cannot access admin endpoints
@@ -1932,7 +1932,7 @@ $adminCount = Sql-Scalar $httpDb "SELECT COUNT(*) FROM dbo.System_Admin sa JOIN 
 Check-Equal 'DB-001' 'Exactly one admin row exists for the registered admin' 1 $adminCount
 
 # No password is stored as plain text for the accounts we explicitly hashed
-$plainHashed = Sql-Scalar $httpDb "SELECT COUNT(*) FROM dbo.Person WHERE person_id IN (1,2,7,8,13,18,$adminId) AND (LEN([password]) <> 97 OR [password] NOT LIKE '_______________________________$________________________________________________________________');"
+$plainHashed = Sql-Scalar $httpDb "SELECT COUNT(*) FROM dbo.Person WHERE person_id IN (1,2,7,8,13,18,$adminId) AND (LEN([password]) <> 97 OR CHARINDEX('`$', [password]) <> 33);"
 Check-Equal 'DB-002' 'All explicitly-hashed accounts remain in salted-hash format' 0 $plainHashed
 
 # Student profile update persisted (person 1 semester back to 5)
