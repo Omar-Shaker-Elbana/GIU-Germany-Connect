@@ -1,4 +1,4 @@
-﻿/*
+/*
 =============================================================================
  GIU Germany Connect - authoritative database deployment script
 =============================================================================
@@ -7,8 +7,10 @@
 
  It creates the database if it does not exist and then creates every object
  (tables, functions, stored procedures, constraints and indexes) from the SQL
- database project. Run SQL/Insertions.sql afterwards for the seed data and
- SQL/Executions.sql for the procedure smoke tests.
+ database project. It is intended for a fresh, empty database only and is not
+ idempotent; do not run it against an already populated database. Run
+ SQL/Insertions.sql afterwards for the seed data and SQL/Executions.sql for the
+ procedure smoke tests.
 
  SQL/Procedures.sql no longer contains object definitions; it points here.
 =============================================================================
@@ -3528,8 +3530,30 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM Program WHERE program_id = @program_id)
         THROW 50003, 'The selected program does not exist.', 1;
 
-    INSERT INTO Course (code, title, credit_hours, level, program_id)
-    VALUES (@code, @title, @credit_hours, @level, @program_id);
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        -- The UNIQUE constraint on Course.code remains the final protection. This locked
+        -- check turns the normal duplicate case into a clear, custom error.
+        IF EXISTS (SELECT 1 FROM Course WITH (UPDLOCK, HOLDLOCK) WHERE code = @code)
+            THROW 50002, 'A course with that code already exists.', 1;
+
+        INSERT INTO Course (code, title, credit_hours, level, program_id)
+        VALUES (@code, @title, @credit_hours, @level, @program_id);
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        -- A concurrent insert can still reach the unique constraint; translate that
+        -- duplicate-key error into the same user-facing message.
+        IF ERROR_NUMBER() IN (2601, 2627)
+            THROW 50002, 'A course with that code already exists.', 1;
+
+        THROW;
+    END CATCH
 
     PRINT'Course added successfully.';
 END;
@@ -3808,7 +3832,7 @@ CREATE PROCEDURE AddPartnerUniversity
     @country varchar(60),
     @city varchar(60),
     @description varchar(500),
-    @partnership_status varchar(30),
+    @partnership_status varchar(50),
     @contact_info varchar(300))
 AS
 BEGIN
@@ -3872,7 +3896,7 @@ PRINT N'Creating Procedure [dbo].[AddProgram]...';
 GO
 CREATE PROCEDURE AddProgram
     @name varchar(150),
-    @degree_level varchar(30),
+    @degree_level varchar(50),
     @total_credit_hours int,
     @description varchar(500),
     @dept_id int
@@ -4060,6 +4084,20 @@ BEGIN
         RETURN;
     END
 
+    -- Match the semester rule already enforced by dbo.UpdateStudentProfile.
+    IF @current_semester IS NOT NULL AND @current_semester NOT BETWEEN 1 AND 20
+    BEGIN
+        SELECT CAST(0 AS bit) AS Success, 'Current semester must be between 1 and 20 (or left not set).' AS Message, CAST(NULL AS int) AS PersonId;
+        RETURN;
+    END
+
+    -- The table has a CHECK, but validate here so the caller gets an actionable message.
+    IF @gpa IS NOT NULL AND @gpa NOT BETWEEN 0 AND 5
+    BEGIN
+        SELECT CAST(0 AS bit) AS Success, 'GPA must be between 0 and 5 (or left not set).' AS Message, CAST(NULL AS int) AS PersonId;
+        RETURN;
+    END
+
     IF @program_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Program WHERE program_id = @program_id)
     BEGIN
         SELECT CAST(0 AS bit) AS Success, 'The selected program does not exist.' AS Message, CAST(NULL AS int) AS PersonId;
@@ -4081,12 +4119,22 @@ BEGIN
     END
 
     DECLARE @person_id int;
+    DECLARE @salt varchar(32);
+
+    -- Store the password in the same salted SHA-256 format as dbo.RegisterSystemAdmin
+    -- and dbo.UserLogin. A NULL password stays NULL (the web form requires one).
+    IF @password IS NOT NULL
+        SET @salt = CONVERT(VARCHAR(32), CRYPT_GEN_RANDOM(16), 2);
 
     BEGIN TRY
         BEGIN TRANSACTION;
 
         INSERT INTO [dbo].[Person](full_name, email, phone, account_status, [password])
-        VALUES (@full_name, @email, @phone, 'Active', @password);
+        VALUES (@full_name, @email, @phone, 'Active',
+                CASE
+                    WHEN @password IS NULL THEN NULL
+                    ELSE @salt + '$' + CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', @salt + @password), 2)
+                END);
         SET @person_id = SCOPE_IDENTITY();
 
         INSERT INTO Student (person_id, student_no, current_semester, gpa, language_level, cv, program_id)

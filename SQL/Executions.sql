@@ -2,7 +2,7 @@
 USE GIU_Germany_Connect;
 GO
 
--- Run after Tables.sql, ProceduresFinal_Aligned.sql, and Insertions.sql.
+-- Run after Tables.sql and Insertions.sql on a freshly deployed database.
 -- This test script inserts and updates data. Reload the database before running it again.
 
 -- Stored procedures

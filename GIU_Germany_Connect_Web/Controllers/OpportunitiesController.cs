@@ -255,6 +255,9 @@ namespace GIU_Germany_Connect_Web.Controllers
                     ModelState.AddModelError(nameof(Opportunity.Type), "Coordinators can create only Short Program or Mobility Program opportunities.");
             }
 
+            opportunity.Status = "Open";
+            ModelState.Remove(nameof(Opportunity.Status));
+
             if (ModelState.IsValid && IsCoordinator() && opportunity.Type == "Short Program")
             {
                 if (opportunity.AgreementId == null || hostUniId == null || string.IsNullOrWhiteSpace(duration) || string.IsNullOrWhiteSpace(location))

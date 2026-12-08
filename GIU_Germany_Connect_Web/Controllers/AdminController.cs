@@ -71,6 +71,16 @@ public class AdminController : Controller
             ("CV", model.Cv));
         SqlTextValidator.AddErrors(ModelState, unsupported);
 
+        // Use the same CV rule as Student Profile Edit so both entry points agree.
+        if (!CvReferenceValidator.TryNormalize(model.Cv, out var normalizedCv, out var cvError))
+        {
+            ModelState.AddModelError(nameof(model.Cv), cvError!);
+        }
+        else
+        {
+            model.Cv = normalizedCv;
+        }
+
         if (!ModelState.IsValid)
         {
             await PopulateAddStudentOptionsAsync(model.ProgramId, model.LanguageLevel);

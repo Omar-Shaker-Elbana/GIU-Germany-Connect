@@ -23,8 +23,30 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM Program WHERE program_id = @program_id)
         THROW 50003, 'The selected program does not exist.', 1;
 
-    INSERT INTO Course (code, title, credit_hours, level, program_id)
-    VALUES (@code, @title, @credit_hours, @level, @program_id);
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        -- The UNIQUE constraint on Course.code remains the final protection. This locked
+        -- check turns the normal duplicate case into a clear, custom error.
+        IF EXISTS (SELECT 1 FROM Course WITH (UPDLOCK, HOLDLOCK) WHERE code = @code)
+            THROW 50002, 'A course with that code already exists.', 1;
+
+        INSERT INTO Course (code, title, credit_hours, level, program_id)
+        VALUES (@code, @title, @credit_hours, @level, @program_id);
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        -- A concurrent insert can still reach the unique constraint; translate that
+        -- duplicate-key error into the same user-facing message.
+        IF ERROR_NUMBER() IN (2601, 2627)
+            THROW 50002, 'A course with that code already exists.', 1;
+
+        THROW;
+    END CATCH
 
     PRINT'Course added successfully.';
 END;

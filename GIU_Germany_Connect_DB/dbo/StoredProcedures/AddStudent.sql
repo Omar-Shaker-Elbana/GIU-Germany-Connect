@@ -28,6 +28,20 @@ BEGIN
         RETURN;
     END
 
+    -- Match the semester rule already enforced by dbo.UpdateStudentProfile.
+    IF @current_semester IS NOT NULL AND @current_semester NOT BETWEEN 1 AND 20
+    BEGIN
+        SELECT CAST(0 AS bit) AS Success, 'Current semester must be between 1 and 20 (or left not set).' AS Message, CAST(NULL AS int) AS PersonId;
+        RETURN;
+    END
+
+    -- The table has a CHECK, but validate here so the caller gets an actionable message.
+    IF @gpa IS NOT NULL AND @gpa NOT BETWEEN 0 AND 5
+    BEGIN
+        SELECT CAST(0 AS bit) AS Success, 'GPA must be between 0 and 5 (or left not set).' AS Message, CAST(NULL AS int) AS PersonId;
+        RETURN;
+    END
+
     IF @program_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Program WHERE program_id = @program_id)
     BEGIN
         SELECT CAST(0 AS bit) AS Success, 'The selected program does not exist.' AS Message, CAST(NULL AS int) AS PersonId;
@@ -49,12 +63,22 @@ BEGIN
     END
 
     DECLARE @person_id int;
+    DECLARE @salt varchar(32);
+
+    -- Store the password in the same salted SHA-256 format as dbo.RegisterSystemAdmin
+    -- and dbo.UserLogin. A NULL password stays NULL (the web form requires one).
+    IF @password IS NOT NULL
+        SET @salt = CONVERT(VARCHAR(32), CRYPT_GEN_RANDOM(16), 2);
 
     BEGIN TRY
         BEGIN TRANSACTION;
 
         INSERT INTO [dbo].[Person](full_name, email, phone, account_status, [password])
-        VALUES (@full_name, @email, @phone, 'Active', @password);
+        VALUES (@full_name, @email, @phone, 'Active',
+                CASE
+                    WHEN @password IS NULL THEN NULL
+                    ELSE @salt + '$' + CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', @salt + @password), 2)
+                END);
         SET @person_id = SCOPE_IDENTITY();
 
         INSERT INTO Student (person_id, student_no, current_semester, gpa, language_level, cv, program_id)

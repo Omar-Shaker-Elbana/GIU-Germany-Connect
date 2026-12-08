@@ -104,29 +104,20 @@ public class StudentProfileController : Controller
             ModelState.AddModelError(nameof(model.LanguageLevel), "Choose a language level from the list (A1 to C2).");
         }
 
-        // The CV is either an http/https link or a relative file path (for example cv/my_cv.pdf).
-        // Anything else with a colon (javascript:, data:, C:\...) is rejected so it can never be stored
-        // and later rendered as a clickable link.
-        if (!string.IsNullOrWhiteSpace(model.Cv))
+        // Use the same CV rule as Admin Add Student so both entry points agree.
+        if (!CvReferenceValidator.TryNormalize(model.Cv, out var normalizedCv, out var cvError))
         {
-            var cv = model.Cv.Trim();
-            var isWebLink = Uri.TryCreate(cv, UriKind.Absolute, out var cvUri)
-                            && (cvUri.Scheme == Uri.UriSchemeHttp || cvUri.Scheme == Uri.UriSchemeHttps);
-
-            if (!isWebLink && cv.Contains(':'))
-            {
-                ModelState.AddModelError(nameof(model.Cv), "Enter the CV as an http(s) link or a relative file path such as cv/my_cv.pdf.");
-            }
-            else
-            {
-                model.Cv = cv;
-            }
+            ModelState.AddModelError(nameof(model.Cv), cvError!);
         }
         else
         {
-            // An empty value clears the stored CV instead of saving an empty string.
-            model.Cv = null;
-            ModelState.Remove(nameof(model.Cv));
+            model.Cv = normalizedCv;
+
+            if (model.Cv == null)
+            {
+                // An empty value clears the stored CV instead of saving an empty string.
+                ModelState.Remove(nameof(model.Cv));
+            }
         }
 
         if (ModelState.IsValid)
