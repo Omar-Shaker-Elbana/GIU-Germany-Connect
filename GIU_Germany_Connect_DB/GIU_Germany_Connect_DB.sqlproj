@@ -29,4 +29,13 @@
       <DatabaseVariableLiteralValue>master</DatabaseVariableLiteralValue>
     </PackageReference>
   </ItemGroup>
+  <ItemGroup>
+    <!--
+      This file is the idempotent migration that originally added the General Component
+      authentication columns. Person.sql and System_Admin.sql already declare those
+      objects, so the migration must not be compiled into the schema model (ALTER TABLE
+      guarded by IF is not valid inside a SQL project).
+    -->
+    <Build Remove="dbo\Schema\AddAuthSupport.sql" />
+  </ItemGroup>
 </Project>

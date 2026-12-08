@@ -15,16 +15,28 @@ CREATE PROCEDURE CreateShortProgram
     @host_uni_id INT
 AS
 BEGIN
-    INSERT INTO Opportunity (title, [description], [type], [status], app_open_date, app_close_date, capacity, location_mode, agreement_id)
-    VALUES (@title, @description, 'Short Program','Open', @app_open_date, @app_close_date, @capacity, @location_mode, @agreement_id);
-    
-    DECLARE @new_opp_id INT;
-    SET @new_opp_id = SCOPE_IDENTITY();
-    
-    INSERT INTO Short_Program (opp_id, duration, [location], hosting_arrangements, host_uni_id)
-    VALUES (@new_opp_id, @duration, @location, @hosting_arrangements, @host_uni_id);
-    
-    SELECT @new_opp_id AS opp_id;
+    SET XACT_ABORT ON;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO Opportunity (title, [description], [type], [status], app_open_date, app_close_date, capacity, location_mode, agreement_id)
+        VALUES (@title, @description, 'Short Program','Open', @app_open_date, @app_close_date, @capacity, @location_mode, @agreement_id);
+
+        DECLARE @new_opp_id INT;
+        SET @new_opp_id = SCOPE_IDENTITY();
+
+        INSERT INTO Short_Program (opp_id, duration, [location], hosting_arrangements, host_uni_id)
+        VALUES (@new_opp_id, @duration, @location, @hosting_arrangements, @host_uni_id);
+
+        COMMIT TRANSACTION;
+
+        SELECT @new_opp_id AS opp_id;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
 END;
 
 GO

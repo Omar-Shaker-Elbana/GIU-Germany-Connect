@@ -226,7 +226,7 @@ namespace GIU_Germany_Connect_Web.Controllers
         // GET: Opportunities/Create
         public async Task<IActionResult> Create()
         {
-            if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : Forbid();
+            if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
 
             var opportunity = new Opportunity { Type = IsCoordinator() ? "Short Program" : "Thesis", Status = "Open" };
             await PopulateDropDownsAsync(opportunity);
@@ -245,7 +245,7 @@ namespace GIU_Germany_Connect_Web.Controllers
             string? expectedOutcomes, string? fundingInfo, string? travelInfo, string? accommodationInfo,
             int? supervisorId, int? coSupervisorId)
         {
-            if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : Forbid();
+            if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
 
             if (IsTopicProvider()) opportunity.Type = "Thesis";
             else if (IsCoordinator())
@@ -254,6 +254,9 @@ namespace GIU_Germany_Connect_Web.Controllers
                 if (string.IsNullOrWhiteSpace(opportunity.Type) || !allowedTypes.Contains(opportunity.Type))
                     ModelState.AddModelError(nameof(Opportunity.Type), "Coordinators can create only Short Program or Mobility Program opportunities.");
             }
+
+            opportunity.Status = "Open";
+            ModelState.Remove(nameof(Opportunity.Status));
 
             if (ModelState.IsValid && IsCoordinator() && opportunity.Type == "Short Program")
             {
@@ -293,6 +296,10 @@ namespace GIU_Germany_Connect_Web.Controllers
                 var providerId = HttpContext.Session.GetInt32(DevSession.PersonId);
                 if (providerId == null || opportunity.AgreementId == null)
                     ModelState.AddModelError(string.Empty, "Thesis topic requires a selected topic provider (session) and agreement.");
+                else if (supervisorId != null && !await _context.GiuAcademics.AnyAsync(a => a.PersonId == supervisorId.Value))
+                    ModelState.AddModelError(string.Empty, "The selected supervisor does not exist. Choose a GIU academic from the list.");
+                else if (coSupervisorId != null && !await _context.PartnerProfessors.AnyAsync(p => p.PersonId == coSupervisorId.Value))
+                    ModelState.AddModelError(string.Empty, "The selected co-supervisor does not exist. Choose a partner professor from the list.");
                 else
                 {
                     await _context.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.SubmitThesisTopic
@@ -318,7 +325,7 @@ namespace GIU_Germany_Connect_Web.Controllers
             if (id == null) return NotFound();
             var opportunity = await LoadOpportunityDetailsAsync(id.Value);
             if (opportunity == null) return NotFound();
-            if (!CanManageOpportunityType(opportunity.Type)) return GetRole() == null ? RedirectToPickUser() : Forbid();
+            if (!CanManageOpportunityType(opportunity.Type)) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
 
             await PopulateDropDownsAsync(opportunity);
             SetRoleViewData();
@@ -332,7 +339,7 @@ namespace GIU_Germany_Connect_Web.Controllers
         {
             var existing = await LoadOpportunityDetailsAsync(id);
             if (existing == null) return NotFound();
-            if (!CanManageOpportunityType(existing.Type)) return GetRole() == null ? RedirectToPickUser() : Forbid();
+            if (!CanManageOpportunityType(existing.Type)) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
 
             if (!string.IsNullOrWhiteSpace(status))
             {
@@ -357,11 +364,11 @@ namespace GIU_Germany_Connect_Web.Controllers
         // GET: Opportunities/AddEligibleProgram/5
         public async Task<IActionResult> AddEligibleProgram(int? id)
         {
-            if (!IsCoordinator()) return GetRole() == null ? RedirectToPickUser() : Forbid();
+            if (!IsCoordinator()) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
             if (id == null) return NotFound();
             var opportunity = await LoadOpportunityDetailsAsync(id.Value);
             if (opportunity == null) return NotFound();
-            if (!CanManageOpportunityType(opportunity.Type)) return Forbid();
+            if (!CanManageOpportunityType(opportunity.Type)) return StatusCode(403);
 
             ViewBag.Opportunity = opportunity;
             ViewBag.OppId = id.Value;
@@ -374,11 +381,11 @@ namespace GIU_Germany_Connect_Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddEligibleProgram(int oppId, int programId)
         {
-            if (!IsCoordinator()) return GetRole() == null ? RedirectToPickUser() : Forbid();
+            if (!IsCoordinator()) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
 
             var existing = await LoadOpportunityDetailsAsync(oppId);
             if (existing == null) return NotFound();
-            if (!CanManageOpportunityType(existing.Type)) return Forbid();
+            if (!CanManageOpportunityType(existing.Type)) return StatusCode(403);
 
             try
             {

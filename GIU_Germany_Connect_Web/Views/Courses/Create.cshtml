@@ -1,7 +1,10 @@
 @model GIU_Germany_Connect_Web.Models.AddCourseViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
 
 @{
     ViewData["Title"] = "Add Course";
+    var programs = ViewBag.Programs as SelectList;
+    var noPrograms = programs == null || !programs.Any();
 }
 
 <div class="section-header">
@@ -11,6 +14,13 @@
 </div>
 
 <partial name="_StatusMessages" />
+
+@if (noPrograms)
+{
+    <div class="alert alert-warning" role="alert">
+        No programs exist yet, so a course cannot be added. Add a degree program first, then come back to this page.
+    </div>
+}
 
 @if (ViewData.ModelState.TryGetValue(string.Empty, out var formErrors) && formErrors.Errors.Count > 0)
 {
@@ -65,7 +75,7 @@
         </p>
 
         <div class="d-flex gap-2 mt-4">
-            <button type="submit" class="btn btn-primary">Add course</button>
+            <button type="submit" class="btn btn-primary" disabled="@noPrograms">Add course</button>
             <a class="btn btn-glass" asp-controller="CatalogueAdmin" asp-action="Index">Cancel</a>
         </div>
     </form>

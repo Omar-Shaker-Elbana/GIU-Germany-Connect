@@ -1,5 +1,5 @@
 
-ALTER FUNCTION dbo.ViewMyApplications (@student_id INT)
+CREATE FUNCTION dbo.ViewMyApplications (@student_id INT)
 RETURNS TABLE
 AS
 RETURN

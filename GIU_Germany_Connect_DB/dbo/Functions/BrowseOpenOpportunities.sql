@@ -1,5 +1,5 @@
 
-ALTER FUNCTION dbo.BrowseOpenOpportunities (@type varchar(30))
+CREATE FUNCTION dbo.BrowseOpenOpportunities (@type varchar(30))
 RETURNS TABLE
 AS
 RETURN

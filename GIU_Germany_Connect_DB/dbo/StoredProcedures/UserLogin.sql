@@ -9,6 +9,8 @@ BEGIN
     DECLARE @status VARCHAR(20);
     DECLARE @name VARCHAR(150);
     DECLARE @stored_password VARCHAR(100);
+    DECLARE @password_ok BIT = 0;
+    DECLARE @salt VARCHAR(32);
 
     SELECT @person_id = p.person_id,
            @status = p.account_status,
@@ -17,7 +19,27 @@ BEGIN
     FROM dbo.Person p
     WHERE p.email = @email;
 
-    IF @person_id IS NULL OR @stored_password IS NULL OR @stored_password <> @password
+    IF @stored_password IS NOT NULL
+    BEGIN
+        IF LEN(@stored_password) = 97 AND SUBSTRING(@stored_password, 33, 1) = '$'
+        BEGIN
+            -- stored as: 32-char salt + '$' + 64-char SHA-256 hash
+            IF CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', LEFT(@stored_password, 32) + @password), 2) = RIGHT(@stored_password, 64)
+                SET @password_ok = 1;
+        END
+        ELSE IF @stored_password = @password COLLATE Latin1_General_CS_AS
+        BEGIN
+            SET @password_ok = 1;
+
+            -- legacy plaintext password: upgrade it to a salted hash on this login
+            SET @salt = CONVERT(VARCHAR(32), CRYPT_GEN_RANDOM(16), 2);
+            UPDATE dbo.Person
+            SET [password] = @salt + '$' + CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', @salt + @password), 2)
+            WHERE person_id = @person_id;
+        END
+    END
+
+    IF @person_id IS NULL OR @password_ok = 0
     BEGIN
         SELECT CAST(0 AS bit) AS Success, 'Invalid email or password.' AS Message,
                CAST(NULL AS int) AS PersonId, CAST(NULL AS varchar(150)) AS FullName, CAST(NULL AS varchar(50)) AS Role;

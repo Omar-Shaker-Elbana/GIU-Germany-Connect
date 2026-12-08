@@ -24,6 +24,17 @@ public class CoursesController : Controller
 
     private bool IsAdmin() => GetRole() == DevSession.RoleAdmin;
 
+    // Unauthenticated visitors go to the login page; logged-in users with another role get 403.
+    private IActionResult? RequireAdmin()
+    {
+        if (IsAdmin()) return null;
+
+        if (HttpContext.Session.GetInt32(DevSession.PersonId) == null)
+            return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
+
+        return StatusCode(StatusCodes.Status403Forbidden);
+    }
+
     private IActionResult RedirectToPickUser()
     {
         return RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
@@ -69,7 +80,8 @@ public class CoursesController : Controller
     // GET: /Courses/Create
     public async Task<IActionResult> Create()
     {
-        if (!IsAdmin()) return RedirectToPickUser();
+        var denied = RequireAdmin();
+        if (denied != null) return denied;
 
         await PopulatePrograms(null);
         return View(new AddCourseViewModel());
@@ -80,28 +92,50 @@ public class CoursesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(AddCourseViewModel model)
     {
-        if (!IsAdmin()) return RedirectToPickUser();
+        var denied = RequireAdmin();
+        if (denied != null) return denied;
 
         if (ModelState.IsValid)
         {
             var code = model.Code.Trim();
             var title = model.Title.Trim();
 
-            try
-            {
-                await _context.Database.ExecuteSqlInterpolatedAsync(
-                    $"EXEC dbo.AddCourse {code}, {title}, {model.CreditHours}, {model.Level}, {model.ProgramId}");
+            var unsupported = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+                ("Course code", code),
+                ("Course title", title));
 
-                TempData["StatusMessage"] = $"Course '{code} - {title}' was added successfully.";
-                return RedirectToAction(nameof(Index));
-            }
-            catch (SqlException ex)
+            if (unsupported.Count > 0)
             {
-                // The Course table has a UNIQUE constraint on code, so duplicates land here.
-                SqlErrorHelper.LogUnexpected(_logger, ex, "AddCourse");
-                ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
-                    "A course with this code already exists. Use a different course code.",
-                    "The selected program does not exist, or a number is not allowed (credit hours must be greater than 0 and level must be between 1 and 10). Please correct it and try again."));
+                SqlTextValidator.AddErrors(ModelState, unsupported);
+            }
+            else if (!await _context.Programs.AnyAsync(p => p.ProgramId == model.ProgramId))
+            {
+                ModelState.AddModelError(nameof(model.ProgramId),
+                    "The selected program does not exist. Choose a program from the list.");
+            }
+            else if (await _context.Courses.AnyAsync(c => c.Code == code))
+            {
+                ModelState.AddModelError(string.Empty,
+                    "A course with this code already exists. Use a different course code.");
+            }
+            else
+            {
+                try
+                {
+                    await _context.Database.ExecuteSqlInterpolatedAsync(
+                        $"EXEC dbo.AddCourse {code}, {title}, {model.CreditHours}, {model.Level}, {model.ProgramId}");
+
+                    TempData["StatusMessage"] = $"Course '{code} - {title}' was added successfully.";
+                    return RedirectToAction(nameof(Index));
+                }
+                catch (SqlException ex)
+                {
+                    // The Course table has a UNIQUE constraint on code, so duplicates land here.
+                    SqlErrorHelper.LogUnexpected(_logger, ex, "AddCourse");
+                    ModelState.AddModelError(string.Empty, SqlErrorHelper.Describe(ex,
+                        "A course with this code already exists. Use a different course code.",
+                        "The selected program does not exist, or a number is not allowed (credit hours must be between 1 and 30 and level must be between 1 and 10). Please correct it and try again."));
+                }
             }
         }
 
