@@ -25,7 +25,15 @@ public class ProfessorVisitsController : Controller
     private int? GetPersonId() => HttpContext.Session.GetInt32(DevSession.PersonId);
     private bool IsLoggedIn() => !string.IsNullOrEmpty(GetRole()) && GetPersonId().HasValue;
     private bool IsCoordinator() => GetRole() == DevSession.RoleCoordinator;
-    private bool IsPartnerProfessor() => GetRole() is "PartnerProfessor" or "Partner Professor" or "TopicProvider";
+
+    private async Task<bool> IsPartnerProfessorAsync()
+    {
+        var personId = GetPersonId();
+        if (!personId.HasValue) return false;
+        return await _context.PartnerProfessors
+            .AsNoTracking()
+            .AnyAsync(p => p.PersonId == personId.Value);
+    }
 
     private IActionResult RedirectToLogin() =>
         RedirectToAction("Login", "Account", new { returnUrl = Request.Path + Request.QueryString });
@@ -33,17 +41,36 @@ public class ProfessorVisitsController : Controller
     private IActionResult ForbiddenResponse() =>
         StatusCode(StatusCodes.Status403Forbidden, "Access denied: You are not authorized to access this visit or page.");
 
+    private static bool IsValidVisitStatusTransition(string currentStatus, string newStatus)
+    {
+        if (string.Equals(currentStatus, newStatus, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (string.Equals(currentStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (string.Equals(currentStatus, "Completed", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(newStatus, "Pending", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return true;
+    }
+
     // GET: /ProfessorVisits
     public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate)
     {
         if (!IsLoggedIn()) return RedirectToLogin();
-        if (!IsCoordinator() && !IsPartnerProfessor()) return ForbiddenResponse();
+
+        bool isCoord = IsCoordinator();
+        bool isPartnerProf = await IsPartnerProfessorAsync();
+
+        if (!isCoord && !isPartnerProf) return ForbiddenResponse();
 
         var personId = GetPersonId()!.Value;
-        ViewBag.IsCoordinator = IsCoordinator();
-        ViewBag.IsPartnerProf = IsPartnerProfessor();
+        ViewBag.IsCoordinator = isCoord;
+        ViewBag.IsPartnerProf = isPartnerProf;
 
-        if (IsPartnerProfessor())
+        if (isPartnerProf && !isCoord)
         {
             var myVisits = await _context.ProfessorVisits
                 .AsNoTracking()
@@ -51,7 +78,8 @@ public class ProfessorVisitsController : Controller
                 .Include(v => v.Coordinator).ThenInclude(c => c!.Person)
                 .Include(v => v.Agreement)
                 .Where(v => v.PartnerProfId == personId)
-                .OrderByDescending(v => v.VisitId)
+                .OrderByDescending(v => v.StartDate)
+                .ThenByDescending(v => v.VisitId)
                 .ToListAsync();
 
             return View("ProfessorIndex", myVisits);
@@ -84,16 +112,23 @@ public class ProfessorVisitsController : Controller
                 }
             }
 
-            if (startDate.HasValue && endDate.HasValue)
+            bool hasStart = startDate.HasValue;
+            bool hasEnd = endDate.HasValue;
+
+            if (hasStart ^ hasEnd)
             {
-                if (endDate.Value.Date < startDate.Value.Date)
+                ViewBag.ErrorMessage = "Both Start Date and End Date are required for a period search. Fill in the missing date and click Search Period.";
+            }
+            else if (hasStart && hasEnd)
+            {
+                if (endDate!.Value.Date < startDate!.Value.Date)
                 {
-                    ViewBag.ErrorMessage = "End date cannot be earlier than start date. Select a valid date range.";
+                    ViewBag.ErrorMessage = "End date cannot be earlier than start date. Select an end date on or after the start date.";
                 }
                 else
                 {
                     using var periodCmd = conn.CreateCommand();
-                    periodCmd.CommandText = "SELECT * FROM dbo.ViewVisitsInPeriod(@start_date, @end_date)";
+                    periodCmd.CommandText = "SELECT * FROM dbo.ViewVisitsInPeriod(@start_date, @end_date) ORDER BY start_date ASC";
                     periodCmd.Parameters.Add(new SqlParameter("@start_date", startDate.Value.Date));
                     periodCmd.Parameters.Add(new SqlParameter("@end_date", endDate.Value.Date));
                     using var pr = await periodCmd.ExecuteReaderAsync();
@@ -109,6 +144,11 @@ public class ProfessorVisitsController : Controller
                             Status = pr["status"]?.ToString() ?? "",
                             NumberOfAgendaItems = Convert.ToInt32(pr["NumberOfAgendaItems"])
                         });
+                    }
+
+                    if (periodVisits.Count == 0)
+                    {
+                        ViewBag.PeriodMessage = "No visits found in the selected date range. Widen the date range or try different dates.";
                     }
                 }
             }
@@ -130,7 +170,10 @@ public class ProfessorVisitsController : Controller
     public async Task<IActionResult> Details(int? id)
     {
         if (!IsLoggedIn()) return RedirectToLogin();
-        if (!IsCoordinator() && !IsPartnerProfessor()) return ForbiddenResponse();
+
+        bool isCoord = IsCoordinator();
+        bool isPartnerProf = await IsPartnerProfessorAsync();
+        if (!isCoord && !isPartnerProf) return ForbiddenResponse();
         if (id == null) return NotFound();
 
         var personId = GetPersonId()!.Value;
@@ -146,10 +189,10 @@ public class ProfessorVisitsController : Controller
         if (visit == null) return NotFound();
 
         // Ownership / Authorization check (prevents IDOR)
-        if (IsPartnerProfessor() && visit.PartnerProfId != personId)
+        if (isPartnerProf && !isCoord && visit.PartnerProfId != personId)
             return ForbiddenResponse();
 
-        if (IsCoordinator() && visit.CoordinatorId != personId)
+        if (isCoord && visit.CoordinatorId != personId)
             return ForbiddenResponse();
 
         var agenda = new List<AgendaItem>();
@@ -158,7 +201,7 @@ public class ProfessorVisitsController : Controller
         try
         {
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT * FROM dbo.ViewVisitAgenda(@visit_id)";
+            cmd.CommandText = "SELECT * FROM dbo.ViewVisitAgenda(@visit_id) ORDER BY date_time ASC, seq_no ASC";
             cmd.Parameters.Add(new SqlParameter("@visit_id", id.Value));
             using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync())
@@ -180,7 +223,12 @@ public class ProfessorVisitsController : Controller
             await _context.Database.CloseConnectionAsync();
         }
 
-        ViewBag.IsCoordinator = IsCoordinator();
+        agenda = agenda
+            .OrderBy(a => a.DateTime ?? DateTime.MaxValue)
+            .ThenBy(a => a.SeqNo)
+            .ToList();
+
+        ViewBag.IsCoordinator = isCoord;
         ViewBag.AllowedStatuses = new SelectList(AllowedVisitStatuses, visit.Status);
 
         return View(new VisitDetailsViewModel
@@ -208,6 +256,10 @@ public class ProfessorVisitsController : Controller
         if (!IsLoggedIn()) return RedirectToLogin();
         if (!IsCoordinator()) return ForbiddenResponse();
 
+        var todayDateOnly = DateOnly.FromDateTime(DateTime.Today);
+        var modelStartDateOnly = DateOnly.FromDateTime(model.StartDate);
+        var modelEndDateOnly = DateOnly.FromDateTime(model.EndDate);
+
         if (model.EndDate < model.StartDate)
             ModelState.AddModelError(nameof(model.EndDate), "End date cannot be earlier than start date. Choose an end date on or after the start date.");
 
@@ -224,6 +276,18 @@ public class ProfessorVisitsController : Controller
         }
         else
         {
+            if (agreement.EndDate < todayDateOnly)
+            {
+                ModelState.AddModelError(nameof(model.AgreementId),
+                    $"Selected agreement expired on {agreement.EndDate:yyyy-MM-dd}. Choose a currently active agreement whose end date has not passed.");
+            }
+
+            if (modelStartDateOnly < agreement.StartDate || modelEndDateOnly > agreement.EndDate)
+            {
+                ModelState.AddModelError(nameof(model.StartDate),
+                    $"Visit dates must fall within the agreement period ({agreement.StartDate:yyyy-MM-dd} to {agreement.EndDate:yyyy-MM-dd}). Adjust the visit dates and try again.");
+            }
+
             var prof = await _context.PartnerProfessors
                 .AsNoTracking()
                 .Include(p => p.Pdept)
@@ -234,6 +298,22 @@ public class ProfessorVisitsController : Controller
                 ModelState.AddModelError(nameof(model.PartnerProfId),
                     "Selected professor does not belong to the agreement's partner university. Choose a professor from the matching university.");
             }
+        }
+
+        bool duplicateExists = await _context.ProfessorVisits
+            .AsNoTracking()
+            .AnyAsync(v =>
+                v.PartnerProfId == model.PartnerProfId &&
+                v.AgreementId == model.AgreementId &&
+                v.HostFacultyId == model.HostFacultyId &&
+                v.StartDate == modelStartDateOnly &&
+                v.EndDate == modelEndDateOnly &&
+                v.Status != "Cancelled");
+
+        if (duplicateExists)
+        {
+            ModelState.AddModelError(string.Empty,
+                "A visit with the same professor, agreement, host faculty, and dates already exists. Modify the dates or details and try again.");
         }
 
         var coordId = GetPersonId()!.Value;
@@ -254,7 +334,7 @@ public class ProfessorVisitsController : Controller
                 var msg = ex.Number == 50003
                     ? ex.Message
                     : SqlErrorHelper.Describe(ex,
-                        "A visit with these exact details already exists.",
+                        "A visit with these exact details already exists. Change the dates or details and try again.",
                         "Invalid Partner Professor, Host Faculty, or Agreement reference. Check your selections and try again.");
                 ModelState.AddModelError(string.Empty, msg);
             }
@@ -268,7 +348,7 @@ public class ProfessorVisitsController : Controller
     public async Task<IActionResult> RequestVisit()
     {
         if (!IsLoggedIn()) return RedirectToLogin();
-        if (!IsPartnerProfessor()) return ForbiddenResponse();
+        if (!await IsPartnerProfessorAsync()) return ForbiddenResponse();
 
         await PopulatePartnerProfessorAgreements(GetPersonId()!.Value);
         return View(new RequestVisitViewModel());
@@ -280,15 +360,57 @@ public class ProfessorVisitsController : Controller
     public async Task<IActionResult> RequestVisit(RequestVisitViewModel model)
     {
         if (!IsLoggedIn()) return RedirectToLogin();
-        if (!IsPartnerProfessor()) return ForbiddenResponse();
+        if (!await IsPartnerProfessorAsync()) return ForbiddenResponse();
 
         var partnerProfId = GetPersonId()!.Value;
+        var todayDateOnly = DateOnly.FromDateTime(DateTime.Today);
+        var modelStartDateOnly = DateOnly.FromDateTime(model.StartDate);
+        var modelEndDateOnly = DateOnly.FromDateTime(model.EndDate);
 
         if (model.EndDate < model.StartDate)
             ModelState.AddModelError(nameof(model.EndDate), "End date cannot be earlier than start date. Select a valid end date.");
 
         if (model.StartDate.Date < DateTime.Today)
             ModelState.AddModelError(nameof(model.StartDate), "Start date cannot be in the past. Select today or a future date.");
+
+        var agreement = await _context.CooperationAgreements
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AgreementId == model.AgreementId);
+
+        if (agreement == null || agreement.Status != "Active")
+        {
+            ModelState.AddModelError(nameof(model.AgreementId), "Selected agreement must exist and be Active.");
+        }
+        else
+        {
+            if (agreement.EndDate < todayDateOnly)
+            {
+                ModelState.AddModelError(nameof(model.AgreementId),
+                    $"Selected agreement expired on {agreement.EndDate:yyyy-MM-dd}. Select a currently active agreement whose end date has not passed.");
+            }
+
+            if (modelStartDateOnly < agreement.StartDate || modelEndDateOnly > agreement.EndDate)
+            {
+                ModelState.AddModelError(nameof(model.StartDate),
+                    $"Visit dates must fall within the agreement period ({agreement.StartDate:yyyy-MM-dd} to {agreement.EndDate:yyyy-MM-dd}). Adjust the visit dates and try again.");
+            }
+        }
+
+        bool duplicateRequest = await _context.ProfessorVisits
+            .AsNoTracking()
+            .AnyAsync(v =>
+                v.PartnerProfId == partnerProfId &&
+                v.AgreementId == model.AgreementId &&
+                v.HostFacultyId == model.HostFacultyId &&
+                v.StartDate == modelStartDateOnly &&
+                v.EndDate == modelEndDateOnly &&
+                v.Status != "Cancelled");
+
+        if (duplicateRequest)
+        {
+            ModelState.AddModelError(string.Empty,
+                "A visit request with the same agreement, host faculty, and dates already exists. Choose different dates or details and try again.");
+        }
 
         if (ModelState.IsValid)
         {
@@ -306,7 +428,7 @@ public class ProfessorVisitsController : Controller
                 var msg = ex.Number == 50003
                     ? ex.Message
                     : SqlErrorHelper.Describe(ex,
-                        "You already submitted a matching visit request.",
+                        "You already submitted a matching visit request. Choose different dates or details and try again.",
                         "Invalid Agreement or Host Faculty selection. Ensure the agreement belongs to your university and is Active.");
                 ModelState.AddModelError(string.Empty, msg);
             }
@@ -329,6 +451,12 @@ public class ProfessorVisitsController : Controller
 
         if (visit == null) return NotFound();
         if (visit.CoordinatorId != personId) return ForbiddenResponse();
+
+        if (string.Equals(visit.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["ErrorMessage"] = "Cannot add agenda items to a Cancelled visit. Choose an active/scheduled visit instead.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
 
         if (string.IsNullOrWhiteSpace(activityType) || string.IsNullOrWhiteSpace(title) ||
             string.IsNullOrWhiteSpace(location) || string.IsNullOrWhiteSpace(audience))
@@ -374,6 +502,13 @@ public class ProfessorVisitsController : Controller
             return RedirectToAction(nameof(Details), new { id = visitId });
         }
 
+        var currentStatus = visit.Status ?? "";
+        if (!IsValidVisitStatusTransition(currentStatus, status))
+        {
+            TempData["ErrorMessage"] = $"Invalid status transition from '{currentStatus}' to '{status}'. Cancelled visits cannot be marked Completed, and Completed visits cannot return to Pending.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
+
         try
         {
             await _context.Database.ExecuteSqlInterpolatedAsync($"EXEC dbo.UpdateVisitStatus {visitId}, {status}");
@@ -392,6 +527,8 @@ public class ProfessorVisitsController : Controller
 
     private async Task PopulateVisitLookups()
     {
+        var todayDateOnly = DateOnly.FromDateTime(DateTime.Today);
+
         var profs = await _context.PartnerProfessors
             .AsNoTracking()
             .Include(p => p.Person)
@@ -409,7 +546,7 @@ public class ProfessorVisitsController : Controller
 
         var agreements = await _context.CooperationAgreements
             .AsNoTracking()
-            .Where(a => a.Status == "Active")
+            .Where(a => a.Status == "Active" && a.EndDate >= todayDateOnly)
             .OrderBy(a => a.Title)
             .Select(a => new { a.AgreementId, a.Title, a.PartnerUniId })
             .ToListAsync();
@@ -423,6 +560,8 @@ public class ProfessorVisitsController : Controller
 
     private async Task PopulatePartnerProfessorAgreements(int partnerProfId)
     {
+        var todayDateOnly = DateOnly.FromDateTime(DateTime.Today);
+
         var prof = await _context.PartnerProfessors
             .AsNoTracking()
             .Include(p => p.Pdept)
@@ -432,7 +571,7 @@ public class ProfessorVisitsController : Controller
 
         var agreements = await _context.CooperationAgreements
             .AsNoTracking()
-            .Where(a => a.Status == "Active" && a.PartnerUniId == uniId)
+            .Where(a => a.Status == "Active" && a.EndDate >= todayDateOnly && a.PartnerUniId == uniId)
             .OrderBy(a => a.Title)
             .ToListAsync();
 

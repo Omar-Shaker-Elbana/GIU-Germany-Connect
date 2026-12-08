@@ -1,3 +1,4 @@
+
 @model IEnumerable<GIU_Germany_Connect_Web.Models.CoordinatedVisitRow>
 @{
     ViewData["Title"] = "Coordinated Professor Visits";
@@ -77,6 +78,11 @@
             <button type="submit" class="btn btn-outline-info">Search Period</button>
         </div>
     </form>
+
+    @if (ViewBag.PeriodMessage is string periodMsg)
+    {
+        <div class="alert alert-info mt-3 mb-0" role="alert">@periodMsg</div>
+    }
 
     @if (periodVisits.Any())
     {

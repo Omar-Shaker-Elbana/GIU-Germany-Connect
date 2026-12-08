@@ -250,6 +250,19 @@ public class AgreementsController : Controller
             await _context.Database.CloseConnectionAsync();
         }
 
+        // Exclude Terminated / Expired / Suspended agreements at application level as well
+        if (results.Count > 0)
+        {
+            var activeTitles = await _context.CooperationAgreements
+                .AsNoTracking()
+                .Where(a => a.Status == "Active")
+                .Select(a => a.Title)
+                .ToListAsync();
+
+            var activeSet = activeTitles.Where(t => !string.IsNullOrWhiteSpace(t)).ToHashSet();
+            results = results.Where(row => activeSet.Contains(row.Agreement)).ToList();
+        }
+
         ViewBag.DaysAhead = days;
         return View(results);
     }
@@ -297,6 +310,13 @@ public class AgreementsController : Controller
             {
                 await _context.Database.CloseConnectionAsync();
             }
+
+            // Explicit chronological sort by date
+            history = history
+                .OrderByDescending(h => h.StartDate ?? DateTime.MinValue)
+                .ThenByDescending(h => h.EndDate ?? DateTime.MinValue)
+                .ThenBy(h => h.Title)
+                .ToList();
         }
 
         ViewBag.SelectedPartnerUniId = partnerUniId;
