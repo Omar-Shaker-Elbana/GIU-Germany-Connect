@@ -43,7 +43,7 @@
                     <td>@p.FullName</td>
                     <td>@p.Email</td>
                     <td>@p.AccountStatus</td>
-                    <td><a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-personId="@p.PersonId" asp-route-q="@q" asp-route-page="@page">View</a></td>
+                    <td><a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-personId="@p.PersonId" asp-route-q="@q" asp-route-page="@(page)">View</a></td>
                 </tr>
             }
             </tbody>
@@ -56,7 +56,7 @@
             {
                 <a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-q="@q" asp-route-page="@(page - 1)">&laquo; Previous</a>
             }
-            <span class="text-muted small">Page @page of @totalPages</span>
+            <span class="text-muted small">Page @(page) of @totalPages</span>
             @if (page < totalPages)
             {
                 <a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-q="@q" asp-route-page="@(page + 1)">Next &raquo;</a>

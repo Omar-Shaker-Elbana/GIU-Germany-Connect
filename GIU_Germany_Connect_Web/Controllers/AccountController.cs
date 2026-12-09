@@ -123,7 +123,13 @@ public class AccountController : Controller
     [RegisterAdminGuard]
     public async Task<IActionResult> RegisterAdmin(string fullName, string email, string? phone, string password)
     {
-        // Same rules as the Add* admin forms: required fields, length limits, email format, Latin-only text.
+        if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            ViewBag.Error = "Full name, email, and password are required.";
+            return View();
+        }
+
+        // Same rules as the Add* admin forms: length limits, email format, Latin-only text.
         PersonFieldValidator.Validate(ModelState, fullName, email, phone, password);
 
         if (ModelState.IsValid)
