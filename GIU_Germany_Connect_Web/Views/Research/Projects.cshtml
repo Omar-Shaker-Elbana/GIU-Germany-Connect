@@ -1,0 +1,37 @@
+@model List<ProjectSummary>
+@{
+    ViewData["Title"] = "Research";
+    var available = (List<ResearchProject>)ViewBag.Available;
+}
+<h1>Research collaboration</h1>
+<partial name="_StatusMessages" />
+<h2 class="h4 mt-4">My projects</h2>
+@if (Model.Count == 0) { <p>You have not joined a project yet.</p> }
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Project</th><th>My role</th><th>Status</th><th>Research area</th><th>Outputs</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model)
+            {
+                <tr><td>@p.Project</td><td>@p.MyRole</td><td>@p.ProjectStatus</td><td>@(p.ResearchArea ?? "Unassigned")</td><td>@p.Outputs</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+<h2 class="h4 mt-4">Available projects</h2>
+@if (available.Count == 0) { <p>No more projects are available.</p> }
+@foreach (var p in available)
+{
+    <article class="card p-4 mb-3">
+        <small>@p.Status · @p.StartDate – @p.EndDate</small>
+        <h3 class="h5 mt-2">@p.Title</h3>
+        <p>@p.Description</p>
+        <form asp-action="Join" asp-route-id="@p.ProjectId" method="post" class="d-flex flex-wrap gap-2 align-items-end">
+            <label>Your role<input name="role" class="form-control" placeholder="e.g. Data analyst" maxlength="50" required /></label>
+            <button class="btn btn-primary">Join project</button>
+        </form>
+    </article>
+}

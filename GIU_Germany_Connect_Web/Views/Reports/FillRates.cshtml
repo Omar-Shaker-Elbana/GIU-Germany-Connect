@@ -1,0 +1,20 @@
+@model List<FillRate>
+@{ ViewData["Title"] = "Opportunity fill rates"; }
+<h1>Opportunity fill rates</h1>
+<p>@Model.Count open opportunities · @Model.Sum(p => p.Accepted) accepted applications</p>
+@if (Model.Count == 0) { <p>No open opportunities yet.</p> }
+@foreach (var p in Model)
+{
+    <article class="card p-4 mb-3">
+        <small>@p.Type</small>
+        <div class="d-flex flex-wrap justify-content-between gap-2 mt-2">
+            <h2 class="h5">@p.Title</h2>
+            <strong>@(p.Percentage.HasValue ? p.Percentage.Value.ToString("0.#") + "%" : "Rate unavailable")</strong>
+        </div>
+        @if (p.Percentage.HasValue)
+        {
+            <progress class="w-100 my-2" max="100" value="@Math.Clamp(p.Percentage.Value, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="@p.Title"></progress>
+        }
+        <span>@p.Accepted accepted · Capacity @(p.Capacity?.ToString() ?? "unspecified")</span>
+    </article>
+}
