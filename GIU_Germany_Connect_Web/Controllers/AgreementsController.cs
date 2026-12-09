@@ -32,12 +32,36 @@ public class AgreementsController : Controller
     private IActionResult ForbiddenResponse() =>
         StatusCode(StatusCodes.Status403Forbidden, "Access denied: Only Cooperation Coordinators can access Agreements.");
 
+    private IActionResult NotOwnerResponse() =>
+        StatusCode(StatusCodes.Status403Forbidden, "Access denied: Only the coordinator of this agreement can change its status.");
+
+    // The agreement's own coordinator manages it. If that coordinator's account is no longer Active
+    // (or none is set), any coordinator may step in so the agreement is never stuck without an owner.
+    private async Task<bool> CanManageAgreementAsync(CooperationAgreement agreement)
+    {
+        var me = GetPersonId();
+        if (!me.HasValue) return false;
+        if (agreement.CoordinatorId == null || agreement.CoordinatorId == me.Value) return true;
+
+        var ownerIsActive = await _context.People
+            .AsNoTracking()
+            .AnyAsync(p => p.PersonId == agreement.CoordinatorId.Value && p.AccountStatus == "Active");
+        return !ownerIsActive;
+    }
+
+    // Nothing else flips an agreement to Expired once its end date passes, so do it before agreements are shown or changed.
+    private Task<int> ExpireLapsedAgreementsAsync() =>
+        _context.Database.ExecuteSqlRawAsync("EXEC dbo.ExpireAgreements");
+
     // GET: /Agreements
     public async Task<IActionResult> Index()
     {
         if (!IsLoggedIn()) return RedirectToLogin();
         if (!IsCoordinator()) return ForbiddenResponse();
 
+        await ExpireLapsedAgreementsAsync();
+
+        var currentPersonId = GetPersonId()!.Value;
         var agreements = new List<AgreementListRowViewModel>();
         var conn = _context.Database.GetDbConnection();
         await _context.Database.OpenConnectionAsync();
@@ -47,6 +71,8 @@ public class AgreementsController : Controller
             cmd.CommandText = @"
                 SELECT
                     CA.agreement_id,
+                    CA.coordinator_id,
+                    P.account_status AS coordinator_status,
                     CA.title,
                     CASE
                         WHEN MA.agreement_id IS NOT NULL THEN 'Mobility'
@@ -70,9 +96,13 @@ public class AgreementsController : Controller
             using var r = await cmd.ExecuteReaderAsync();
             while (await r.ReadAsync())
             {
+                var rowCoordinatorId = Convert.ToInt32(r["coordinator_id"]);
+                var rowCoordinatorStatus = r["coordinator_status"]?.ToString();
+
                 agreements.Add(new AgreementListRowViewModel
                 {
                     AgreementId = Convert.ToInt32(r["agreement_id"]),
+                    CanManage = rowCoordinatorId == currentPersonId || rowCoordinatorStatus != "Active",
                     Title = r["title"]?.ToString() ?? "",
                     AgreementType = r["AgreementType"]?.ToString() ?? "",
                     PartnerUniversity = r["PartnerUniversity"]?.ToString() ?? "",
@@ -112,6 +142,9 @@ public class AgreementsController : Controller
         if (model.EndDate < model.StartDate)
             ModelState.AddModelError(nameof(model.EndDate), "End date cannot be earlier than start date. Select a valid end date.");
 
+        if (model.EndDate.Date < await DbClock.TodayAsync(_context))
+            ModelState.AddModelError(nameof(model.EndDate), "End date has already passed. An agreement must end today or later.");
+
         if (model.SeatQuota <= 0)
             ModelState.AddModelError(nameof(model.SeatQuota), "Seat quota must be greater than 0. Enter a positive integer.");
 
@@ -137,7 +170,7 @@ public class AgreementsController : Controller
                 var msg = ex.Number == 50003
                     ? ex.Message
                     : SqlErrorHelper.Describe(ex,
-                        "An agreement with these details already exists. Change the title and try again.",
+                        "The agreement could not be saved because it conflicts with existing data. Check the details and try again.",
                         "Invalid partner university or coordinator reference. Verify your selection and try again.");
                 ModelState.AddModelError(string.Empty, msg);
             }
@@ -154,11 +187,14 @@ public class AgreementsController : Controller
         if (!IsCoordinator()) return ForbiddenResponse();
         if (id == null) return NotFound();
 
+        await ExpireLapsedAgreementsAsync();
+
         var agreement = await _context.CooperationAgreements
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.AgreementId == id.Value);
 
         if (agreement == null) return NotFound();
+        if (!await CanManageAgreementAsync(agreement)) return NotOwnerResponse();
 
         ViewBag.AllowedStatuses = new SelectList(AllowedStatuses, agreement.Status);
         return View(new UpdateAgreementStatusViewModel
@@ -177,6 +213,13 @@ public class AgreementsController : Controller
     {
         if (!IsLoggedIn()) return RedirectToLogin();
         if (!IsCoordinator()) return ForbiddenResponse();
+
+        var targetAgreement = await _context.CooperationAgreements
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AgreementId == model.AgreementId);
+
+        if (targetAgreement == null) return NotFound();
+        if (!await CanManageAgreementAsync(targetAgreement)) return NotOwnerResponse();
 
         if (!AllowedStatuses.Contains(model.NewStatus))
         {
@@ -237,6 +280,7 @@ public class AgreementsController : Controller
             {
                 results.Add(new ExpiringAgreementRow
                 {
+                    AgreementId = Convert.ToInt32(r["agreement_id"]),
                     Agreement = r["Agreement"]?.ToString() ?? "",
                     PartnerUniversity = r["PartnerUniversity"]?.ToString() ?? "",
                     Type = r["Type"]?.ToString() ?? "",
@@ -248,19 +292,6 @@ public class AgreementsController : Controller
         finally
         {
             await _context.Database.CloseConnectionAsync();
-        }
-
-        // Exclude Terminated / Expired / Suspended agreements at application level as well
-        if (results.Count > 0)
-        {
-            var activeTitles = await _context.CooperationAgreements
-                .AsNoTracking()
-                .Where(a => a.Status == "Active")
-                .Select(a => a.Title)
-                .ToListAsync();
-
-            var activeSet = activeTitles.Where(t => !string.IsNullOrWhiteSpace(t)).ToHashSet();
-            results = results.Where(row => activeSet.Contains(row.Agreement)).ToList();
         }
 
         ViewBag.DaysAhead = days;

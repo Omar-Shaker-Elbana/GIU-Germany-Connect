@@ -41,21 +41,6 @@ public class ProfessorVisitsController : Controller
     private IActionResult ForbiddenResponse() =>
         StatusCode(StatusCodes.Status403Forbidden, "Access denied: You are not authorized to access this visit or page.");
 
-    private static bool IsValidVisitStatusTransition(string currentStatus, string newStatus)
-    {
-        if (string.Equals(currentStatus, newStatus, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        if (string.Equals(currentStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        if (string.Equals(currentStatus, "Completed", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(newStatus, "Pending", StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        return true;
-    }
-
     // GET: /ProfessorVisits
     public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate)
     {
@@ -128,9 +113,10 @@ public class ProfessorVisitsController : Controller
                 else
                 {
                     using var periodCmd = conn.CreateCommand();
-                    periodCmd.CommandText = "SELECT * FROM dbo.ViewVisitsInPeriod(@start_date, @end_date) ORDER BY start_date ASC";
+                    periodCmd.CommandText = "SELECT * FROM dbo.ViewVisitsInPeriod(@start_date, @end_date) WHERE coordinator_id = @coordinator_id ORDER BY start_date ASC";
                     periodCmd.Parameters.Add(new SqlParameter("@start_date", startDate.Value.Date));
                     periodCmd.Parameters.Add(new SqlParameter("@end_date", endDate.Value.Date));
+                    periodCmd.Parameters.Add(new SqlParameter("@coordinator_id", personId));
                     using var pr = await periodCmd.ExecuteReaderAsync();
                     while (await pr.ReadAsync())
                     {
@@ -256,15 +242,19 @@ public class ProfessorVisitsController : Controller
         if (!IsLoggedIn()) return RedirectToLogin();
         if (!IsCoordinator()) return ForbiddenResponse();
 
-        var todayDateOnly = DateOnly.FromDateTime(DateTime.Today);
+        var today = await DbClock.TodayAsync(_context);
+        var todayDateOnly = DateOnly.FromDateTime(today);
         var modelStartDateOnly = DateOnly.FromDateTime(model.StartDate);
         var modelEndDateOnly = DateOnly.FromDateTime(model.EndDate);
 
         if (model.EndDate < model.StartDate)
             ModelState.AddModelError(nameof(model.EndDate), "End date cannot be earlier than start date. Choose an end date on or after the start date.");
 
-        if (model.StartDate.Date < DateTime.Today)
+        if (model.StartDate.Date < today)
             ModelState.AddModelError(nameof(model.StartDate), "Start date cannot be in the past. Choose today or a future date.");
+
+        if (!await _context.Faculties.AnyAsync(f => f.FacultyId == model.HostFacultyId))
+            ModelState.AddModelError(nameof(model.HostFacultyId), "Selected host faculty does not exist. Choose a faculty from the list.");
 
         var agreement = await _context.CooperationAgreements
             .AsNoTracking()
@@ -363,15 +353,19 @@ public class ProfessorVisitsController : Controller
         if (!await IsPartnerProfessorAsync()) return ForbiddenResponse();
 
         var partnerProfId = GetPersonId()!.Value;
-        var todayDateOnly = DateOnly.FromDateTime(DateTime.Today);
+        var today = await DbClock.TodayAsync(_context);
+        var todayDateOnly = DateOnly.FromDateTime(today);
         var modelStartDateOnly = DateOnly.FromDateTime(model.StartDate);
         var modelEndDateOnly = DateOnly.FromDateTime(model.EndDate);
 
         if (model.EndDate < model.StartDate)
             ModelState.AddModelError(nameof(model.EndDate), "End date cannot be earlier than start date. Select a valid end date.");
 
-        if (model.StartDate.Date < DateTime.Today)
+        if (model.StartDate.Date < today)
             ModelState.AddModelError(nameof(model.StartDate), "Start date cannot be in the past. Select today or a future date.");
+
+        if (!await _context.Faculties.AnyAsync(f => f.FacultyId == model.HostFacultyId))
+            ModelState.AddModelError(nameof(model.HostFacultyId), "Selected host faculty does not exist. Choose a faculty from the list.");
 
         var agreement = await _context.CooperationAgreements
             .AsNoTracking()
@@ -441,7 +435,7 @@ public class ProfessorVisitsController : Controller
     // POST: /ProfessorVisits/AddAgendaItem (Coordinator only)
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddAgendaItem(int visitId, string activityType, string title, DateTime dateTime, string location, string audience)
+    public async Task<IActionResult> AddAgendaItem(int visitId, string activityType, string title, DateTime? dateTime, string location, string audience)
     {
         if (!IsLoggedIn()) return RedirectToLogin();
         if (!IsCoordinator()) return ForbiddenResponse();
@@ -452,12 +446,7 @@ public class ProfessorVisitsController : Controller
         if (visit == null) return NotFound();
         if (visit.CoordinatorId != personId) return ForbiddenResponse();
 
-        if (string.Equals(visit.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
-        {
-            TempData["ErrorMessage"] = "Cannot add agenda items to a Cancelled visit. Choose an active/scheduled visit instead.";
-            return RedirectToAction(nameof(Details), new { id = visitId });
-        }
-
+        // Which visit statuses accept agenda items is decided by dbo.AddAgendaItem, which explains any refusal.
         if (string.IsNullOrWhiteSpace(activityType) || string.IsNullOrWhiteSpace(title) ||
             string.IsNullOrWhiteSpace(location) || string.IsNullOrWhiteSpace(audience))
         {
@@ -465,10 +454,24 @@ public class ProfessorVisitsController : Controller
             return RedirectToAction(nameof(Details), new { id = visitId });
         }
 
+        // A missing date/time would otherwise bind to year 0001 and fail inside SQL Server with a generic error.
+        if (!dateTime.HasValue || dateTime.Value.Year < 1900)
+        {
+            TempData["ErrorMessage"] = "Date & Time is required. Enter a valid date and time for the activity.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
+
+        if (activityType.Trim().Length > 50 || title.Trim().Length > 200 ||
+            location.Trim().Length > 100 || audience.Trim().Length > 100)
+        {
+            TempData["ErrorMessage"] = "One of the agenda fields is too long (maximum: activity type 50, title 200, location 100, audience 100 characters). Shorten it and try again.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
+
         try
         {
             await _context.Database.ExecuteSqlInterpolatedAsync(
-                $"EXEC dbo.AddAgendaItem {visitId}, {activityType.Trim()}, {title.Trim()}, {dateTime}, {location.Trim()}, {audience.Trim()}");
+                $"EXEC dbo.AddAgendaItem {visitId}, {activityType.Trim()}, {title.Trim()}, {dateTime.Value}, {location.Trim()}, {audience.Trim()}");
             TempData["StatusMessage"] = "Agenda item added successfully.";
         }
         catch (SqlException ex)
@@ -502,13 +505,6 @@ public class ProfessorVisitsController : Controller
             return RedirectToAction(nameof(Details), new { id = visitId });
         }
 
-        var currentStatus = visit.Status ?? "";
-        if (!IsValidVisitStatusTransition(currentStatus, status))
-        {
-            TempData["ErrorMessage"] = $"Invalid status transition from '{currentStatus}' to '{status}'. Cancelled visits cannot be marked Completed, and Completed visits cannot return to Pending.";
-            return RedirectToAction(nameof(Details), new { id = visitId });
-        }
-
         try
         {
             await _context.Database.ExecuteSqlInterpolatedAsync($"EXEC dbo.UpdateVisitStatus {visitId}, {status}");
@@ -527,7 +523,7 @@ public class ProfessorVisitsController : Controller
 
     private async Task PopulateVisitLookups()
     {
-        var todayDateOnly = DateOnly.FromDateTime(DateTime.Today);
+        var todayDateOnly = DateOnly.FromDateTime(await DbClock.TodayAsync(_context));
 
         var profs = await _context.PartnerProfessors
             .AsNoTracking()
@@ -560,7 +556,7 @@ public class ProfessorVisitsController : Controller
 
     private async Task PopulatePartnerProfessorAgreements(int partnerProfId)
     {
-        var todayDateOnly = DateOnly.FromDateTime(DateTime.Today);
+        var todayDateOnly = DateOnly.FromDateTime(await DbClock.TodayAsync(_context));
 
         var prof = await _context.PartnerProfessors
             .AsNoTracking()

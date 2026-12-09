@@ -5,6 +5,8 @@
     var people = ViewBag.People as IEnumerable<dynamic>;
     var q = ViewBag.Query as string;
     var personStatus = ViewBag.PersonStatus as string ?? "";
+    int page = ViewBag.Page is int pg ? pg : 1;
+    int totalPages = ViewBag.TotalPages is int tp ? tp : 1;
 }
 
 <h1>View / Manage Person</h1>
@@ -41,12 +43,26 @@
                     <td>@p.FullName</td>
                     <td>@p.Email</td>
                     <td>@p.AccountStatus</td>
-                    <td><a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-personId="@p.PersonId" asp-route-q="@q">View</a></td>
+                    <td><a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-personId="@p.PersonId" asp-route-q="@q" asp-route-page="@page">View</a></td>
                 </tr>
             }
             </tbody>
         </table>
     </div>
+    @if (totalPages > 1)
+    {
+        <nav class="d-flex align-items-center gap-2 mb-3" aria-label="People pages">
+            @if (page > 1)
+            {
+                <a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-q="@q" asp-route-page="@(page - 1)">&laquo; Previous</a>
+            }
+            <span class="text-muted small">Page @page of @totalPages</span>
+            @if (page < totalPages)
+            {
+                <a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-q="@q" asp-route-page="@(page + 1)">Next &raquo;</a>
+            }
+        </nav>
+    }
 }
 
 @if (info != null)

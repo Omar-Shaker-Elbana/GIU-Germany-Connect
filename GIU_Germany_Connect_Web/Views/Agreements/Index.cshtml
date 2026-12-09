@@ -57,9 +57,16 @@
                             <td>@item.StartDate.ToString("yyyy-MM-dd") &rarr; @item.EndDate.ToString("yyyy-MM-dd")</td>
                             <td><span class="badge @badgeClass">@item.Status</span></td>
                             <td class="text-end">
-                                <a asp-action="UpdateStatus" asp-route-id="@item.AgreementId" class="btn btn-sm btn-outline-light">
-                                    Update Status
-                                </a>
+                                @if (item.CanManage)
+                                {
+                                    <a asp-action="UpdateStatus" asp-route-id="@item.AgreementId" class="btn btn-sm btn-outline-light">
+                                        Update Status
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-secondary small">Managed by @item.CoordinatorName</span>
+                                }
                             </td>
                         </tr>
                     }

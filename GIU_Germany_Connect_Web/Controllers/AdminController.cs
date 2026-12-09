@@ -344,28 +344,14 @@ public class AdminController : Controller
     }
 
     private void ValidateCommonPersonFields(string? fullName, string? email, string? phone, string? password)
-    {
-        if (string.IsNullOrWhiteSpace(fullName)) ModelState.AddModelError("fullName", "Full name is required.");
-        else if (fullName.Trim().Length > 150) ModelState.AddModelError("fullName", "Full name must be 150 characters or fewer.");
-
-        if (string.IsNullOrWhiteSpace(email)) ModelState.AddModelError("email", "Email is required.");
-        else if (email.Trim().Length > 150) ModelState.AddModelError("email", "Email must be 150 characters or fewer.");
-        else if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email.Trim()))
-            ModelState.AddModelError("email", "Enter a valid email address.");
-
-        if (!string.IsNullOrWhiteSpace(phone) && phone.Trim().Length > 30)
-            ModelState.AddModelError("phone", "Phone must be 30 characters or fewer.");
-
-        if (string.IsNullOrWhiteSpace(password)) ModelState.AddModelError("password", "Password is required.");
-        else if (password.Length > 100) ModelState.AddModelError("password", "Password must be 100 characters or fewer.");
-    }
+        => PersonFieldValidator.Validate(ModelState, fullName, email, phone, password);
 
     private string FirstModelError()
         => ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault()
            ?? "Please check the details and try again.";
 
     [HttpGet]
-    public async Task<IActionResult> ViewPerson(int? personId, string? q)
+    public async Task<IActionResult> ViewPerson(int? personId, string? q, int page = 1)
     {
         if (!IsAdmin()) return RequireAdmin();
 
@@ -376,12 +362,21 @@ public class AdminController : Controller
             var term = q.Trim();
             peopleQuery = peopleQuery.Where(p => p.FullName.Contains(term) || p.Email.Contains(term));
         }
+        const int pageSize = 20;
+        var totalPeople = await peopleQuery.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalPeople / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
         ViewBag.People = await peopleQuery
             .OrderBy(p => p.FullName)
-            .Take(20)
+            .ThenBy(p => p.PersonId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(p => new { p.PersonId, p.FullName, p.Email, p.AccountStatus })
             .ToListAsync();
         ViewBag.Query = q;
+        ViewBag.Page = page;
+        ViewBag.TotalPages = totalPages;
 
         if (personId == null) return View();
 

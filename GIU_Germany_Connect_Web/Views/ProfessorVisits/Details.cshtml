@@ -111,7 +111,11 @@
     </div>
 </div>
 
-@if (isCoordinator)
+@if (isCoordinator && !(v.Status is "Scheduled" or "Planned" or "Confirmed"))
+{
+    <div class="text-secondary small">Agenda items can only be added to Scheduled visits. This visit is @(v.Status ?? "not scheduled").</div>
+}
+else if (isCoordinator)
 {
     <div class="card bg-dark border-secondary text-light p-4">
         <h3 class="h5 mb-3">Add Agenda Activity</h3>
