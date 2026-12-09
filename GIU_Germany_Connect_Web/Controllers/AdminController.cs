@@ -307,11 +307,21 @@ public class AdminController : Controller
             cmd.CommandText = procName;
             cmd.CommandType = CommandType.StoredProcedure;
             await addParams(cmd);
-            using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            var hasRow = false;
+            var success = false;
+            var message = "";
+            using (var reader = await cmd.ExecuteReaderAsync())
             {
-                var success = !reader.IsDBNull(reader.GetOrdinal("Success")) && Convert.ToBoolean(reader["Success"]);
-                var message = reader["Message"]?.ToString() ?? "";
+                if (await reader.ReadAsync())
+                {
+                    hasRow = true;
+                    success = !reader.IsDBNull(reader.GetOrdinal("Success")) && Convert.ToBoolean(reader["Success"]);
+                    message = reader["Message"]?.ToString() ?? "";
+                }
+            }
+
+            if (hasRow)
+            {
                 if (success) { TempData["StatusMessage"] = message; return RedirectToAction(nameof(Index)); }
                 ViewBag.Error = message;
                 if (onError != null) await onError();
@@ -385,12 +395,20 @@ public class AdminController : Controller
             p.ParameterName = "@person_id";
             p.Value = personId.Value;
             cmd.Parameters.Add(p);
-            using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            var raw = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            var found = false;
+            using (var reader = await cmd.ExecuteReaderAsync())
             {
-                var raw = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-                for (int i = 0; i < reader.FieldCount; i++)
-                    raw[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                if (await reader.ReadAsync())
+                {
+                    found = true;
+                    for (int i = 0; i < reader.FieldCount; i++)
+                        raw[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                }
+            }
+
+            if (found)
+            {
 
                 var display = new List<KeyValuePair<string, string>>();
                 string S(string key) => raw.TryGetValue(key, out var v) && v != null ? v.ToString() ?? "" : "";

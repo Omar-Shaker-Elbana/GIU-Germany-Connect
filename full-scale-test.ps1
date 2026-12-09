@@ -964,7 +964,7 @@ Check 'GIU-005' 'GIU academic person row exists' ($giuId -match '^\d+$') ("perso
 $giuRole = Sql-Scalar $httpDb "SELECT CONCAT(academic_rank, '|', dept_id) FROM dbo.GIU_Academic WHERE person_id = $giuId;"
 Check 'GIU-006' 'GIU academic role row stores rank and department' ($giuRole -eq 'Associate Professor|2') ("stored: {0}" -f $giuRole)
 $giuStored = Sql-Scalar $httpDb "SELECT [password] FROM dbo.Person WHERE person_id = $giuId;"
-Check 'GIU-007' 'AddGIUAcademic still stores a legacy plaintext password (auto-upgraded later)' ($giuStored -eq $giuPass) ("stored: {0}" -f $giuStored)
+Check 'GIU-007' 'AddGIUAcademic stores a salted SHA-256 hash (length 97)' ($giuStored.Length -eq 97 -and $giuStored -ne $giuPass) ("stored length: {0}" -f $giuStored.Length)
 
 $r = Submit-Page '/Admin/AddGiuAcademic' '/Admin/AddGiuAcademic' @{ fullName = 'Duplicate GIU'; email = $giuEmail; phone = ''; academicRank = 'Professor'; deptId = '1'; password = 'AnotherPass!1' } $adminJar
 Check-Status 'GIU-008' 'Duplicate GIU academic email is rejected' $r 200
@@ -990,7 +990,7 @@ $ppId = Sql-Scalar $httpDb "SELECT person_id FROM dbo.Person WHERE email = '$ppE
 $ppRow = Sql-Scalar $httpDb "SELECT CONCAT(title, '|', pdept_id) FROM dbo.Partner_Professor WHERE person_id = $ppId;"
 Check 'PP-004' 'Partner professor role row stores title and department' ($ppRow -eq 'Professor|5') ("stored: {0}" -f $ppRow)
 $ppStored = Sql-Scalar $httpDb "SELECT [password] FROM dbo.Person WHERE person_id = $ppId;"
-Check 'PP-005' 'AddPartnerProfessor stores legacy plaintext password' ($ppStored -eq $ppPass) ("stored: {0}" -f $ppStored)
+Check 'PP-005' 'AddPartnerProfessor stores a salted SHA-256 hash (length 97)' ($ppStored.Length -eq 97 -and $ppStored -ne $ppPass) ("stored length: {0}" -f $ppStored.Length)
 
 $r = Submit-Page '/Admin/AddPartnerProfessor' '/Admin/AddPartnerProfessor' @{ fullName = 'Duplicate PP'; email = $ppEmail; phone = ''; title = 'Dr.'; pdeptId = '1'; password = 'AnotherPass!1' } $adminJar
 Check-Status 'PP-006' 'Duplicate partner professor email is rejected' $r 200
@@ -1016,7 +1016,7 @@ $companyId = Sql-Scalar $httpDb "SELECT person_id FROM dbo.Person WHERE email = 
 $companyRow = Sql-Scalar $httpDb "SELECT CONCAT(company_name, '|', sector, '|', position, '|', location) FROM dbo.Company_Rep WHERE person_id = $companyId;"
 Check 'CR-004' 'Company representative row stores company details' ($companyRow -eq 'Test Industries GmbH|Automotive|Innovation Lead|Munich') ("stored: {0}" -f $companyRow)
 $companyStored = Sql-Scalar $httpDb "SELECT [password] FROM dbo.Person WHERE person_id = $companyId;"
-Check 'CR-005' 'AddCompanyRep stores legacy plaintext password' ($companyStored -eq $companyPass) ("stored: {0}" -f $companyStored)
+Check 'CR-005' 'AddCompanyRep stores a salted SHA-256 hash (length 97)' ($companyStored.Length -eq 97 -and $companyStored -ne $companyPass) ("stored length: {0}" -f $companyStored.Length)
 
 $r = Submit-Page '/Admin/AddCompanyRep' '/Admin/AddCompanyRep' @{ fullName = 'Duplicate CR'; email = $companyEmail; phone = ''; companyName = 'Other'; sector = 'IT'; position = 'Rep'; location = 'Berlin'; password = 'AnotherPass!1' } $adminJar
 Check-Status 'CR-006' 'Duplicate company representative email is rejected' $r 200

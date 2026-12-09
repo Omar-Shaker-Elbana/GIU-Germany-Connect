@@ -2820,19 +2820,20 @@ PRINT N'Creating Function [dbo].[ViewMyCoordinatedVisits]...';
 GO
 
 
-CREATE FUNCTION ViewMyCoordinatedVisits (@coordinator_id int)
+CREATE FUNCTION dbo.ViewMyCoordinatedVisits (@coordinator_id int)
 RETURNS TABLE
 AS
 RETURN
 (
-    SELECT P.full_name AS visiting_professor,
-    PV.start_date,
-    PV.end_date,
-    PV.[status] as [Status],
-    (SELECT COUNT(seq_no) FROM Agenda_Item WHERE visit_id = PV.visit_id) AS NumberOfAgendaItems
-
-    FROM Person P
-    INNER JOIN Professor_Visit PV ON PV.partner_prof_id = P.person_id
+    SELECT
+        PV.visit_id,
+        P.full_name AS visiting_professor,
+        PV.start_date,
+        PV.end_date,
+        PV.[status] AS [Status],
+        (SELECT COUNT(seq_no) FROM dbo.Agenda_Item WHERE visit_id = PV.visit_id) AS NumberOfAgendaItems
+    FROM dbo.Person P
+    INNER JOIN dbo.Professor_Visit PV ON PV.partner_prof_id = P.person_id
     WHERE PV.coordinator_id = @coordinator_id
 );
 GO
@@ -3400,17 +3401,34 @@ PRINT N'Creating Procedure [dbo].[AddAgendaItem]...';
 
 GO
 
-CREATE PROCEDURE AddAgendaItem(@visit_id int, @activity_type varchar(30), @title varchar(200),
-    @date_time datetime, @location varchar(100), @audience varchar(100))
+CREATE PROCEDURE dbo.AddAgendaItem (
+    @visit_id int,
+    @activity_type varchar(30),
+    @title varchar(200),
+    @date_time datetime,
+    @location varchar(100),
+    @audience varchar(100)
+)
 AS
 BEGIN
-    DECLARE @seq_no int;
-    SELECT @seq_no = ISNULL(MAX(seq_no), 0) + 1 FROM Agenda_Item WHERE visit_id = @visit_id;
-    
-    INSERT INTO Agenda_Item (visit_id, seq_no, activity_type, title, date_time, location, audience)
-    VALUES (@visit_id, @seq_no, @activity_type, @title, @date_time, @location, @audience);
+    SET NOCOUNT ON;
 
-    PRINT 'Agenda item ' + CAST(@seq_no AS VARCHAR(10)) + ' added successfully.';
+    DECLARE @v_start date, @v_end date;
+    SELECT @v_start = start_date, @v_end = end_date
+    FROM dbo.Professor_Visit
+    WHERE visit_id = @visit_id;
+
+    IF @v_start IS NULL
+        THROW 50003, 'Visit not found. Verify the visit ID and try again.', 1;
+
+    IF CAST(@date_time AS DATE) < @v_start OR CAST(@date_time AS DATE) > @v_end
+        THROW 50003, 'Activity date must fall between the visit start and end dates. Adjust the date and time to match the visit window.', 1;
+
+    DECLARE @seq_no int;
+    SELECT @seq_no = ISNULL(MAX(seq_no), 0) + 1 FROM dbo.Agenda_Item WHERE visit_id = @visit_id;
+
+    INSERT INTO dbo.Agenda_Item (visit_id, seq_no, activity_type, title, date_time, location, audience)
+    VALUES (@visit_id, @seq_no, @activity_type, @title, @date_time, @location, @audience);
 END;
 GO
 PRINT N'Creating Procedure [dbo].[AddAgreementProgram]...';
@@ -3470,6 +3488,8 @@ CREATE PROCEDURE dbo.AddCompanyRep(
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
     IF EXISTS (SELECT 1 FROM dbo.Person WHERE email = @email)
     BEGIN
         SELECT CAST(0 AS bit) AS Success, 'An account with this email already exists.' AS Message, CAST(NULL AS int) AS PersonId;
@@ -3477,12 +3497,36 @@ BEGIN
     END
 
     DECLARE @person_id int;
-    INSERT INTO [dbo].[Person](full_name, email, phone, account_status, [password])
-    VALUES (@full_name, @email, @phone, 'Active', @password);
-    SET @person_id = SCOPE_IDENTITY();
+    DECLARE @salt varchar(32);
 
-    INSERT INTO Company_Rep(person_id, company_name, sector, position, location)
-    VALUES (@person_id, @company_name, @sector, @position, @location);
+    IF @password IS NOT NULL
+        SET @salt = CONVERT(VARCHAR(32), CRYPT_GEN_RANDOM(16), 2);
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO [dbo].[Person](full_name, email, phone, account_status, [password])
+        VALUES (@full_name, @email, @phone, 'Active',
+                CASE
+                    WHEN @password IS NULL THEN NULL
+                    ELSE @salt + '$' + CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', @salt + @password), 2)
+                END);
+        SET @person_id = SCOPE_IDENTITY();
+
+        INSERT INTO Company_Rep(person_id, company_name, sector, position, location)
+        VALUES (@person_id, @company_name, @sector, @position, @location);
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        SELECT CAST(0 AS bit) AS Success,
+               'The company representative account could not be created. Please check the details and try again.' AS Message,
+               CAST(NULL AS int) AS PersonId;
+        RETURN;
+    END CATCH
 
     SELECT CAST(1 AS bit) AS Success, 'Company representative account created successfully.' AS Message, @person_id AS PersonId;
 END;
@@ -3645,19 +3689,51 @@ CREATE PROCEDURE dbo.AddGIUAcademic(
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
     IF EXISTS (SELECT 1 FROM dbo.Person WHERE email = @email)
     BEGIN
         SELECT CAST(0 AS bit) AS Success, 'An account with this email already exists.' AS Message, CAST(NULL AS int) AS PersonId;
         RETURN;
     END
 
-    DECLARE @person_id int;
-    INSERT INTO [dbo].[Person](full_name, email, phone, account_status, [password])
-    VALUES (@full_name, @email, @phone, 'Active', @password);
-    SET @person_id = SCOPE_IDENTITY();
+    IF @dept_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Department WHERE dept_id = @dept_id)
+    BEGIN
+        SELECT CAST(0 AS bit) AS Success, 'The selected department does not exist.' AS Message, CAST(NULL AS int) AS PersonId;
+        RETURN;
+    END
 
-    INSERT INTO GIU_Academic(person_id, academic_rank, dept_id)
-    VALUES (@person_id, @academic_rank, @dept_id);
+    DECLARE @person_id int;
+    DECLARE @salt varchar(32);
+
+    IF @password IS NOT NULL
+        SET @salt = CONVERT(VARCHAR(32), CRYPT_GEN_RANDOM(16), 2);
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO [dbo].[Person](full_name, email, phone, account_status, [password])
+        VALUES (@full_name, @email, @phone, 'Active',
+                CASE
+                    WHEN @password IS NULL THEN NULL
+                    ELSE @salt + '$' + CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', @salt + @password), 2)
+                END);
+        SET @person_id = SCOPE_IDENTITY();
+
+        INSERT INTO GIU_Academic(person_id, academic_rank, dept_id)
+        VALUES (@person_id, @academic_rank, @dept_id);
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        SELECT CAST(0 AS bit) AS Success,
+               'The GIU academic account could not be created. Please check the details and try again.' AS Message,
+               CAST(NULL AS int) AS PersonId;
+        RETURN;
+    END CATCH
 
     SELECT CAST(1 AS bit) AS Success, 'GIU academic account created successfully.' AS Message, @person_id AS PersonId;
 END;
@@ -3804,19 +3880,51 @@ CREATE PROCEDURE dbo.AddPartnerProfessor(
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
     IF EXISTS (SELECT 1 FROM dbo.Person WHERE email = @email)
     BEGIN
         SELECT CAST(0 AS bit) AS Success, 'An account with this email already exists.' AS Message, CAST(NULL AS int) AS PersonId;
         RETURN;
     END
 
-    DECLARE @person_id int;
-    INSERT INTO [dbo].[Person](full_name, email, phone, account_status, [password])
-    VALUES (@full_name, @email, @phone, 'Active', @password);
-    SET @person_id = SCOPE_IDENTITY();
+    IF @pdept_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Partner_Department WHERE pdept_id = @pdept_id)
+    BEGIN
+        SELECT CAST(0 AS bit) AS Success, 'The selected partner department does not exist.' AS Message, CAST(NULL AS int) AS PersonId;
+        RETURN;
+    END
 
-    INSERT INTO Partner_Professor(person_id, title, pdept_id)
-    VALUES (@person_id, @title, @pdept_id);
+    DECLARE @person_id int;
+    DECLARE @salt varchar(32);
+
+    IF @password IS NOT NULL
+        SET @salt = CONVERT(VARCHAR(32), CRYPT_GEN_RANDOM(16), 2);
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO [dbo].[Person](full_name, email, phone, account_status, [password])
+        VALUES (@full_name, @email, @phone, 'Active',
+                CASE
+                    WHEN @password IS NULL THEN NULL
+                    ELSE @salt + '$' + CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', @salt + @password), 2)
+                END);
+        SET @person_id = SCOPE_IDENTITY();
+
+        INSERT INTO Partner_Professor(person_id, title, pdept_id)
+        VALUES (@person_id, @title, @pdept_id);
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+
+        SELECT CAST(0 AS bit) AS Success,
+               'The partner professor account could not be created. Please check the details and try again.' AS Message,
+               CAST(NULL AS int) AS PersonId;
+        RETURN;
+    END CATCH
 
     SELECT CAST(1 AS bit) AS Success, 'Partner professor account created successfully.' AS Message, @person_id AS PersonId;
 END;
@@ -4302,21 +4410,54 @@ GO
 
 -- 2. (GIU Academic)
 
-CREATE PROCEDURE CreateMobilityAgreement (@title varchar(200), @scope varchar(500), @start_date date, @end_date date,
-    @partner_uni_id int, @coordinator_id int, @exchange_terms varchar(500),
-    @double_degree_terms varchar(500), @seat_quota int, @tuition_arrangement varchar(300))
+CREATE PROCEDURE dbo.CreateMobilityAgreement (
+    @title varchar(200),
+    @scope varchar(500),
+    @start_date date,
+    @end_date date,
+    @partner_uni_id int,
+    @coordinator_id int,
+    @exchange_terms varchar(500),
+    @double_degree_terms varchar(500),
+    @seat_quota int,
+    @tuition_arrangement varchar(300)
+)
 AS
 BEGIN
-    DECLARE @agreement_id int;
-    INSERT INTO Cooperation_Agreement (title, scope, start_date, end_date, status, partner_uni_id, coordinator_id)
-    VALUES (@title, @scope, @start_date, @end_date, 'Active', @partner_uni_id, @coordinator_id);
-    
-    SET @agreement_id = SCOPE_IDENTITY();
-    
-    INSERT INTO Mobility_Agreement (agreement_id, exchange_terms, double_degree_terms, seat_quota, tuition_arrangement)
-    VALUES (@agreement_id, @exchange_terms, @double_degree_terms, @seat_quota, @tuition_arrangement);
-    
-   PRINT 'Mobility Agreement created successfully.';
+    SET NOCOUNT ON;
+
+    IF @end_date < @start_date
+        THROW 50003, 'End date cannot be earlier than start date. Select an end date on or after the start date.', 1;
+
+    IF @seat_quota IS NULL OR @seat_quota <= 0
+        THROW 50003, 'Seat quota must be greater than 0. Enter a positive number of student seats.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Partner_University WHERE uni_id = @partner_uni_id)
+        THROW 50003, 'Selected partner university does not exist. Choose a valid partner university from the list.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.GIU_Academic WHERE person_id = @coordinator_id)
+        THROW 50003, 'Coordinator account was not found. Log in with a valid Cooperation Coordinator account.', 1;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @agreement_id int;
+
+        INSERT INTO dbo.Cooperation_Agreement (title, scope, start_date, end_date, status, partner_uni_id, coordinator_id)
+        VALUES (@title, @scope, @start_date, @end_date, 'Active', @partner_uni_id, @coordinator_id);
+
+        SET @agreement_id = SCOPE_IDENTITY();
+
+        INSERT INTO dbo.Mobility_Agreement (agreement_id, exchange_terms, double_degree_terms, seat_quota, tuition_arrangement)
+        VALUES (@agreement_id, @exchange_terms, @double_degree_terms, @seat_quota, @tuition_arrangement);
+
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
 END;
 GO
 PRINT N'Creating Procedure [dbo].[CreateMobilityProgram]...';
@@ -5005,7 +5146,7 @@ PRINT N'Creating Procedure [dbo].[RequestVisit]...';
 
 GO
 
-CREATE PROCEDURE RequestVisit
+CREATE PROCEDURE dbo.RequestVisit
     @partner_prof_id int,
     @agreement_id int,
     @host_faculty_id int,
@@ -5014,19 +5155,36 @@ CREATE PROCEDURE RequestVisit
     @purpose varchar(300)
 AS
 BEGIN
-    DECLARE @coord_id INT
-    SELECT @coord_id = coordinator_id
-    FROM Cooperation_Agreement
-    WHERE agreement_id = @agreement_id
+    SET NOCOUNT ON;
 
-    INSERT INTO Professor_Visit (start_date, end_date, status, purpose, host_faculty_id, coordinator_id, partner_prof_id, agreement_id)
+    IF @end_date < @start_date
+        THROW 50003, 'End date cannot be earlier than start date. Select an end date on or after the start date.', 1;
+
+    IF @start_date < CAST(GETDATE() AS DATE)
+        THROW 50003, 'Visit start date cannot be in the past. Choose today or a future date.', 1;
+
+    DECLARE @coord_id int, @ag_status varchar(30), @ag_uni_id int;
+    SELECT @coord_id = coordinator_id, @ag_status = status, @ag_uni_id = partner_uni_id
+    FROM dbo.Cooperation_Agreement
+    WHERE agreement_id = @agreement_id;
+
+    IF @coord_id IS NULL OR @ag_uni_id IS NULL
+        THROW 50003, 'Selected cooperation agreement does not exist. Choose a valid agreement.', 1;
+
+    IF @ag_status <> 'Active'
+        THROW 50003, 'Visit requests can only be submitted under an Active agreement.', 1;
+
+    DECLARE @prof_uni_id int;
+    SELECT @prof_uni_id = PD.partner_uni_id
+    FROM dbo.Partner_Professor PP
+    INNER JOIN dbo.Partner_Department PD ON PP.pdept_id = PD.pdept_id
+    WHERE PP.person_id = @partner_prof_id;
+
+    IF @prof_uni_id IS NULL OR @prof_uni_id <> @ag_uni_id
+        THROW 50003, 'You can only request a visit under an agreement belonging to your own partner university.', 1;
+
+    INSERT INTO dbo.Professor_Visit (start_date, end_date, status, purpose, host_faculty_id, coordinator_id, partner_prof_id, agreement_id)
     VALUES (@start_date, @end_date, 'Pending', @purpose, @host_faculty_id, @coord_id, @partner_prof_id, @agreement_id);
-
-    DECLARE @new_visit_id INT;
-    SET @new_visit_id = SCOPE_IDENTITY();
-
-    PRINT 'Visit requested successfully with Visit ID: ' + CAST(@new_visit_id AS VARCHAR(10));
-
 END;
 GO
 PRINT N'Creating Procedure [dbo].[ScheduleInterview]...';
@@ -5055,15 +5213,52 @@ PRINT N'Creating Procedure [dbo].[ScheduleProfessorVisit]...';
 
 GO
 
-CREATE PROCEDURE ScheduleProfessorVisit(@partner_prof_id int, @host_faculty_id int, @coordinator_id int, 
-    @agreement_id int, @start_date date, @end_date date, 
-    @purpose varchar(300), @travel_arr varchar(300), @accommodation_arr varchar(300))
+CREATE PROCEDURE dbo.ScheduleProfessorVisit (
+    @partner_prof_id int,
+    @host_faculty_id int,
+    @coordinator_id int,
+    @agreement_id int,
+    @start_date date,
+    @end_date date,
+    @purpose varchar(300),
+    @travel_arr varchar(300),
+    @accommodation_arr varchar(300)
+)
 AS
 BEGIN
-    INSERT INTO Professor_Visit (start_date, end_date, purpose, travel_arr, accommodation_arr, status, partner_prof_id, host_faculty_id, coordinator_id, agreement_id)
+    SET NOCOUNT ON;
+
+    IF @end_date < @start_date
+        THROW 50003, 'End date cannot be earlier than start date. Select an end date on or after the start date.', 1;
+
+    IF @start_date < CAST(GETDATE() AS DATE)
+        THROW 50003, 'Visit start date cannot be in the past. Choose today or a future date.', 1;
+
+    DECLARE @ag_status varchar(30), @ag_uni_id int;
+    SELECT @ag_status = status, @ag_uni_id = partner_uni_id
+    FROM dbo.Cooperation_Agreement
+    WHERE agreement_id = @agreement_id;
+
+    IF @ag_uni_id IS NULL
+        THROW 50003, 'Selected cooperation agreement does not exist. Choose a valid agreement.', 1;
+
+    IF @ag_status <> 'Active'
+        THROW 50003, 'Visits can only be scheduled under an Active agreement. Select an Active agreement.', 1;
+
+    DECLARE @prof_uni_id int;
+    SELECT @prof_uni_id = PD.partner_uni_id
+    FROM dbo.Partner_Professor PP
+    INNER JOIN dbo.Partner_Department PD ON PP.pdept_id = PD.pdept_id
+    WHERE PP.person_id = @partner_prof_id;
+
+    IF @prof_uni_id IS NULL
+        THROW 50003, 'Selected partner professor was not found. Choose a valid professor.', 1;
+
+    IF @prof_uni_id <> @ag_uni_id
+        THROW 50003, 'Selected professor does not belong to the agreement''s partner university. Choose a professor from the matching university.', 1;
+
+    INSERT INTO dbo.Professor_Visit (start_date, end_date, purpose, travel_arr, accommodation_arr, status, partner_prof_id, host_faculty_id, coordinator_id, agreement_id)
     VALUES (@start_date, @end_date, @purpose, @travel_arr, @accommodation_arr, 'Scheduled', @partner_prof_id, @host_faculty_id, @coordinator_id, @agreement_id);
-    
-    PRINT 'Visit scheduled successfully.';
 END;
 GO
 PRINT N'Creating Procedure [dbo].[SendNotification]...';
@@ -5188,12 +5383,23 @@ PRINT N'Creating Procedure [dbo].[UpdateAgreementStatus]...';
 GO
 
 
-CREATE PROCEDURE UpdateAgreementStatus(@agreement_id int,@status varchar(30))
+CREATE PROCEDURE dbo.UpdateAgreementStatus (
+    @agreement_id int,
+    @status varchar(30)
+)
 AS
 BEGIN
-    UPDATE Cooperation_Agreement SET status = @status
+    SET NOCOUNT ON;
+
+    IF @status NOT IN ('Active', 'Expired', 'Terminated', 'Suspended')
+        THROW 50003, 'Invalid agreement status. Choose Active, Expired, Terminated, or Suspended.', 1;
+
+    UPDATE dbo.Cooperation_Agreement
+    SET status = @status
     WHERE agreement_id = @agreement_id;
-    PRINT 'Agreement status updated successfully.';
+
+    IF @@ROWCOUNT = 0
+        THROW 50003, 'Agreement not found. Verify the agreement ID and try again.', 1;
 END;
 GO
 PRINT N'Creating Procedure [dbo].[UpdateCompanyProfile]...';
@@ -5378,14 +5584,23 @@ PRINT N'Creating Procedure [dbo].[UpdateVisitStatus]...';
 
 GO
 
-CREATE PROCEDURE UpdateVisitStatus(@visit_id int,
-    @status varchar(30))
+CREATE PROCEDURE dbo.UpdateVisitStatus (
+    @visit_id int,
+    @status varchar(30)
+)
 AS
 BEGIN
-    UPDATE Professor_Visit
+    SET NOCOUNT ON;
+
+    IF @status NOT IN ('Pending', 'Scheduled', 'Completed', 'Cancelled')
+        THROW 50003, 'Invalid visit status. Choose Pending, Scheduled, Completed, or Cancelled.', 1;
+
+    UPDATE dbo.Professor_Visit
     SET status = @status
     WHERE visit_id = @visit_id;
-    PRINT 'Visit status updated successfully.';
+
+    IF @@ROWCOUNT = 0
+        THROW 50003, 'Visit not found. Verify the visit ID and try again.', 1;
 END;
 GO
 PRINT N'Creating Procedure [dbo].[UploadApplicationDocument]...';
