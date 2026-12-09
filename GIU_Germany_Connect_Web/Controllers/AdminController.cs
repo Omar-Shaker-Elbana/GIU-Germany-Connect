@@ -163,9 +163,10 @@ public class AdminController : Controller
     }
 
     [HttpGet]
-    public IActionResult AddGiuAcademic()
+    public async Task<IActionResult> AddGiuAcademic()
     {
         if (!IsAdmin()) return RequireAdmin();
+        await PopulateGiuAcademicOptionsAsync(null);
         return View();
     }
 
@@ -174,27 +175,46 @@ public class AdminController : Controller
     public async Task<IActionResult> AddGiuAcademic(string fullName, string email, string? phone, string? academicRank, int? deptId, string? password)
     {
         if (!IsAdmin()) return RequireAdmin();
-        if (string.IsNullOrWhiteSpace(password) || password.Length > 100)
+
+        ValidateCommonPersonFields(fullName, email, phone, password);
+        if (deptId.HasValue && !await _context.Departments.AnyAsync(d => d.DeptId == deptId.Value))
+            ModelState.AddModelError("deptId", "The selected department does not exist.");
+
+        var unsupported = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+            ("Full name", fullName), ("Email", email), ("Phone", phone), ("Academic rank", academicRank));
+        SqlTextValidator.AddErrors(ModelState, unsupported);
+
+        if (!ModelState.IsValid)
         {
-            ViewBag.Error = "Enter a password of up to 100 characters.";
+            ViewBag.Error = FirstModelError();
+            await PopulateGiuAcademicOptionsAsync(deptId);
             return View();
         }
+
         return await ExecPersonProc("dbo.AddGIUAcademic", async cmd =>
         {
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", email));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone", (object?)phone ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@academic_rank", (object?)academicRank ?? DBNull.Value));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", email.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@academic_rank", string.IsNullOrWhiteSpace(academicRank) ? DBNull.Value : academicRank.Trim()));
             cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@dept_id", (object?)deptId ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@password", (object?)password ?? DBNull.Value));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@password", password));
             await Task.CompletedTask;
-        }, nameof(AddGiuAcademic));
+        }, nameof(AddGiuAcademic), onError: async () => await PopulateGiuAcademicOptionsAsync(deptId));
+    }
+
+    private async Task PopulateGiuAcademicOptionsAsync(int? selectedDeptId)
+    {
+        var depts = await _context.Departments.AsNoTracking().OrderBy(d => d.Name)
+            .Select(d => new { d.DeptId, Label = d.Name }).ToListAsync();
+        ViewBag.Departments = new SelectList(depts, "DeptId", "Label", selectedDeptId);
     }
 
     [HttpGet]
-    public IActionResult AddPartnerProfessor()
+    public async Task<IActionResult> AddPartnerProfessor()
     {
         if (!IsAdmin()) return RequireAdmin();
+        await PopulatePartnerProfessorOptionsAsync(null);
         return View();
     }
 
@@ -203,21 +223,39 @@ public class AdminController : Controller
     public async Task<IActionResult> AddPartnerProfessor(string fullName, string email, string? phone, string? title, int? pdeptId, string? password)
     {
         if (!IsAdmin()) return RequireAdmin();
-        if (string.IsNullOrWhiteSpace(password) || password.Length > 100)
+
+        ValidateCommonPersonFields(fullName, email, phone, password);
+        if (pdeptId.HasValue && !await _context.PartnerDepartments.AnyAsync(d => d.PdeptId == pdeptId.Value))
+            ModelState.AddModelError("pdeptId", "The selected partner department does not exist.");
+
+        var unsupported = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+            ("Full name", fullName), ("Email", email), ("Phone", phone), ("Title", title));
+        SqlTextValidator.AddErrors(ModelState, unsupported);
+
+        if (!ModelState.IsValid)
         {
-            ViewBag.Error = "Enter a password of up to 100 characters.";
+            ViewBag.Error = FirstModelError();
+            await PopulatePartnerProfessorOptionsAsync(pdeptId);
             return View();
         }
+
         return await ExecPersonProc("dbo.AddPartnerProfessor", async cmd =>
         {
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", email));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone", (object?)phone ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@title", (object?)title ?? DBNull.Value));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", email.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@title", string.IsNullOrWhiteSpace(title) ? DBNull.Value : title.Trim()));
             cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@pdept_id", (object?)pdeptId ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@password", (object?)password ?? DBNull.Value));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@password", password));
             await Task.CompletedTask;
-        }, nameof(AddPartnerProfessor));
+        }, nameof(AddPartnerProfessor), onError: async () => await PopulatePartnerProfessorOptionsAsync(pdeptId));
+    }
+
+    private async Task PopulatePartnerProfessorOptionsAsync(int? selectedPdeptId)
+    {
+        var depts = await _context.PartnerDepartments.AsNoTracking().OrderBy(d => d.Name)
+            .Select(d => new { d.PdeptId, Label = d.Name }).ToListAsync();
+        ViewBag.PartnerDepartments = new SelectList(depts, "PdeptId", "Label", selectedPdeptId);
     }
 
     [HttpGet]
@@ -232,26 +270,34 @@ public class AdminController : Controller
     public async Task<IActionResult> AddCompanyRep(string fullName, string email, string? phone, string? companyName, string? sector, string? position, string? location, string? password)
     {
         if (!IsAdmin()) return RequireAdmin();
-        if (string.IsNullOrWhiteSpace(password) || password.Length > 100)
+
+        ValidateCommonPersonFields(fullName, email, phone, password);
+        var unsupported = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+            ("Full name", fullName), ("Email", email), ("Phone", phone),
+            ("Company name", companyName), ("Sector", sector), ("Position", position), ("Location", location));
+        SqlTextValidator.AddErrors(ModelState, unsupported);
+
+        if (!ModelState.IsValid)
         {
-            ViewBag.Error = "Enter a password of up to 100 characters.";
+            ViewBag.Error = FirstModelError();
             return View();
         }
+
         return await ExecPersonProc("dbo.AddCompanyRep", async cmd =>
         {
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", email));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone", (object?)phone ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@company_name", (object?)companyName ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@sector", (object?)sector ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@position", (object?)position ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@location", (object?)location ?? DBNull.Value));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@password", (object?)password ?? DBNull.Value));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", email.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone", string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@company_name", string.IsNullOrWhiteSpace(companyName) ? DBNull.Value : companyName.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@sector", string.IsNullOrWhiteSpace(sector) ? DBNull.Value : sector.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@position", string.IsNullOrWhiteSpace(position) ? DBNull.Value : position.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@location", string.IsNullOrWhiteSpace(location) ? DBNull.Value : location.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@password", password));
             await Task.CompletedTask;
         }, nameof(AddCompanyRep));
     }
 
-    private async Task<IActionResult> ExecPersonProc(string procName, Func<System.Data.Common.DbCommand, Task> addParams, string viewName)
+    private async Task<IActionResult> ExecPersonProc(string procName, Func<System.Data.Common.DbCommand, Task> addParams, string viewName, Func<Task>? onError = null)
     {
         var conn = _context.Database.GetDbConnection();
         await _context.Database.OpenConnectionAsync();
@@ -261,19 +307,31 @@ public class AdminController : Controller
             cmd.CommandText = procName;
             cmd.CommandType = CommandType.StoredProcedure;
             await addParams(cmd);
-            using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            var hasRow = false;
+            var success = false;
+            var message = "";
+            using (var reader = await cmd.ExecuteReaderAsync())
             {
-                var success = !reader.IsDBNull(reader.GetOrdinal("Success")) && Convert.ToBoolean(reader["Success"]);
-                var message = reader["Message"]?.ToString() ?? "";
+                if (await reader.ReadAsync())
+                {
+                    hasRow = true;
+                    success = !reader.IsDBNull(reader.GetOrdinal("Success")) && Convert.ToBoolean(reader["Success"]);
+                    message = reader["Message"]?.ToString() ?? "";
+                }
+            }
+
+            if (hasRow)
+            {
                 if (success) { TempData["StatusMessage"] = message; return RedirectToAction(nameof(Index)); }
                 ViewBag.Error = message;
+                if (onError != null) await onError();
                 return View(viewName);
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            ViewBag.Error = ex.GetBaseException().Message;
+            ViewBag.Error = "The account could not be created. Please check the details and try again.";
+            if (onError != null) await onError();
             return View(viewName);
         }
         finally
@@ -281,14 +339,46 @@ public class AdminController : Controller
             await _context.Database.CloseConnectionAsync();
         }
         ViewBag.Error = "Operation failed.";
+        if (onError != null) await onError();
         return View(viewName);
     }
 
+    private void ValidateCommonPersonFields(string? fullName, string? email, string? phone, string? password)
+        => PersonFieldValidator.Validate(ModelState, fullName, email, phone, password);
+
+    private string FirstModelError()
+        => ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault()
+           ?? "Please check the details and try again.";
+
     [HttpGet]
-    public async Task<IActionResult> ViewPerson(int? personId)
+    public async Task<IActionResult> ViewPerson(int? personId, string? q, int page = 1)
     {
         if (!IsAdmin()) return RequireAdmin();
-        if (personId == null) return View(null);
+
+        // Simple lookup list/search so admin doesn't need to know ID.
+        var peopleQuery = _context.People.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var term = q.Trim();
+            peopleQuery = peopleQuery.Where(p => p.FullName.Contains(term) || p.Email.Contains(term));
+        }
+        const int pageSize = 20;
+        var totalPeople = await peopleQuery.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalPeople / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        ViewBag.People = await peopleQuery
+            .OrderBy(p => p.FullName)
+            .ThenBy(p => p.PersonId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(p => new { p.PersonId, p.FullName, p.Email, p.AccountStatus })
+            .ToListAsync();
+        ViewBag.Query = q;
+        ViewBag.Page = page;
+        ViewBag.TotalPages = totalPages;
+
+        if (personId == null) return View();
 
         var conn = _context.Database.GetDbConnection();
         await _context.Database.OpenConnectionAsync();
@@ -300,13 +390,110 @@ public class AdminController : Controller
             p.ParameterName = "@person_id";
             p.Value = personId.Value;
             cmd.Parameters.Add(p);
-            using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            var raw = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            var found = false;
+            using (var reader = await cmd.ExecuteReaderAsync())
             {
-                var dict = new Dictionary<string, object?>();
-                for (int i = 0; i < reader.FieldCount; i++)
-                    dict[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
-                ViewBag.PersonInfo = dict;
+                if (await reader.ReadAsync())
+                {
+                    found = true;
+                    for (int i = 0; i < reader.FieldCount; i++)
+                        raw[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                }
+            }
+
+            if (found)
+            {
+
+                var display = new List<KeyValuePair<string, string>>();
+                string S(string key) => raw.TryGetValue(key, out var v) && v != null ? v.ToString() ?? "" : "";
+
+                void Add(string label, string key, bool showEmpty = false)
+                {
+                    var val = S(key);
+                    if (showEmpty || !string.IsNullOrWhiteSpace(val)) display.Add(new KeyValuePair<string,string>(label, val));
+                }
+
+                Add("Person ID", "person_id", true);
+                Add("Full name", "full_name", true);
+                Add("Email", "email", true);
+                Add("Phone", "phone");
+                Add("Account status", "account_status", true);
+                Add("Profile picture", "profile_picture");
+
+                // Show all roles (person may hold several).
+                var roles = new List<string>();
+                var personIdVal = personId.Value;
+                if (await _context.SystemAdmins.AnyAsync(x => x.PersonId == personIdVal)) roles.Add("System Admin");
+                if (await _context.Students.AnyAsync(x => x.PersonId == personIdVal)) roles.Add("Student");
+                if (await _context.GiuAcademics.AnyAsync(x => x.PersonId == personIdVal)) roles.Add("GIU Academic");
+                if (await _context.PartnerProfessors.AnyAsync(x => x.PersonId == personIdVal)) roles.Add("Partner Professor");
+                if (await _context.CompanyReps.AnyAsync(x => x.PersonId == personIdVal)) roles.Add("Company Representative");
+                if (await _context.Interviewers.AnyAsync(x => x.PersonId == personIdVal)) roles.Add("Interviewer");
+                if (await _context.TopicProviders.AnyAsync(x => x.PersonId == personIdVal)) roles.Add("Topic Provider");
+                display.Add(new KeyValuePair<string,string>("Roles", roles.Count > 0 ? string.Join(", ", roles) : S("person_role")));
+
+                // Student details
+                if (!string.IsNullOrWhiteSpace(S("student_no")) || roles.Contains("Student"))
+                {
+                    Add("Student number", "student_no");
+                    Add("Current semester", "current_semester");
+                    Add("GPA", "gpa");
+                    Add("Language level", "language_level");
+
+                    var programName = await _context.Students
+                        .Where(s => s.PersonId == personIdVal)
+                        .Select(s => s.Program != null ? s.Program.Name + " (" + s.Program.DegreeLevel + ")" : null)
+                        .FirstOrDefaultAsync();
+                    if (!string.IsNullOrWhiteSpace(programName)) display.Add(new KeyValuePair<string,string>("Program", programName));
+                    else Add("Program ID", "program_id");
+
+                    var cv = await _context.Students.Where(s => s.PersonId == personIdVal).Select(s => s.Cv).FirstOrDefaultAsync();
+                    if (!string.IsNullOrWhiteSpace(cv)) display.Add(new KeyValuePair<string,string>("CV", cv));
+                }
+
+                // GIU academic details
+                if (!string.IsNullOrWhiteSpace(S("academic_rank")) || roles.Contains("GIU Academic"))
+                {
+                    Add("Academic rank", "academic_rank");
+                    var deptName = await _context.GiuAcademics
+                        .Where(g => g.PersonId == personIdVal)
+                        .Select(g => g.Dept != null ? g.Dept.Name : null)
+                        .FirstOrDefaultAsync();
+                    if (!string.IsNullOrWhiteSpace(deptName)) display.Add(new KeyValuePair<string,string>("Department", deptName));
+                    else Add("Department ID", "dept_id");
+                }
+
+                // Partner professor details
+                if (!string.IsNullOrWhiteSpace(S("title")) || roles.Contains("Partner Professor"))
+                {
+                    Add("Title", "title");
+                    var pdeptName = await _context.PartnerProfessors
+                        .Where(pp => pp.PersonId == personIdVal)
+                        .Select(pp => pp.Pdept != null ? pp.Pdept.Name : null)
+                        .FirstOrDefaultAsync();
+                    if (!string.IsNullOrWhiteSpace(pdeptName)) display.Add(new KeyValuePair<string,string>("Partner department", pdeptName));
+                    else Add("Partner department ID", "pdept_id");
+                }
+
+                // Company rep details
+                if (!string.IsNullOrWhiteSpace(S("company_name")) || roles.Contains("Company Representative"))
+                {
+                    Add("Company name", "company_name");
+                    Add("Sector", "sector");
+                    Add("Position", "position");
+                    Add("Location", "location");
+                }
+
+                // Interviewer
+                if (!string.IsNullOrWhiteSpace(S("interviewer_id")) || roles.Contains("Interviewer"))
+                {
+                    Add("Interviewer ID", "interviewer_id");
+                    Add("Interviewer role", "interviewer_role");
+                }
+
+                ViewBag.PersonInfo = display;
+                ViewBag.PersonStatus = S("account_status");
             }
             else
             {
@@ -328,6 +515,40 @@ public class AdminController : Controller
     {
         if (!IsAdmin()) return RequireAdmin();
 
+        var allowed = new[] { "Active", "Inactive", "Suspended" };
+        if (string.IsNullOrWhiteSpace(accountStatus) || !allowed.Contains(accountStatus))
+        {
+            TempData["ErrorMessage"] = "Status must be Active, Inactive, or Suspended.";
+            return RedirectToAction(nameof(ViewPerson), new { personId });
+        }
+
+        var currentAdminId = HttpContext.Session.GetInt32(DevSession.PersonId);
+        if (currentAdminId.HasValue && currentAdminId.Value == personId && accountStatus != "Active")
+        {
+            TempData["ErrorMessage"] = "You cannot suspend or deactivate your own admin account.";
+            return RedirectToAction(nameof(ViewPerson), new { personId });
+        }
+
+        // Prevent suspending/deactivating the last remaining active admin.
+        if (accountStatus != "Active")
+        {
+            var isTargetAdmin = await _context.SystemAdmins.AsNoTracking().AnyAsync(a => a.PersonId == personId);
+            if (isTargetAdmin)
+            {
+                var activeAdminCount = await _context.SystemAdmins
+                    .CountAsync(a => a.Person.AccountStatus == "Active");
+                var targetIsActive = await _context.People
+                    .Where(p => p.PersonId == personId)
+                    .Select(p => p.AccountStatus == "Active")
+                    .FirstOrDefaultAsync();
+                if (targetIsActive && activeAdminCount <= 1)
+                {
+                    TempData["ErrorMessage"] = "You cannot suspend or deactivate the last active admin account.";
+                    return RedirectToAction(nameof(ViewPerson), new { personId });
+                }
+            }
+        }
+
         var conn = _context.Database.GetDbConnection();
         await _context.Database.OpenConnectionAsync();
         try
@@ -344,6 +565,10 @@ public class AdminController : Controller
                 var message = reader["Message"]?.ToString() ?? "";
                 TempData[success ? "StatusMessage" : "ErrorMessage"] = message;
             }
+        }
+        catch (Exception)
+        {
+            TempData["ErrorMessage"] = "The account status could not be updated. Please try again.";
         }
         finally
         {

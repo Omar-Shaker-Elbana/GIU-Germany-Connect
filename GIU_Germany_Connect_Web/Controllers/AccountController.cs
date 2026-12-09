@@ -34,6 +34,17 @@ public class AccountController : Controller
             return View();
         }
 
+        var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        if (LoginThrottle.IsLockedOut(clientIp, email, out var retryAfter))
+        {
+            var minutes = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalMinutes));
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            Response.Headers["Retry-After"] = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+            ViewBag.Error = $"Too many failed sign-in attempts. Please try again in {minutes} minute(s).";
+            ViewBag.ReturnUrl = returnUrl;
+            return View();
+        }
+
         var conn = _context.Database.GetDbConnection();
         await _context.Database.OpenConnectionAsync();
         try
@@ -60,15 +71,21 @@ public class AccountController : Controller
 
                 if (!success)
                 {
+                    LoginThrottle.RecordFailure(clientIp, email);
                     ViewBag.Error = message;
                     ViewBag.ReturnUrl = returnUrl;
                     return View();
                 }
 
+                LoginThrottle.Reset(clientIp, email);
+
                 var personId = Convert.ToInt32(reader["PersonId"]);
                 var fullName = reader["FullName"]?.ToString() ?? "";
                 var role = reader["Role"]?.ToString() ?? "User";
                 var profilePicture = reader["ProfilePicture"] == DBNull.Value ? null : reader["ProfilePicture"]?.ToString();
+
+                // Drop anything left in the pre-login session before the new identity is stored.
+                HttpContext.Session.Clear();
 
                 HttpContext.Session.SetInt32(DevSession.PersonId, personId);
                 HttpContext.Session.SetString(DevSession.Role, role);
@@ -112,6 +129,25 @@ public class AccountController : Controller
             return View();
         }
 
+        // Same rules as the Add* admin forms: length limits, email format, Latin-only text.
+        PersonFieldValidator.Validate(ModelState, fullName, email, phone, password);
+
+        if (ModelState.IsValid)
+        {
+            var unsupported = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+                ("Full name", fullName), ("Email", email), ("Phone", phone));
+            SqlTextValidator.AddErrors(ModelState, unsupported);
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Error = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m)) ?? "Please check the details and try again.";
+            return View();
+        }
+
         var conn = _context.Database.GetDbConnection();
         await _context.Database.OpenConnectionAsync();
         try
@@ -120,9 +156,10 @@ public class AccountController : Controller
             cmd.CommandText = "dbo.RegisterSystemAdmin";
             cmd.CommandType = CommandType.StoredProcedure;
 
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", email));
-            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone", (object?)phone ?? DBNull.Value));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@full_name", fullName.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@email", email.Trim()));
+            cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@phone",
+                string.IsNullOrWhiteSpace(phone) ? DBNull.Value : phone.Trim()));
             cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@password", password));
 
             using var reader = await cmd.ExecuteReaderAsync();
@@ -138,6 +175,12 @@ public class AccountController : Controller
                 ViewBag.Error = message;
                 return View();
             }
+        }
+        catch (Exception)
+        {
+            // Do not expose raw database exception details to the user.
+            ViewBag.Error = "The account could not be created. Please check the details and try again.";
+            return View();
         }
         finally
         {
@@ -239,9 +282,9 @@ public class AccountController : Controller
         }
         else if (profilePictureUrl?.Length > 500 ||
             (!string.IsNullOrWhiteSpace(profilePictureUrl) && !Url.IsLocalUrl(profilePictureUrl) &&
-            (!Uri.TryCreate(profilePictureUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))))
+            (!Uri.TryCreate(profilePictureUrl, UriKind.Absolute, out var uri) || uri.Scheme != "https")))
         {
-            TempData["ErrorMessage"] = "Choose an image or enter a valid image URL.";
+            TempData["ErrorMessage"] = "Choose an image or enter a valid https:// image URL.";
             return RedirectToAction(nameof(Profile));
         }
 
@@ -250,6 +293,13 @@ public class AccountController : Controller
             TempData["ErrorMessage"] = "Please provide a profile picture URL/path.";
             return RedirectToAction(nameof(Profile));
         }
+
+        // Remember the current picture so a replaced upload can be removed from disk afterwards.
+        var previousPicture = await _context.People
+            .AsNoTracking()
+            .Where(p => p.PersonId == personId.Value)
+            .Select(p => p.ProfilePicture)
+            .FirstOrDefaultAsync();
 
         var conn = _context.Database.GetDbConnection();
         try
@@ -268,6 +318,7 @@ public class AccountController : Controller
                 if (success)
                 {
                     uploadedPath = null;
+                    DeleteReplacedAvatar(previousPicture, profilePictureUrl);
                     HttpContext.Session.SetString(DevSession.ProfilePicture, profilePictureUrl);
                     TempData["StatusMessage"] = message;
                 }
@@ -286,6 +337,28 @@ public class AccountController : Controller
     }
 
     private static string PictureDirectory => Path.Combine(Directory.GetCurrentDirectory(), "App_Data", "avatars");
+
+    // Deletes the previously uploaded avatar file once a different picture has been saved.
+    private static void DeleteReplacedAvatar(string? previousPicture, string newPicture)
+    {
+        if (string.IsNullOrWhiteSpace(previousPicture) || previousPicture == newPicture) return;
+
+        var match = System.Text.RegularExpressions.Regex.Match(previousPicture, @"^/Account/Avatar/([a-f0-9]{32}[.](png|jpg))$");
+        if (!match.Success) return;
+
+        try
+        {
+            var path = Path.Combine(PictureDirectory, match.Groups[1].Value);
+            if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+        }
+        catch (IOException)
+        {
+            // The old file is only clutter; failing to delete it must not fail the profile update.
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
 
     [HttpGet]
     public IActionResult Avatar(string id)

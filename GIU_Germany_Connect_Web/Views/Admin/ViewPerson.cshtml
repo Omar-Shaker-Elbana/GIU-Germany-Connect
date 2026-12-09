@@ -1,7 +1,12 @@
 @{
     ViewData["Title"] = "View Person";
-    var info = ViewBag.PersonInfo as Dictionary<string, object?>;
+    var info = ViewBag.PersonInfo as List<KeyValuePair<string, string>>;
     var personId = ViewBag.PersonId as int?;
+    var people = ViewBag.People as IEnumerable<dynamic>;
+    var q = ViewBag.Query as string;
+    var personStatus = ViewBag.PersonStatus as string ?? "";
+    int page = ViewBag.Page is int pg ? pg : 1;
+    int totalPages = ViewBag.TotalPages is int tp ? tp : 1;
 }
 
 <h1>View / Manage Person</h1>
@@ -10,19 +15,81 @@
 @if (TempData["ErrorMessage"] is string errorMessage) { <div class="alert alert-danger">@errorMessage</div> }
 @if (ViewBag.Error is string err) { <div class="alert alert-danger">@err</div> }
 
-<form method="get" class="row g-2 mb-3">
-    <div class="col-auto"><label class="col-form-label">Person ID</label></div>
-    <div class="col-auto"><input name="personId" type="number" class="form-control" value="@personId" required /></div>
-    <div class="col-auto"><button class="btn btn-primary" type="submit">View</button></div>
-</form>
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <form method="get" class="d-flex gap-2">
+            <input name="q" class="form-control" value="@q" placeholder="Search by name or email" />
+            <button class="btn btn-outline-primary" type="submit">Search</button>
+        </form>
+    </div>
+    <div class="col-md-6">
+        <form method="get" class="d-flex gap-2">
+            <input name="personId" type="number" class="form-control" value="@personId" placeholder="Person ID" required />
+            <button class="btn btn-primary" type="submit">View by ID</button>
+        </form>
+    </div>
+</div>
+
+@if (people != null)
+{
+    <div class="table-responsive mb-3">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var p in people)
+            {
+                <tr>
+                    <td>@p.PersonId</td>
+                    <td>@p.FullName</td>
+                    <td>@p.Email</td>
+                    <td>@p.AccountStatus</td>
+                    <td><a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-personId="@p.PersonId" asp-route-q="@q" asp-route-page="@(page)">View</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <nav class="d-flex align-items-center gap-2 mb-3" aria-label="People pages">
+            @if (page > 1)
+            {
+                <a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-q="@q" asp-route-page="@(page - 1)">&laquo; Previous</a>
+            }
+            <span class="text-muted small">Page @(page) of @totalPages</span>
+            @if (page < totalPages)
+            {
+                <a class="btn btn-sm btn-outline-secondary" asp-action="ViewPerson" asp-route-q="@q" asp-route-page="@(page + 1)">Next &raquo;</a>
+            }
+        </nav>
+    }
+}
 
 @if (info != null)
 {
+    <h4>Person details</h4>
     <table class="table table-sm">
         <tbody>
         @foreach (var kv in info)
         {
-            <tr><th>@kv.Key</th><td>@kv.Value</td></tr>
+            <tr>
+                <th style="width:220px">@kv.Key</th>
+                <td>
+                    @if (kv.Key == "Profile picture" && !string.IsNullOrWhiteSpace(kv.Value))
+                    {
+                        <div class="mb-1"><img src="@kv.Value" alt="Profile picture" style="width:72px;height:72px;object-fit:cover;border-radius:12px;border:1px solid #ddd;" onerror="this.style.display='none'" /></div>
+                        <div class="text-muted small">@kv.Value</div>
+                    }
+                    else if (kv.Key == "CV" && !string.IsNullOrWhiteSpace(kv.Value))
+                    {
+                        <a href="@kv.Value" target="_blank" rel="noopener">@kv.Value</a>
+                    }
+                    else
+                    {
+                        @kv.Value
+                    }
+                </td>
+            </tr>
         }
         </tbody>
     </table>
@@ -33,9 +100,9 @@
         <input type="hidden" name="personId" value="@personId" />
         <div class="col-auto">
             <select name="accountStatus" class="form-select">
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-                <option value="Suspended">Suspended</option>
+                @if (personStatus == "Active") { <option value="Active" selected>Active</option> } else { <option value="Active">Active</option> }
+                @if (personStatus == "Inactive") { <option value="Inactive" selected>Inactive</option> } else { <option value="Inactive">Inactive</option> }
+                @if (personStatus == "Suspended") { <option value="Suspended" selected>Suspended</option> } else { <option value="Suspended">Suspended</option> }
             </select>
         </div>
         <div class="col-auto"><button class="btn btn-warning" type="submit">Update Status</button></div>

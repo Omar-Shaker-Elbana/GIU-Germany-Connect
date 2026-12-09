@@ -1,0 +1,161 @@
+@model GIU_Germany_Connect_Web.Models.VisitDetailsViewModel
+@{
+    ViewData["Title"] = "Visit Details & Agenda";
+    bool isCoordinator = ViewBag.IsCoordinator == true;
+    var v = Model.Visit;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Visit Details &amp; Agenda</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">&larr; Back to Visits</a>
+</div>
+
+@await Html.PartialAsync("_StatusMessages")
+
+<div class="card bg-dark border-secondary text-light p-4 mb-4">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="text-secondary small">Visiting Professor</div>
+            <div class="fw-semibold">@(v.PartnerProf?.Person?.FullName ?? "-")</div>
+        </div>
+        <div class="col-md-6">
+            <div class="text-secondary small">Cooperation Agreement</div>
+            <div class="fw-semibold">@(v.Agreement?.Title ?? "-")</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-secondary small">Host Faculty</div>
+            <div>@(v.HostFaculty?.Name ?? "-")</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-secondary small">Visit Dates</div>
+            <div>@(v.StartDate?.ToString("yyyy-MM-dd") ?? "-") to @(v.EndDate?.ToString("yyyy-MM-dd") ?? "-")</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-secondary small">Status</div>
+            <div><span class="badge bg-info text-dark">@v.Status</span></div>
+        </div>
+        <div class="col-12">
+            <div class="text-secondary small">Purpose</div>
+            <div>@v.Purpose</div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(v.TravelArr))
+        {
+            <div class="col-md-6">
+                <div class="text-secondary small">Travel Arrangements</div>
+                <div>@v.TravelArr</div>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(v.AccommodationArr))
+        {
+            <div class="col-md-6">
+                <div class="text-secondary small">Accommodation Arrangements</div>
+                <div>@v.AccommodationArr</div>
+            </div>
+        }
+    </div>
+
+    @if (isCoordinator)
+    {
+        <hr class="border-secondary my-3" />
+        <form asp-action="UpdateStatus" method="post" class="row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="visitId" value="@v.VisitId" />
+            <div class="col-auto">
+                <label for="status" class="form-label small text-secondary">Update Visit Status</label>
+                <select id="status" name="status" asp-items="ViewBag.AllowedStatuses" class="form-select form-select-sm bg-dark text-light border-secondary"></select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-warning">Update Status</button>
+            </div>
+        </form>
+    }
+</div>
+
+<h2 class="h4 mb-3">Visit Agenda</h2>
+<div class="card bg-dark border-secondary mb-4">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Activity Type</th>
+                    <th>Title</th>
+                    <th>Date &amp; Time</th>
+                    <th>Location</th>
+                    <th>Audience</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.AgendaItems.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-secondary py-4">No agenda items scheduled for this visit yet.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.AgendaItems)
+                    {
+                        <tr>
+                            <td>@item.SeqNo</td>
+                            <td><span class="badge bg-secondary">@item.ActivityType</span></td>
+                            <td class="fw-semibold">@item.Title</td>
+                            <td>@(item.DateTime?.ToString("yyyy-MM-dd HH:mm") ?? "-")</td>
+                            <td>@item.Location</td>
+                            <td>@item.Audience</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (isCoordinator && !(v.Status is "Scheduled" or "Planned" or "Confirmed"))
+{
+    <div class="text-secondary small">Agenda items can only be added to Scheduled visits. This visit is @(v.Status ?? "not scheduled").</div>
+}
+else if (isCoordinator)
+{
+    <div class="card bg-dark border-secondary text-light p-4">
+        <h3 class="h5 mb-3">Add Agenda Activity</h3>
+        <form asp-action="AddAgendaItem" method="post" class="row g-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="visitId" value="@v.VisitId" />
+
+            <div class="col-md-4">
+                <label for="activityType" class="form-label">Activity Type *</label>
+                <select id="activityType" name="activityType" class="form-select bg-dark text-light border-secondary" required>
+                    <option value="Lecture">Lecture</option>
+                    <option value="Workshop">Workshop</option>
+                    <option value="Meeting">Meeting</option>
+                    <option value="Seminar">Seminar</option>
+                </select>
+            </div>
+
+            <div class="col-md-8">
+                <label for="title" class="form-label">Activity Title *</label>
+                <input type="text" id="title" name="title" class="form-control bg-dark text-light border-secondary" required maxlength="200" />
+            </div>
+
+            <div class="col-md-4">
+                <label for="dateTime" class="form-label">Date &amp; Time *</label>
+                <input type="datetime-local" id="dateTime" name="dateTime" class="form-control bg-dark text-light border-secondary" required />
+            </div>
+
+            <div class="col-md-4">
+                <label for="location" class="form-label">Location *</label>
+                <input type="text" id="location" name="location" class="form-control bg-dark text-light border-secondary" placeholder="e.g. Hall B2" required maxlength="100" />
+            </div>
+
+            <div class="col-md-4">
+                <label for="audience" class="form-label">Audience *</label>
+                <input type="text" id="audience" name="audience" class="form-control bg-dark text-light border-secondary" placeholder="e.g. CS Seniors & Faculty" required maxlength="100" />
+            </div>
+
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary-glow">Add Agenda Item</button>
+            </div>
+        </form>
+    </div>
+}
