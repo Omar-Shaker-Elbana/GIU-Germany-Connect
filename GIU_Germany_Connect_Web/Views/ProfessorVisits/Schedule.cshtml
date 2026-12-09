@@ -1,0 +1,110 @@
+@using System.Text.Json
+@model GIU_Germany_Connect_Web.Models.ScheduleVisitViewModel
+@{
+    ViewData["Title"] = "Schedule Professor Visit";
+    var profUniJson = JsonSerializer.Serialize(ViewBag.ProfUniMap ?? new Dictionary<int, int>());
+    var agUniJson = JsonSerializer.Serialize(ViewBag.AgreementUniMap ?? new Dictionary<int, int>());
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Schedule Professor Visit</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">&larr; Back to Visits</a>
+</div>
+
+<div class="card bg-dark border-secondary text-light p-4">
+    <form asp-action="Schedule" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="AgreementId" class="form-label">Active Cooperation Agreement *</label>
+                <select asp-for="AgreementId" asp-items="ViewBag.Agreements" class="form-select bg-dark text-light border-secondary">
+                    <option value="">-- Select Active Agreement --</option>
+                </select>
+                <span asp-validation-for="AgreementId" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="PartnerProfId" class="form-label">Partner Professor (Matching University) *</label>
+                <select asp-for="PartnerProfId" asp-items="ViewBag.PartnerProfessors" class="form-select bg-dark text-light border-secondary">
+                    <option value="">-- Select Partner Professor --</option>
+                </select>
+                <span asp-validation-for="PartnerProfId" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="HostFacultyId" class="form-label">Host Faculty *</label>
+                <select asp-for="HostFacultyId" asp-items="ViewBag.Faculties" class="form-select bg-dark text-light border-secondary">
+                    <option value="">-- Select Host Faculty --</option>
+                </select>
+                <span asp-validation-for="HostFacultyId" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="StartDate" class="form-label">Start Date *</label>
+                <input asp-for="StartDate" type="date" class="form-control bg-dark text-light border-secondary" />
+                <span asp-validation-for="StartDate" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="EndDate" class="form-label">End Date *</label>
+                <input asp-for="EndDate" type="date" class="form-control bg-dark text-light border-secondary" />
+                <span asp-validation-for="EndDate" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Purpose" class="form-label">Visit Purpose *</label>
+                <input asp-for="Purpose" class="form-control bg-dark text-light border-secondary" placeholder="e.g. Guest lectures and curriculum review" />
+                <span asp-validation-for="Purpose" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="TravelArr" class="form-label">Travel Arrangements</label>
+                <input asp-for="TravelArr" class="form-control bg-dark text-light border-secondary" />
+                <span asp-validation-for="TravelArr" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="AccommodationArr" class="form-label">Accommodation Arrangements</label>
+                <input asp-for="AccommodationArr" class="form-control bg-dark text-light border-secondary" />
+                <span asp-validation-for="AccommodationArr" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary-glow">Schedule Visit</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const profUniMap = @Html.Raw(profUniJson);
+            const agUniMap = @Html.Raw(agUniJson);
+            const agSelect = document.getElementById('AgreementId');
+            const profSelect = document.getElementById('PartnerProfId');
+
+            function filterProfessors() {
+                const selectedAg = agSelect.value;
+                const targetUni = agUniMap[selectedAg];
+                for (const opt of profSelect.options) {
+                    if (!opt.value) continue;
+                    const profUni = profUniMap[opt.value];
+                    const match = !targetUni || profUni === targetUni;
+                    opt.hidden = !match;
+                    opt.disabled = !match;
+                }
+                if (profSelect.selectedOptions[0]?.disabled) {
+                    profSelect.value = '';
+                }
+            }
+
+            agSelect.addEventListener('change', filterProfessors);
+            filterProfessors();
+        })();
+    </script>
+}

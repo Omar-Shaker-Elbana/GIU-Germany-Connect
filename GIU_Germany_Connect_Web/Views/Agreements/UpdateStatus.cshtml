@@ -1,0 +1,45 @@
+@model GIU_Germany_Connect_Web.Models.UpdateAgreementStatusViewModel
+@{
+    ViewData["Title"] = "Update Agreement Status";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Update Agreement Status</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">&larr; Back to Agreements</a>
+</div>
+
+<div class="card bg-dark border-secondary text-light p-4" style="max-width: 600px;">
+    <form asp-action="UpdateStatus" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="AgreementId" />
+        <input type="hidden" asp-for="Title" />
+        <input type="hidden" asp-for="CurrentStatus" />
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="mb-3">
+            <label class="form-label text-secondary">Agreement</label>
+            <div class="fw-semibold fs-5">@Model.Title</div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label text-secondary">Current Status</label>
+            <div><span class="badge bg-info text-dark">@Model.CurrentStatus</span></div>
+        </div>
+
+        <div class="mb-4">
+            <label asp-for="NewStatus" class="form-label">New Status *</label>
+            <select asp-for="NewStatus" asp-items="ViewBag.AllowedStatuses" class="form-select bg-dark text-light border-secondary"></select>
+            <span asp-validation-for="NewStatus" class="text-danger small"></span>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary-glow">Save Status</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

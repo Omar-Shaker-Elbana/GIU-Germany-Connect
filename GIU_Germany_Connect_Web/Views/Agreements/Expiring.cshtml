@@ -1,0 +1,74 @@
+@model IEnumerable<GIU_Germany_Connect_Web.Models.ExpiringAgreementRow>
+@{
+    ViewData["Title"] = "Expiring Agreements";
+    int daysAhead = ViewBag.DaysAhead ?? 30;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Agreements Expiring Within @daysAhead Days</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">&larr; Back to Agreements</a>
+</div>
+
+@if (ViewBag.ErrorMessage is string err)
+{
+    <div class="alert alert-danger" role="alert">@err</div>
+}
+
+<div class="card bg-dark border-secondary text-light p-3 mb-4">
+    <form asp-action="Expiring" method="get" class="row g-2 align-items-end">
+        <div class="col-auto">
+            <label for="daysAhead" class="form-label">Days Ahead</label>
+            <input type="number" id="daysAhead" name="daysAhead" value="@daysAhead" class="form-control bg-dark text-light border-secondary" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary-glow">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="card bg-dark border-secondary">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Agreement</th>
+                    <th>Partner University</th>
+                    <th>Type</th>
+                    <th>End Date</th>
+                    <th>Days Remaining</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-secondary py-4">No agreements expiring within @daysAhead days.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var row in Model)
+                    {
+                        bool urgent = row.DaysRemaining < 7;
+                        <tr class="@(urgent ? "table-danger" : "")">
+                            <td class="fw-semibold">@row.Agreement</td>
+                            <td>@row.PartnerUniversity</td>
+                            <td>@row.Type</td>
+                            <td>@row.EndDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                @if (urgent)
+                                {
+                                    <span class="badge bg-danger">@row.DaysRemaining days (Urgent)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">@row.DaysRemaining days</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
