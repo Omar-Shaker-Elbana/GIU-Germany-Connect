@@ -3,7 +3,7 @@ CREATE PROCEDURE AddPartnerUniversity
     @country varchar(60),
     @city varchar(60),
     @description varchar(500),
-    @partnership_status varchar(50),
+    @partnership_status varchar(30),
     @contact_info varchar(300))
 AS
 BEGIN

@@ -3964,7 +3964,7 @@ CREATE PROCEDURE AddPartnerUniversity
     @country varchar(60),
     @city varchar(60),
     @description varchar(500),
-    @partnership_status varchar(50),
+    @partnership_status varchar(30),
     @contact_info varchar(300))
 AS
 BEGIN
@@ -4028,7 +4028,7 @@ PRINT N'Creating Procedure [dbo].[AddProgram]...';
 GO
 CREATE PROCEDURE AddProgram
     @name varchar(150),
-    @degree_level varchar(50),
+    @degree_level varchar(30),
     @total_credit_hours int,
     @description varchar(500),
     @dept_id int
