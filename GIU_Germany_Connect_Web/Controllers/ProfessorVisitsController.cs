@@ -543,6 +543,15 @@ public class ProfessorVisitsController : Controller
         if (visit == null) return NotFound();
         if (visit.CoordinatorId != personId) return ForbiddenResponse();
 
+        // Seeded/legacy statuses (Planned, Confirmed, Requested) are shown on Details but are not
+        // valid update targets. Submitting the form unchanged must not be rejected as invalid.
+        if (!AllowedVisitStatuses.Contains(status) &&
+            string.Equals(visit.Status, status, StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["StatusMessage"] = $"Visit status is already '{status}'.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
+
         if (!AllowedVisitStatuses.Contains(status))
         {
             TempData["ErrorMessage"] = "Invalid visit status selected. Choose Pending, Scheduled, Completed, or Cancelled.";
