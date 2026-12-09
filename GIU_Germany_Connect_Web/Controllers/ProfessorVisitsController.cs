@@ -113,7 +113,25 @@ public class ProfessorVisitsController : Controller
                 else
                 {
                     using var periodCmd = conn.CreateCommand();
-                    periodCmd.CommandText = "SELECT * FROM dbo.ViewVisitsInPeriod(@start_date, @end_date) WHERE coordinator_id = @coordinator_id ORDER BY start_date ASC";
+                    periodCmd.CommandText = @"
+                        SELECT
+                            P.full_name AS Professor,
+                            U.name AS University,
+                            F.name AS HostFaculty,
+                            V.start_date,
+                            V.end_date,
+                            V.status,
+                            (SELECT COUNT(*) FROM dbo.Agenda_Item AI WHERE AI.visit_id = V.visit_id) AS NumberOfAgendaItems
+                        FROM dbo.Professor_Visit V
+                        INNER JOIN dbo.Person P ON V.partner_prof_id = P.person_id
+                        INNER JOIN dbo.Partner_Professor PP ON V.partner_prof_id = PP.person_id
+                        INNER JOIN dbo.Partner_Department PD ON PP.pdept_id = PD.pdept_id
+                        INNER JOIN dbo.University U ON PD.partner_uni_id = U.uni_id
+                        INNER JOIN dbo.Faculty F ON V.host_faculty_id = F.faculty_id
+                        WHERE V.coordinator_id = @coordinator_id
+                          AND V.start_date <= @end_date
+                          AND V.end_date >= @start_date
+                        ORDER BY V.start_date ASC";
                     periodCmd.Parameters.Add(new SqlParameter("@start_date", startDate.Value.Date));
                     periodCmd.Parameters.Add(new SqlParameter("@end_date", endDate.Value.Date));
                     periodCmd.Parameters.Add(new SqlParameter("@coordinator_id", personId));
@@ -215,7 +233,17 @@ public class ProfessorVisitsController : Controller
             .ToList();
 
         ViewBag.IsCoordinator = isCoord;
-        ViewBag.AllowedStatuses = new SelectList(AllowedVisitStatuses, visit.Status);
+        var statusOptions = AllowedVisitStatuses.ToList();
+        if (!string.IsNullOrWhiteSpace(visit.Status) && !statusOptions.Contains(visit.Status))
+            statusOptions.Insert(0, visit.Status);
+        ViewBag.AllowedStatuses = statusOptions
+            .Select(s => new SelectListItem
+            {
+                Value = s,
+                Text = s,
+                Selected = string.Equals(s, visit.Status, StringComparison.OrdinalIgnoreCase)
+            })
+            .ToList();
 
         return View(new VisitDetailsViewModel
         {
@@ -305,6 +333,12 @@ public class ProfessorVisitsController : Controller
             ModelState.AddModelError(string.Empty,
                 "A visit with the same professor, agreement, host faculty, and dates already exists. Modify the dates or details and try again.");
         }
+
+        var unsupportedText = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+            ("Purpose", model.Purpose),
+            ("Travel arrangements", model.TravelArr),
+            ("Accommodation arrangements", model.AccommodationArr));
+        SqlTextValidator.AddErrors(ModelState, unsupportedText);
 
         var coordId = GetPersonId()!.Value;
 
@@ -446,7 +480,17 @@ public class ProfessorVisitsController : Controller
         if (visit == null) return NotFound();
         if (visit.CoordinatorId != personId) return ForbiddenResponse();
 
-        // Which visit statuses accept agenda items is decided by dbo.AddAgendaItem, which explains any refusal.
+        if (string.Equals(visit.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["ErrorMessage"] = "Agenda items cannot be added to a cancelled visit.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
+
+        if (string.Equals(visit.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["ErrorMessage"] = "Agenda items cannot be added to a completed visit.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
         if (string.IsNullOrWhiteSpace(activityType) || string.IsNullOrWhiteSpace(title) ||
             string.IsNullOrWhiteSpace(location) || string.IsNullOrWhiteSpace(audience))
         {
@@ -502,6 +546,13 @@ public class ProfessorVisitsController : Controller
         if (!AllowedVisitStatuses.Contains(status))
         {
             TempData["ErrorMessage"] = "Invalid visit status selected. Choose Pending, Scheduled, Completed, or Cancelled.";
+            return RedirectToAction(nameof(Details), new { id = visitId });
+        }
+                bool isFinal = string.Equals(visit.Status, "Completed", StringComparison.OrdinalIgnoreCase)
+                       || string.Equals(visit.Status, "Cancelled", StringComparison.OrdinalIgnoreCase);
+        if (isFinal && !string.Equals(visit.Status, status, StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["ErrorMessage"] = $"Invalid status transition: a {visit.Status} visit cannot be changed to {status}.";
             return RedirectToAction(nameof(Details), new { id = visitId });
         }
 

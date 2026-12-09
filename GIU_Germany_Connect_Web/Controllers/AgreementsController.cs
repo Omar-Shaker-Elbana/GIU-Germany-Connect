@@ -50,8 +50,12 @@ public class AgreementsController : Controller
     }
 
     // Nothing else flips an agreement to Expired once its end date passes, so do it before agreements are shown or changed.
-    private Task<int> ExpireLapsedAgreementsAsync() =>
-        _context.Database.ExecuteSqlRawAsync("EXEC dbo.ExpireAgreements");
+    private async Task<int> ExpireLapsedAgreementsAsync()
+    {
+        var today = await DbClock.TodayAsync(_context);
+        return await _context.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE dbo.Cooperation_Agreement SET status = 'Expired' WHERE status = 'Active' AND end_date < {today}");
+    }
 
     // GET: /Agreements
     public async Task<IActionResult> Index()
@@ -151,6 +155,14 @@ public class AgreementsController : Controller
         var validUniIds = await GetPartnerUniversityIds();
         if (!validUniIds.Contains(model.PartnerUniId))
             ModelState.AddModelError(nameof(model.PartnerUniId), "Selected partner university does not exist. Choose one from the dropdown.");
+
+        var unsupportedText = await SqlTextValidator.FindUnsupportedFieldsAsync(_context,
+            ("Title", model.Title),
+            ("Scope", model.Scope),
+            ("Exchange terms", model.ExchangeTerms),
+            ("Double degree terms", model.DoubleDegreeTerms),
+            ("Tuition arrangement", model.TuitionArrangement));
+        SqlTextValidator.AddErrors(ModelState, unsupportedText);
 
         var coordinatorId = GetPersonId()!.Value;
 
@@ -272,7 +284,29 @@ public class AgreementsController : Controller
         try
         {
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT * FROM dbo.GetExpiringAgreements(@days_ahead) ORDER BY DaysRemaining ASC";
+            var today = await DbClock.TodayAsync(_context);
+            cmd.CommandText = @"
+                SELECT
+                    CA.agreement_id,
+                    CA.title AS Agreement,
+                    U.name AS PartnerUniversity,
+                    CASE
+                        WHEN MA.agreement_id IS NOT NULL THEN 'Mobility'
+                        WHEN RA.agreement_id IS NOT NULL THEN 'Research'
+                        WHEN GM.agreement_id IS NOT NULL THEN 'General MoU'
+                        ELSE 'Other'
+                    END AS Type,
+                    CA.end_date AS EndDate,
+                    DATEDIFF(day, @today, CA.end_date) AS DaysRemaining
+                FROM dbo.Cooperation_Agreement CA
+                INNER JOIN dbo.University U ON CA.partner_uni_id = U.uni_id
+                LEFT JOIN dbo.Mobility_Agreement MA ON CA.agreement_id = MA.agreement_id
+                LEFT JOIN dbo.Research_Agreement RA ON CA.agreement_id = RA.agreement_id
+                LEFT JOIN dbo.General_MoU GM ON CA.agreement_id = GM.agreement_id
+                WHERE CA.status = 'Active'
+                  AND DATEDIFF(day, @today, CA.end_date) BETWEEN 0 AND @days_ahead
+                ORDER BY DaysRemaining ASC, CA.agreement_id ASC";
+            cmd.Parameters.Add(new SqlParameter("@today", today));
             cmd.Parameters.Add(new SqlParameter("@days_ahead", days));
 
             using var r = await cmd.ExecuteReaderAsync();
