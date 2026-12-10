@@ -9,7 +9,8 @@
 <div class="section-header">
     <span class="section-kicker">Academic Catalogue</span>
     <h1 class="section-title">Course catalogue</h1>
-    <p class="section-lead">All courses offered across the programs, with their credit hours and level.</p>
+    <p class="section-lead">Courses offered across programs, with their credit hours and level.</p>
+    @if (ViewBag.FilterNote is string filterNote) { <p class="text-muted">@filterNote</p> }
 </div>
 
 <partial name="_StatusMessages" />

@@ -180,9 +180,22 @@ public class StudentProfileController : Controller
         // Only offer courses the student has not recorded yet.
         var completedIds = student.Courses.Select(c => c.CourseId).ToList();
 
-        var available = await _context.Courses
+        var availableQuery = _context.Courses
             .AsNoTracking()
-            .Where(c => !completedIds.Contains(c.CourseId))
+            .Where(c => !completedIds.Contains(c.CourseId));
+
+        // Show courses from the student's own program/major when set.
+        if (student.ProgramId.HasValue)
+        {
+            availableQuery = availableQuery.Where(c => c.ProgramId == student.ProgramId.Value);
+            ViewBag.FilterNote = "Showing courses for your program.";
+        }
+        else
+        {
+            ViewBag.FilterNote = "Your profile has no program set, so all courses are shown.";
+        }
+
+        var available = await availableQuery
             .OrderBy(c => c.Code)
             .Select(c => new { c.CourseId, Label = c.Code + " - " + c.Title })
             .ToListAsync();

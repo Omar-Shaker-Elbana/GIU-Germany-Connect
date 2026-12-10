@@ -12,6 +12,7 @@
     <span class="section-kicker">Student</span>
     <h1 class="section-title">Completed courses</h1>
     <p class="section-lead">Record the courses you have finished. They are used to check your eligibility for opportunities.</p>
+    @if (ViewBag.FilterNote is string filterNote) { <p class="text-muted">@filterNote</p> }
 </div>
 
 <partial name="_StatusMessages" />

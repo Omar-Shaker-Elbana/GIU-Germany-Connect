@@ -45,11 +45,34 @@ public class CoursesController : Controller
     {
         if (string.IsNullOrEmpty(GetRole())) return RedirectToPickUser();
 
-        var courses = await _context.Courses
+        var query = _context.Courses
             .AsNoTracking()
             .Include(c => c.Program)
-            .OrderBy(c => c.Code)
-            .ToListAsync();
+            .AsQueryable();
+
+        // Students see courses for their own program/major; other roles see the full catalogue.
+        if (GetRole() == DevSession.RoleStudent)
+        {
+            var personId = HttpContext.Session.GetInt32(DevSession.PersonId);
+            var programId = personId.HasValue
+                ? await _context.Students.AsNoTracking()
+                    .Where(s => s.PersonId == personId.Value)
+                    .Select(s => s.ProgramId)
+                    .FirstOrDefaultAsync()
+                : null;
+
+            if (programId.HasValue)
+            {
+                query = query.Where(c => c.ProgramId == programId.Value);
+                ViewBag.FilterNote = "Showing courses for your program.";
+            }
+            else
+            {
+                ViewBag.FilterNote = "Your profile has no program set, so the full course catalogue is shown.";
+            }
+        }
+
+        var courses = await query.OrderBy(c => c.Code).ToListAsync();
 
         // Lets the view show the "Add Course" button to admins only.
         ViewBag.IsAdmin = IsAdmin();
