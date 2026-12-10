@@ -1,6 +1,13 @@
+@using Microsoft.EntityFrameworkCore
+@using GIU_Germany_Connect_Web.Data
+@using GIU_Germany_Connect_Web.Models
+@inject GIUGermanyConnectContext Db
 @{
     ViewData["Title"] = "Log in";
     var returnUrl = ViewBag.ReturnUrl as string;
+    var hasAdmin = await Db.Database
+        .SqlQuery<int>($"SELECT COUNT(*) AS Value FROM dbo.System_Admin")
+        .SingleAsync() > 0;
 }
 
 <div class="row justify-content-center">
@@ -34,8 +41,11 @@
             <button type="submit" class="btn btn-primary w-100">Log in</button>
         </form>
 
-        <hr />
-        <p class="mb-1">System admin? <a asp-action="RegisterAdmin">Register an admin account</a></p>
+        @if (!hasAdmin)
+        {
+            <hr />
+            <p class="mb-1">System admin? <a asp-action="RegisterAdmin">Register an admin account</a></p>
+        }
  
     </div>
 </div>

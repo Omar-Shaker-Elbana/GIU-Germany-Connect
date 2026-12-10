@@ -112,7 +112,6 @@ public class AccountController : Controller
     }
 
     [HttpGet]
-    [RegisterAdminGuard]
     public IActionResult RegisterAdmin()
     {
         return View();
@@ -120,7 +119,6 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [RegisterAdminGuard]
     public async Task<IActionResult> RegisterAdmin(string fullName, string email, string? phone, string password)
     {
         if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
@@ -169,6 +167,12 @@ public class AccountController : Controller
                 var message = reader["Message"]?.ToString() ?? "";
                 if (success)
                 {
+                    if (HttpContext.Session.GetString(DevSession.Role) == DevSession.RoleAdmin)
+                    {
+                        TempData["StatusMessage"] = message;
+                        return RedirectToAction("Index", "Admin");
+                    }
+
                     TempData["StatusMessage"] = message + " You can now log in.";
                     return RedirectToAction(nameof(Login));
                 }
