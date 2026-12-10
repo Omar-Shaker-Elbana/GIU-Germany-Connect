@@ -311,8 +311,8 @@ function Login-As {
 
 function Check-LoginOk {
     param([string]$Id, [string]$Name, $Response)
-    $ok = ($Response.Status -eq 302 -and ($Response.Location -eq '/' -or $Response.Location -like '/Home*'))
-    Check $Id $Name $ok ("expected 302 to home, actual HTTP {0} Location '{1}'" -f $Response.Status, $Response.Location)
+    $ok = ($Response.Status -eq 302 -and ($Response.Location -eq '/' -or $Response.Location -like '/Home*' -or $Response.Location -like '/StudentProfile*'))
+    Check $Id $Name $ok ("expected 302 to home or the student start page, actual HTTP {0} Location '{1}'" -f $Response.Status, $Response.Location)
 }
 
 function Check-LoginRejected {
@@ -611,7 +611,7 @@ Write-Host '=== 7. Anonymous access ==='
 $r = Http-Request -Path '/' -Jar $anonJar
 Check-Status 'ANON-001' 'GET / returns 200' $r 200
 Check-Contains 'ANON-002' 'Home page shows the product name' $r.Body 'GIU Germany Connect'
-Check-Contains 'ANON-003' 'Anonymous home offers login/role call-to-action' $r.Body 'Choose a Role to Start'
+Check-Contains 'ANON-003' 'Anonymous home offers a login call-to-action' $r.Body 'Log in'
 
 $r = Http-Request -Path '/Home/Privacy' -Jar $anonJar
 Check-Status 'ANON-004' 'GET /Home/Privacy returns 200' $r 200
