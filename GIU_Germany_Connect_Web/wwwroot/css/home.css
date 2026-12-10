@@ -1,14 +1,23 @@
-/* Landing page. Everything is scoped under .gc-home so it cannot leak into other pages. */
+/* Landing page. Everything is scoped under .gc-home so it cannot leak into other pages.
+
+   Colour system (the German flag, used as meaning, not decoration):
+     Schwarz  - where you start: the institution, the hero, the first step
+     Rot      - the process: applying, being interviewed, anything you act on
+     Gold     - arrival: acceptance, placement, the final call to action
+   Gold is never used as text on a light background (too little contrast).
+   Red is never used as small text on black. Both are used as fills, bars and sweeps. */
 
 .gc-home {
-  --ink: #0a2540;
-  --ink-2: #12365c;
-  --ink-3: #1b4a7a;
-  --amber: #f5b83d;
-  --paper: #f3f6fa;
+  --schwarz: #0e0e0f;
+  --schwarz-2: #1a1a1c;
+  --rot: #dd0000;
+  --gold: #ffce00;
+  --paper: #f5f5f3;
   --white: #ffffff;
-  --body: #3d4f66;
-  --rule: #d3dce8;
+  --body: #3f3f44;
+  --muted: #a9a9b0;
+  --rule: #dcdcd8;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --sans: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -32,7 +41,7 @@
   font-weight: 600;
   line-height: 1.05;
   margin: 0;
-  color: var(--ink);
+  color: var(--schwarz);
 }
 
 .gc-home p { margin: 0; color: var(--body); }
@@ -41,14 +50,19 @@
 
 .gc-home a { color: inherit; }
 .gc-home a:hover { color: inherit; }
-.gc-home a:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+.gc-home a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
 .gc-wrap { width: min(1180px, 100% - 2.5rem); margin-inline: auto; }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons ----------
+   Hover sweeps a red fill in from the left. The label sits above the fill
+   because the button is its own stacking context and the fill is z-index -1. */
 .gc-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
 .gc-home .gc-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   min-height: 48px;
@@ -58,18 +72,55 @@
   font-weight: 600;
   font-size: 1.05rem;
   text-decoration: none;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: color 0.25s var(--ease), border-color 0.25s var(--ease);
 }
-.gc-home .gc-btn-solid { background: var(--amber); color: var(--ink); }
-.gc-home .gc-btn-solid:hover { background: #ffc95c; color: var(--ink); }
+.gc-home .gc-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rot);
+  transform: translateX(-101%);
+  transition: transform 0.3s var(--ease);
+}
+.gc-home .gc-btn:hover::before,
+.gc-home .gc-btn:focus-visible::before { transform: translateX(0); }
+
+/* On black: gold button, outlined button */
+.gc-home .gc-btn-solid { background: var(--gold); color: var(--schwarz); }
+.gc-home .gc-btn-solid:hover,
+.gc-home .gc-btn-solid:focus-visible { color: #fff; }
 .gc-home .gc-btn-line { border-color: rgba(255, 255, 255, 0.45); color: #fff; }
-.gc-home .gc-btn-line:hover { border-color: #fff; background: rgba(255, 255, 255, 0.08); color: #fff; }
+.gc-home .gc-btn-line:hover,
+.gc-home .gc-btn-line:focus-visible { border-color: var(--gold); color: var(--gold); }
+.gc-home .gc-btn-line::before { background: rgba(255, 206, 0, 0.1); }
 
 /* ---------- Hero ---------- */
 .gc-hero {
-  background: var(--ink);
-  padding: clamp(3rem, 7vw, 6rem) 0 clamp(3rem, 6vw, 5rem);
+  position: relative;
+  background: var(--schwarz);
+  padding: clamp(3rem, 7vw, 6rem) 0 calc(clamp(3rem, 6vw, 5rem) + 12px);
 }
+
+/* The hero is the black band of the flag; red and gold are drawn under it once, on load. */
+.gc-hero::before,
+.gc-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  transform-origin: left center;
+  animation: gc-draw 0.9s var(--ease) both;
+}
+.gc-hero::after  { bottom: 6px; background: var(--rot);  animation-delay: 0.1s; }
+.gc-hero::before { bottom: 0;   background: var(--gold); animation-delay: 0.35s; }
+
+@keyframes gc-draw {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
 .gc-hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -87,17 +138,17 @@
   max-width: 34rem;
   font-size: 1.2rem;
   line-height: 1.55;
-  color: #c5d3e4;
+  color: #d4d4d9;
 }
-.gc-home .gc-signed { margin-top: 1.5rem; color: #9fb4cc; font-size: 0.95rem; }
+.gc-home .gc-signed { margin-top: 1.5rem; color: var(--muted); font-size: 0.95rem; }
 .gc-home .gc-signed strong { color: #fff; font-weight: 600; }
 
 /* ---------- Route board ---------- */
 .gc-board {
-  background: #061a30;
+  background: var(--schwarz-2);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 6px;
-  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
   overflow: hidden;
 }
 .gc-board-head {
@@ -106,10 +157,10 @@
   align-items: baseline;
   gap: 1rem;
   padding: 1rem 1.25rem;
-  border-bottom: 2px solid var(--amber);
+  border-bottom: 3px solid var(--rot);
 }
 .gc-home .gc-board-head h2 { color: #fff; font-size: 1.6rem; }
-.gc-home .gc-board-head p { color: #9fb4cc; font-size: 0.95rem; }
+.gc-home .gc-board-head p { color: var(--muted); font-size: 0.95rem; }
 
 .gc-board-cols,
 .gc-board-rows li {
@@ -122,7 +173,7 @@
 .gc-board-cols {
   padding-block: 0.6rem;
   font-size: 0.85rem;
-  color: #7f97b2;
+  color: #8e8e96;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .gc-board-rows li {
@@ -132,26 +183,34 @@
   font-size: 1.4rem;
   font-weight: 500;
   line-height: 1.1;
+  box-shadow: inset 0 0 0 0 var(--rot);
   transform-origin: 50% 0;
-  animation: gc-flip 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: gc-flip 0.5s var(--ease) both;
   animation-delay: calc(0.25s + var(--i) * 70ms);
+  transition: background-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
 }
 .gc-board-rows li:nth-child(even) { background: rgba(255, 255, 255, 0.03); }
+/* Pointing at a university lights its plate gold and marks the row red. */
+.gc-board-rows li:hover { background: rgba(255, 206, 0, 0.08); box-shadow: inset 5px 0 0 0 var(--rot); }
 
+/* The code is a number plate: white, black lettering. */
 .gc-code {
   justify-self: start;
   min-width: 2.75rem;
   padding: 0.1rem 0.5rem;
-  border: 1.5px solid var(--amber);
+  border: 1.5px solid #fff;
   border-radius: 3px;
+  background: #fff;
   text-align: center;
   font-weight: 700;
-  color: var(--amber);
+  color: var(--schwarz);
+  transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease);
 }
+.gc-board-rows li:hover .gc-code { background: var(--gold); border-color: var(--gold); }
 .gc-uni { color: #fff; }
-.gc-city { color: #9fb4cc; font-size: 1.15rem; }
+.gc-city { color: var(--muted); font-size: 1.15rem; }
 
-.gc-home .gc-board-foot { padding: 0.8rem 1.25rem; font-size: 0.85rem; color: #7f97b2; }
+.gc-home .gc-board-foot { padding: 0.8rem 1.25rem; font-size: 0.85rem; color: #8e8e96; }
 
 @keyframes gc-flip {
   from { transform: rotateX(-90deg); opacity: 0; }
@@ -167,56 +226,107 @@
   font-weight: 700;
   text-wrap: balance;
 }
-.gc-section a:focus-visible { outline-color: var(--ink); }
+.gc-section a:focus-visible { outline-color: var(--schwarz); }
 
-/* Ledger: the three opportunity types */
-.gc-ledger { margin-top: 2.5rem; border-top: 3px solid var(--ink); }
+/* Ledger: the three opportunity types. Each keeps one flag colour as its marker. */
+.gc-home .gc-ledger { margin-top: 2.5rem; border-top: 3px solid var(--schwarz); }
 .gc-ledger li {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(10rem, 0.8fr) 2fr;
   gap: 0.5rem 3rem;
-  padding: 1.6rem 0;
+  padding: 1.6rem 0 1.6rem 1.75rem;
   border-bottom: 1px solid var(--rule);
 }
+.gc-ledger li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 1.6rem;
+  width: 8px;
+  height: 2.4rem;
+  background: var(--c);
+  transition: height 0.35s var(--ease), top 0.35s var(--ease);
+}
+.gc-ledger li:hover::before { top: 0; height: 100%; }
+.gc-ledger li:nth-child(1) { --c: var(--schwarz); }
+.gc-ledger li:nth-child(2) { --c: var(--rot); }
+.gc-ledger li:nth-child(3) { --c: var(--gold); }
 .gc-home .gc-ledger h3 { font-size: 2.1rem; }
 .gc-home .gc-ledger p { max-width: 60ch; font-size: 1.15rem; line-height: 1.55; }
 
-/* Steps: a real sequence, so the numbers carry meaning */
-.gc-steps {
+/* Steps: a real sequence. The bar and badge move from black (start) through red
+   (applying and interview) to gold (arrival). The bars draw in when the section
+   scrolls into view (see the small script in Index.cshtml). */
+.gc-home .gc-steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2rem;
   margin-top: 2.5rem;
   counter-reset: step;
 }
-.gc-steps li { counter-increment: step; padding-top: 1rem; border-top: 3px solid var(--ink); }
+.gc-steps li {
+  position: relative;
+  counter-increment: step;
+  padding-top: 1.5rem;
+}
+.gc-steps li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: var(--c);
+  transform-origin: left center;
+  transition: transform 0.7s var(--ease) calc(var(--n) * 200ms);
+}
 .gc-steps li::before {
   content: counter(step);
-  display: block;
-  margin-bottom: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 0.9rem;
+  border-radius: 4px;
+  background: var(--c);
+  color: var(--on);
   font-family: var(--display);
-  font-size: 2.8rem;
+  font-size: 2rem;
   font-weight: 700;
   line-height: 1;
-  color: var(--ink-3);
+  transition: transform 0.25s var(--ease);
 }
+.gc-steps li:hover::before { transform: translateY(-4px); }
+.gc-steps li:nth-child(1) { --c: var(--schwarz); --on: #fff;           --n: 0; }
+.gc-steps li:nth-child(2) { --c: var(--rot);     --on: #fff;           --n: 1; }
+.gc-steps li:nth-child(3) { --c: var(--rot);     --on: #fff;           --n: 2; }
+.gc-steps li:nth-child(4) { --c: var(--gold);    --on: var(--schwarz); --n: 3; }
+
+/* Only hide the bars when script is running, so the page is complete without it. */
+.gc-js .gc-steps:not(.is-in) li::after { transform: scaleX(0); }
+
 .gc-home .gc-steps h3 { font-size: 1.7rem; margin-bottom: 0.4rem; }
 .gc-home .gc-steps p { line-height: 1.5; }
 
-/* Roles */
+/* Roles: kept neutral on purpose so the flag colours keep their meaning. */
 .gc-roles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 2.5rem;
-  border-top: 3px solid var(--ink);
+  border-top: 3px solid var(--schwarz);
 }
 .gc-roles > div { padding: 1.5rem 2rem 0.5rem 0; }
 .gc-roles > div + div { padding-left: 2rem; border-left: 1px solid var(--rule); }
 .gc-home .gc-roles h3 { font-size: 1.7rem; margin-bottom: 0.5rem; }
 .gc-home .gc-roles p { line-height: 1.55; }
 
-/* ---------- Closing band ---------- */
-.gc-cta { background: var(--ink); padding: clamp(3rem, 6vw, 4.5rem) 0; }
+/* ---------- Closing band ----------
+   The flag runs down into the final call to action: black, red, then gold. */
+.gc-cta {
+  background: linear-gradient(var(--schwarz) 0 6px, var(--rot) 6px 12px, var(--gold) 12px);
+  padding: calc(clamp(3rem, 6vw, 4.5rem) + 12px) 0 clamp(3rem, 6vw, 4.5rem);
+}
 .gc-cta .gc-wrap {
   display: flex;
   flex-wrap: wrap;
@@ -224,13 +334,21 @@
   align-items: center;
   gap: 1.5rem 3rem;
 }
-.gc-home .gc-cta h2 { color: #fff; font-size: clamp(2.1rem, 4vw, 3rem); font-weight: 700; }
-.gc-home .gc-cta p { margin-top: 0.5rem; color: #c5d3e4; }
+.gc-home .gc-cta h2 { color: var(--schwarz); font-size: clamp(2.1rem, 4vw, 3rem); font-weight: 700; }
+.gc-home .gc-cta p { margin-top: 0.5rem; color: #24241f; }
+.gc-cta a:focus-visible { outline-color: var(--schwarz); }
+
+/* On gold the buttons invert: black with a red sweep, and a black outline. */
+.gc-cta .gc-btn-solid { background: var(--schwarz); color: #fff; }
+.gc-cta .gc-btn-line { border-color: var(--schwarz); color: var(--schwarz); }
+.gc-cta .gc-btn-line::before { background: var(--schwarz); }
+.gc-home .gc-cta .gc-btn-line:hover,
+.gc-home .gc-cta .gc-btn-line:focus-visible { border-color: var(--schwarz); color: #fff; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 991.98px) {
   .gc-hero-grid { grid-template-columns: 1fr; }
-  .gc-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gc-home .gc-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767.98px) {
   .gc-ledger li { grid-template-columns: 1fr; }
@@ -238,10 +356,20 @@
   .gc-roles > div,
   .gc-roles > div + div { padding: 1.25rem 0; border-left: 0; }
   .gc-roles > div + div { border-top: 1px solid var(--rule); }
-  .gc-steps { grid-template-columns: 1fr; }
+  .gc-home .gc-steps { grid-template-columns: 1fr; }
   .gc-board-rows li { font-size: 1.2rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gc-hero::before,
+  .gc-hero::after,
   .gc-board-rows li { animation: none; }
+  .gc-home .gc-btn::before,
+  .gc-home .gc-btn,
+  .gc-board-rows li,
+  .gc-code,
+  .gc-ledger li::before,
+  .gc-steps li::before,
+  .gc-steps li::after { transition: none; }
+  .gc-js .gc-steps:not(.is-in) li::after { transform: none; }
 }
