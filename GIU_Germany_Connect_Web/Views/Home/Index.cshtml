@@ -177,3 +177,21 @@
     </section>
 
 </div>
+
+<script>
+    // Draws the step bars (black, red, gold) once, when the steps scroll into view.
+    // Without script the bars are simply shown, so nothing depends on this.
+    (function () {
+        var home = document.querySelector('.gc-home');
+        var steps = home && home.querySelector('.gc-steps');
+        if (!steps) return;
+        home.classList.add('gc-js');
+        if (!('IntersectionObserver' in window)) { steps.classList.add('is-in'); return; }
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+                if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+            });
+        }, { threshold: 0.35 });
+        io.observe(steps);
+    })();
+</script>
