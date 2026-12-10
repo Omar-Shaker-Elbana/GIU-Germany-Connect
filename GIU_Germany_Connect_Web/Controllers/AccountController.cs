@@ -95,8 +95,15 @@ public class AccountController : Controller
                 else
                     HttpContext.Session.Remove(DevSession.ProfilePicture);
 
-                if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+                // Never follow a returnUrl into the Admin area unless the user is an admin.
+                if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+                    && !(returnUrl.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase)
+                         && role != DevSession.RoleAdmin))
                     return Redirect(returnUrl);
+
+                // Students land on their own start page.
+                if (role == DevSession.RoleStudent)
+                    return RedirectToAction("Index", "StudentProfile");
 
                 return RedirectToAction("Index", "Home");
             }

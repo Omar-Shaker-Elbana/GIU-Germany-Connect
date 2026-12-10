@@ -2,168 +2,178 @@
     ViewData["Title"] = "Home";
     var role = Context.Session.GetString(DevSession.Role);
     var name = Context.Session.GetString(DevSession.DisplayName);
+
+    var isStudent = role == DevSession.RoleStudent;
+    var isStaff = role == DevSession.RoleCoordinator || role == DevSession.RoleTopicProvider;
+    var isAdmin = role == DevSession.RoleAdmin;
+
+    // Partner universities on the route board. "Code" is the German car-plate code of the city.
+    // Edit this list freely, or later load it from your PartnerUniversity table.
+    var route = new[]
+    {
+        (Code: "B",  Uni: "HTW Berlin",                   City: "Berlin"),
+        (Code: "B",  Uni: "HWR Berlin",                   City: "Berlin"),
+        (Code: "HN", Uni: "Hochschule Heilbronn",         City: "Heilbronn"),
+        (Code: "UL", Uni: "Technische Hochschule Ulm",    City: "Ulm"),
+        (Code: "K",  Uni: "Hochschule Köln",              City: "Köln"),
+        (Code: "M",  Uni: "Hochschule München",           City: "München"),
+        (Code: "MS", Uni: "FH Münster",                   City: "Münster"),
+        (Code: "OS", Uni: "Hochschule Osnabrück",         City: "Osnabrück")
+    };
 }
 
-<section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-        <p class="hero-badge">
-            <span class="badge-dot" aria-hidden="true"></span>
-            GIU &bull; Germany Collaboration Platform
-        </p>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
 
-        <h1 id="hero-title" class="hero-title">
-            Connect learning.
-            <span class="text-glow">Unlock opportunity.</span>
-        </h1>
+<div class="gc-home">
 
-        <p class="hero-lead">
-            GIU Germany Connect brings students, coordinators, and partners into one clear workspace &mdash;
-            from academic opportunities and applications to collaboration across borders.
-        </p>
+    <section class="gc-hero" aria-labelledby="gc-hero-title">
+        <div class="gc-wrap gc-hero-grid">
+            <div class="gc-hero-copy">
+                <h1 id="gc-hero-title">Your route from GIU Cairo to Germany.</h1>
 
-        <div class="hero-actions" aria-label="Primary actions">
-            @if (role == DevSession.RoleStudent)
-            {
-                <a class="btn btn-primary btn-lg" asp-controller="StudentApplications" asp-action="Index">
-                    Browse Applications
-                </a>
-                <a class="btn btn-glass btn-lg" asp-controller="StudentApplications" asp-action="MyApplications">
-                    My Applications
-                </a>
-            }
-            else if (role == DevSession.RoleCoordinator || role == DevSession.RoleTopicProvider)
-            {
-                <a class="btn btn-primary btn-lg" asp-controller="Opportunities" asp-action="Index">
-                    Manage Opportunities
-                </a>
-                <a class="btn btn-glass btn-lg" asp-controller="Courses" asp-action="Index">
-                    View Courses
-                </a>
-            }
-            else
-            {
-                <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Login">
-                    Choose a Role to Start
-                </a>
-                <a class="btn btn-glass btn-lg" asp-controller="Courses" asp-action="Index">
-                    Explore Courses
-                </a>
-            }
-        </div>
+                <p class="gc-lead">
+                    Find mobility programs, short programs and thesis topics at GIU's German partner universities.
+                    Check your eligibility, apply, and follow every decision in one place.
+                </p>
 
-        <div class="hero-stats" aria-label="Platform highlights">
-            <div class="stat">
-                <span class="stat-icon" aria-hidden="true">&#9670;</span>
-                <span>Opportunities in one place</span>
-            </div>
-            <div class="stat">
-                <span class="stat-icon" aria-hidden="true">&#8599;</span>
-                <span>Role-based workflows</span>
-            </div>
-            <div class="stat">
-                <span class="stat-icon" aria-hidden="true">&#10003;</span>
-                <span>Track applications clearly</span>
-            </div>
-        </div>
-
-        @if (!string.IsNullOrWhiteSpace(name))
-        {
-            <p class="mt-4 text-muted mb-0">
-                Signed in as: <strong style="color:#eef5ff;">@name</strong> (@role)
-            </p>
-        }
-    </div>
-
-    <div class="hero-visual" aria-hidden="true">
-        <div class="floating-card fc-top">
-            <div class="fc-label">Application status</div>
-            <div class="fc-value"><span class="accent">Pending</span> &rarr; Reviewed</div>
-        </div>
-
-        <div class="glass-panel hero-panel-main">
-            <div class="panel-header">
-                <p class="panel-title">Your pathway</p>
-                <span class="panel-pill">Live platform</span>
-            </div>
-
-            <div class="flow-item">
-                <div class="flow-icon blue">&#128269;</div>
-                <div class="flow-text">
-                    <h3>Discover</h3>
-                    <p>Browse open opportunities by type and see what fits your profile.</p>
+                <div class="gc-actions">
+                    @if (isStudent)
+                    {
+                        <a class="gc-btn gc-btn-solid" asp-controller="StudentApplications" asp-action="Index">Browse opportunities</a>
+                        <a class="gc-btn gc-btn-line" asp-controller="StudentApplications" asp-action="MyApplications">My applications</a>
+                    }
+                    else if (isStaff)
+                    {
+                        <a class="gc-btn gc-btn-solid" asp-controller="Opportunities" asp-action="Index">Manage opportunities</a>
+                        <a class="gc-btn gc-btn-line" asp-controller="Courses" asp-action="Index">View courses</a>
+                    }
+                    else if (isAdmin)
+                    {
+                        <a class="gc-btn gc-btn-solid" asp-controller="Admin" asp-action="Index">Open admin tools</a>
+                        <a class="gc-btn gc-btn-line" asp-controller="Courses" asp-action="Index">View courses</a>
+                    }
+                    else
+                    {
+                        <a class="gc-btn gc-btn-solid" asp-controller="Account" asp-action="Login">Log in</a>
+                        <a class="gc-btn gc-btn-line" asp-controller="Courses" asp-action="Index">Explore courses</a>
+                    }
                 </div>
+
+                @if (!string.IsNullOrWhiteSpace(name))
+                {
+                    <p class="gc-signed">Signed in as <strong>@name</strong> (@role)</p>
+                }
             </div>
 
-            <div class="flow-item">
-                <div class="flow-icon purple">&#128196;</div>
-                <div class="flow-text">
+            <div class="gc-board" role="group" aria-labelledby="gc-board-title">
+                <div class="gc-board-head">
+                    <h2 id="gc-board-title">Partner universities</h2>
+                    <p>GIU Cairo to Germany</p>
+                </div>
+                <div class="gc-board-cols" aria-hidden="true">
+                    <span>Code</span><span>University</span><span>City</span>
+                </div>
+                <ol class="gc-board-rows">
+                    @for (var i = 0; i < route.Length; i++)
+                    {
+                        var r = route[i];
+                        <li style="--i:@(i)">
+                            <span class="gc-code">@r.Code</span>
+                            <span class="gc-uni">@r.Uni</span>
+                            <span class="gc-city">@r.City</span>
+                        </li>
+                    }
+                </ol>
+                <p class="gc-board-foot">Codes are the German car-plate abbreviations of each city.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="gc-section" aria-labelledby="gc-paths-title">
+        <div class="gc-wrap">
+            <h2 id="gc-paths-title">Three ways to spend time at a German partner.</h2>
+            <ul class="gc-ledger">
+                <li>
+                    <h3>Short programs</h3>
+                    <p>A defined period at a partner university, with fixed dates and clear requirements for who can join.</p>
+                </li>
+                <li>
+                    <h3>Mobility</h3>
+                    <p>A semester abroad under an agreement between GIU and the partner, with your courses matched to their equivalents.</p>
+                </li>
+                <li>
+                    <h3>Thesis topics</h3>
+                    <p>Write your thesis on a topic offered by a partner, with a supervisor on the German side.</p>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="gc-section gc-section-white" aria-labelledby="gc-steps-title">
+        <div class="gc-wrap">
+            <h2 id="gc-steps-title">From first look to your arrival.</h2>
+            <ol class="gc-steps">
+                <li>
+                    <h3>Check eligibility</h3>
+                    <p>See which opportunities match your program, language level and completed courses.</p>
+                </li>
+                <li>
                     <h3>Apply</h3>
-                    <p>Review requirements, submit your application, and keep everything organized.</p>
+                    <p>Submit your application with the documents each opportunity asks for.</p>
+                </li>
+                <li>
+                    <h3>Interview</h3>
+                    <p>If you are shortlisted, your interview appears under Interviews.</p>
+                </li>
+                <li>
+                    <h3>Take part</h3>
+                    <p>Once you are selected, follow your placement under Participations.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="gc-section" aria-labelledby="gc-roles-title">
+        <div class="gc-wrap">
+            <h2 id="gc-roles-title">One platform for everyone involved.</h2>
+            <div class="gc-roles">
+                <div>
+                    <h3>Students</h3>
+                    <p>Browse opportunities, see what is missing from your profile, apply, and track every application.</p>
+                </div>
+                <div>
+                    <h3>GIU coordinators</h3>
+                    <p>Publish opportunities, review applicants, run interviews and manage cooperation agreements and professor visits.</p>
+                </div>
+                <div>
+                    <h3>Partners and topic providers</h3>
+                    <p>Offer thesis topics, co-supervise, and take part in research projects with GIU.</p>
                 </div>
             </div>
+        </div>
+    </section>
 
-            <div class="flow-item">
-                <div class="flow-icon green">&#127757;</div>
-                <div class="flow-text">
-                    <h3>Connect</h3>
-                    <p>Move from application to participation through GIU&ndash;Germany collaboration.</p>
-                </div>
+    <section class="gc-cta" aria-labelledby="gc-cta-title">
+        <div class="gc-wrap">
+            <div>
+                <h2 id="gc-cta-title">Ready to apply?</h2>
+                <p>Log in with your GIU account to see what is open to you.</p>
+            </div>
+            <div class="gc-actions">
+                @if (isStudent)
+                {
+                    <a class="gc-btn gc-btn-solid" asp-controller="StudentApplications" asp-action="Eligible">See eligible opportunities</a>
+                }
+                else if (string.IsNullOrWhiteSpace(name))
+                {
+                    <a class="gc-btn gc-btn-solid" asp-controller="Account" asp-action="Login">Log in</a>
+                }
+                <a class="gc-btn gc-btn-line" asp-controller="Courses" asp-action="Index">View courses</a>
             </div>
         </div>
+    </section>
 
-        <div class="floating-card fc-bottom">
-            <div class="fc-label">Opportunity types</div>
-            <div class="fc-value">Short &bull; Mobility &bull; <span class="accent">Thesis</span></div>
-        </div>
-    </div>
-</section>
-
-<section class="section" aria-labelledby="features-title">
-    <div class="section-header">
-        <p class="section-kicker">Built for clarity</p>
-        <h2 id="features-title" class="section-title">Everything in one glass-clear workspace.</h2>
-        <p class="section-lead">
-            A focused platform for the GIU Germany Connect workflow &mdash; designed to make the next step obvious.
-        </p>
-    </div>
-
-    <div class="feature-grid">
-        <article class="feature-card">
-            <div class="feature-icon blue" aria-hidden="true">&#127891;</div>
-            <h3>For Students</h3>
-            <p>Browse open opportunities, check eligibility, apply with confidence, and track your application status in one place.</p>
-        </article>
-
-        <article class="feature-card">
-            <div class="feature-icon purple" aria-hidden="true">&#9881;</div>
-            <h3>For Coordinators</h3>
-            <p>Create and manage short programs and mobility opportunities with clear controls and role-based access.</p>
-        </article>
-
-        <article class="feature-card">
-            <div class="feature-icon green" aria-hidden="true">&#129309;</div>
-            <h3>For Partners</h3>
-            <p>Support thesis topics and collaboration workflows that connect academic goals with real opportunities.</p>
-        </article>
-    </div>
-</section>
-
-<section class="section" aria-labelledby="cta-title">
-    <div class="cta-band">
-        <div>
-            <h2 id="cta-title">Ready to explore?</h2>
-            <p>Pick a role and jump into the flow that matters to you.</p>
-        </div>
-        <div class="cta-actions">
-            <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Login">Log in / Switch</a>
-            @if (role == DevSession.RoleStudent)
-            {
-                <a class="btn btn-glass btn-lg" asp-controller="StudentApplications" asp-action="Eligible">See Eligible Opportunities</a>
-            }
-            else
-            {
-                <a class="btn btn-glass btn-lg" asp-controller="Courses" asp-action="Index">View Courses</a>
-            }
-        </div>
-    </div>
-</section>
+</div>
