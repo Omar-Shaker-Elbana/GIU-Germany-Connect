@@ -1,6 +1,6 @@
 ﻿GIU Germany Connect full-scale test run
-Started context: 2026-12-11T10:37:49
-Passed=608 Failed=0 Defects=0 Notes=1 Total=608
+Started context: 2026-12-11T22:08:23
+Passed=607 Failed=1 Defects=0 Notes=1 Total=608
 
 [PASS] BUILD-WEB Web project builds successfully
 [PASS] BUILD-WARN Build has no warnings other than the pre-existing NU1901 package advisories
@@ -441,7 +441,7 @@ Passed=608 Failed=0 Defects=0 Notes=1 Total=608
 [PASS] OPP-021 Provider gets the manage button on their thesis
 [PASS] OPP-022 Provider can view a short program detail page
 [PASS] OPP-023 Provider does not get the manage button on a short program
-[PASS] OPP-024 Admin can list all opportunities (management view)
+[FAIL] OPP-024 Admin can list all opportunities (management view) :: expected HTTP 200, actual HTTP 302
 [PASS] OPP-025 Admin list has no Create New button
 [PASS] OPP-026 Admin is intended to be forbidden from creating opportunities
 [PASS] OPP-027 Coordinator can open the create-opportunity form
