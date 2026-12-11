@@ -1,6 +1,6 @@
 ﻿GIU Germany Connect comprehensive project acceptance test run
-Started context: 2026-12-10T20:40:48
-Passed=585 Failed=5 Notes=0 Total=590
+Started context: 2026-12-11T10:36:48
+Passed=590 Failed=0 Notes=0 Total=590
 
 [PASS] BUILD-001 Web project builds successfully
 [PASS] SRC-001 Project contains all 15 MVC controllers
@@ -395,11 +395,11 @@ Passed=585 Failed=5 Notes=0 Total=590
 [PASS] C1-137 Anonymous opportunity edit redirects to login
 [PASS] C1-138 Coordinator can open the edit form for a short program
 [PASS] C1-139 Edit form renders the opportunity controls
-[FAIL] C1-140 Topic provider can open the edit form for a thesis :: expected HTTP 200, actual HTTP 500
-[FAIL] C1-141 Topic-provider thesis update redirects to the list :: expected HTTP 302, actual HTTP 400
-[FAIL] C1-142 Thesis update redirects to /Opportunities :: expected Location containing '/Opportunities', actual ''
-[FAIL] C1-143 Thesis update persists status, description, capacity and close date :: expected 'Open|5|2027-01-31|C1 updated thesis description', actual 'Open|1|2027-03-10|C1 thesis description'
-[FAIL] C1-144 Successful thesis update shows a success message :: missing text 'Thesis topic updated.'
+[PASS] C1-140 Topic provider can open the edit form for a thesis
+[PASS] C1-141 Topic-provider thesis update redirects to the list
+[PASS] C1-142 Thesis update redirects to /Opportunities
+[PASS] C1-143 Thesis update persists status, description, capacity and close date
+[PASS] C1-144 Successful thesis update shows a success message
 [PASS] C1-145 Topic provider cannot edit a short program
 [PASS] C1-146 Coordinator can open the eligible-program form
 [PASS] C1-147 Eligible-program form lists degree programs

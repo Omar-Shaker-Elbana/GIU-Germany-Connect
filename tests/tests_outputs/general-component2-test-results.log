@@ -1,6 +1,6 @@
 ﻿GIU Germany Connect General component + Component 2 acceptance test run
-Started context: 2026-12-10T20:33:50
-Passed=125 Failed=4 Notes=0 Total=129
+Started context: 2026-12-11T10:35:38
+Passed=231 Failed=0 Notes=0 Total=231
 
 [PASS] BUILD-001 Web project builds successfully
 [PASS] DB-001 HTTP database deployed from Tables.sql + Insertions.sql
@@ -127,6 +127,109 @@ Passed=125 Failed=4 Notes=0 Total=129
 [PASS] AG-11 Agreement with a nonexistent partner university is rejected
 [PASS] AG-12 Nonexistent partner university shows a clear message
 [PASS] AG-13 Non-Latin agreement title is rejected instead of being stored as question marks
-[FAIL] AG-14 Valid mobility agreement creation redirects to the index :: expected HTTP 302, actual HTTP 400
-[FAIL] AG-15 Agreement creation redirects to /Agreements :: expected Location containing '/Agreements', actual ''
-[FAIL] AG-16 New agreement row exists with Active status and the logged-in coordinator :: agreement_id: 
+[PASS] AG-14 Valid mobility agreement creation redirects to the index
+[PASS] AG-15 Agreement creation redirects to /Agreements
+[PASS] AG-16 New agreement row exists with Active status and the logged-in coordinator
+[PASS] AG-17 New agreement stores partner university, coordinator, title, scope and dates
+[PASS] AG-18 New agreement stores mobility-specific terms and seat quota
+[PASS] AG-19 Coordinator can open the agreement status form
+[PASS] AG-20 Status form shows the agreement title and current status
+[PASS] AG-21 Valid agreement status update redirects to the index
+[PASS] AG-22 Agreement status update is persisted
+[PASS] AG-23 Agreement status can be restored to Active
+[PASS] AG-24 Invalid agreement status is rejected with the form
+[PASS] AG-25 Invalid agreement status shows a clear message
+[PASS] AG-26 Invalid agreement status does not change the database
+[PASS] AG-27 Updating a nonexistent agreement is rejected
+[PASS] AG-29 A coordinator cannot update an agreement owned by another coordinator
+[PASS] AG-30 Coordinator can view agreements expiring within 30 days
+[PASS] AG-31 Expiring page reflects the requested window
+[PASS] AG-32 Expiring list uses the active agreement IDs, not titles (no duplicate-title leak)
+[PASS] AG-33 Terminated agreements are excluded from the expiring list
+[PASS] AG-34 Negative expiring window renders the page
+[PASS] AG-35 Negative expiring window shows a clear message
+[PASS] AG-36 Partner history page renders without a selection
+[PASS] AG-37 Partner history offers the university selector
+[PASS] AG-38 Partner history renders for a selected university
+[PASS] AG-39 Partner history lists agreements for TU Berlin
+[PASS] AG-40 Partner history lists the expired general MoU for TU Berlin
+[PASS] AG-41 Partner history lists opportunities carried out under the agreements
+[PASS] AG-42 Partner history lists professor visits carried out with the partner
+[PASS] AG-43 Partner history includes all visit records for the university
+[PASS] AG-44 Partner history is scoped to the selected university
+[PASS] AG-45 Partner history with a nonexistent university renders the page
+[PASS] AG-46 Nonexistent partner university shows a clear message
+[PASS] VI-01 Anonymous professor-visit access redirects to login
+[PASS] VI-02 Student cannot open the professor-visits area
+[PASS] VI-03 Coordinator can open the coordinated visits index
+[PASS] VI-04 Coordinator index lists their coordinated visits
+[PASS] VI-05 A coordinator cannot open another coordinator's visit details
+[PASS] VI-06 Coordinator can open their own visit details
+[PASS] VI-07 Visit details show the seeded agenda items
+[PASS] VI-08 Visit details show all seeded agenda items
+[PASS] VI-09 The status control represents the visit's actual status vocabulary (Planned)
+[PASS] VI-10 Coordinator can open the schedule-visit form
+[PASS] VI-11 Schedule form lists active agreements
+[PASS] VI-12 Visit with end date before start date is rejected
+[PASS] VI-13 Invalid visit dates show a clear message
+[PASS] VI-14 Visit with a past start date is rejected
+[PASS] VI-15 Visit under a non-active agreement is rejected
+[PASS] VI-16 Visit with a professor from another university is rejected
+[PASS] VI-17 Valid visit scheduling redirects to the index
+[PASS] VI-18 Visit scheduling redirects to /ProfessorVisits
+[PASS] VI-19 Scheduled visit row exists
+[PASS] VI-20 Scheduled visit stores status, coordinator, professor, agreement, dates and arrangements
+[PASS] VI-21 Duplicate visit scheduling is rejected with the form
+[PASS] VI-22 Duplicate visit shows a clear message
+[PASS] VI-23 Non-Latin visit purpose is rejected instead of being stored as question marks
+[PASS] VI-24 Adding a valid agenda item redirects back to the visit
+[PASS] VI-25 Agenda item is stored with an automatically assigned sequence number
+[PASS] VI-26 Visit details show the new agenda item
+[PASS] VI-27 Successful agenda addition shows a success message
+[PASS] VI-28 Blank agenda fields redirect back to the visit
+[PASS] VI-29 Blank agenda fields show a clear message
+[PASS] VI-30 Blank agenda fields do not insert a row
+[PASS] VI-31 Adding agenda to a cancelled visit redirects back
+[PASS] VI-32 Cancelled visits reject new agenda items with an error
+[PASS] VI-33 Cancelled visits do not receive agenda rows
+[PASS] VI-34 Adding agenda to a completed visit redirects back
+[PASS] VI-35 Completed visits reject new agenda items with an error
+[PASS] VI-36 Completed visits do not receive agenda rows
+[PASS] VI-37 Unknown visit status redirects back to the visit
+[PASS] VI-38 Unknown visit status shows a clear message
+[PASS] VI-39 Unknown visit status does not change the database
+[PASS] VI-40 Valid visit status update redirects back to the visit
+[PASS] VI-41 Valid visit status update is persisted
+[PASS] VI-42 Reopening a completed visit redirects back
+[PASS] VI-43 Completed visits cannot return to Scheduled
+[PASS] VI-44 Rejected transition leaves the visit Completed
+[PASS] VI-45 Updating a cancelled visit redirects back
+[PASS] VI-46 Cancelled visits cannot be marked Completed
+[PASS] VI-47 Rejected transition leaves the visit Cancelled
+[PASS] VI-48 Updating a nonexistent visit returns 404
+[PASS] VI-49 Partner professor can open their visit list
+[PASS] VI-50 Partner professor list shows visits under their agreements
+[PASS] VI-51 Partner professor list does not expose other professors' visits
+[PASS] VI-52 Partner professor can view the agenda of their own visit
+[PASS] VI-53 Partner professor sees agenda activities of their own visit
+[PASS] VI-54 Partner professor cannot view another professor's visit
+[PASS] VI-55 Partner professor can open the visit request form
+[PASS] VI-56 Request form only offers agreements of the professor's university
+[PASS] VI-57 Request form excludes agreements of other universities
+[PASS] VI-58 Request under another university's agreement is rejected with the form
+[PASS] VI-59 Cross-university request shows a clear message
+[PASS] VI-60 Visit request with a past start date is rejected
+[PASS] VI-61 Valid visit request redirects to the visit list
+[PASS] VI-62 Visit request redirects to /ProfessorVisits
+[PASS] VI-63 Requested visit row exists
+[PASS] VI-64 Requested visit stores Pending status, the professor and the agreement coordinator
+[PASS] VI-65 Coordinator can search visits for a date range
+[PASS] VI-66 Period search shows visits fully inside the range
+[PASS] VI-67 Period search includes visits that overlap the range boundaries
+[PASS] VI-68 Period search requires both dates
+[PASS] VI-69 Period search rejects an end date before the start date
+[PASS] VI-70 Empty period search explains that no visits were found
+[PASS] EXEC-01 Executions.sql created the three procedure-test agreements
+[PASS] EXEC-02 Executions.sql scheduled the procedure-test visit
+[PASS] EXEC-03 Executions.sql completed visit 2 with a follow-up report
+[PASS] EXEC-04 Executions.sql added the agenda item to visit 1

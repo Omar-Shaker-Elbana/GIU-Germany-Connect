@@ -24,6 +24,7 @@ $ProgressPreference = 'SilentlyContinue'
 # ---- paths / constants ------------------------------------------------------
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $root) { $root = (Get-Location).Path }
+$root = (Resolve-Path (Join-Path $root '..\..')).Path
 
 $webProj = Join-Path $root 'GIU_Germany_Connect_Web\GIU_Germany_Connect_Web.csproj'
 $webDir  = Join-Path $root 'GIU_Germany_Connect_Web'
@@ -755,7 +756,7 @@ Write-Host '=== 10. Student login and role authorisation ==='
 $r = Login-As 'ahmed.hassan@student.giu.example' $studentPass $studentJar
 Check-LoginOk 'ROLE-001' 'Seeded student logs in with the hashed password' $r
 $r = Http-Request -Path '/' -Jar $studentJar
-Check-Contains 'ROLE-002' 'Student home shows the student quick links' $r.Body 'Browse Applications'
+Check-Contains 'ROLE-002' 'Student home shows the student quick links' $r.Body 'Browse opportunities'
 Check-Contains 'ROLE-003' 'Student home shows the signed-in role' $r.Body '(Student)'
 
 $roleDenied = @(
@@ -2018,7 +2019,7 @@ if ($noted.Count -gt 0) {
 }
 
 # Save a machine-readable log
-$logPath = Join-Path $root 'full-scale-test-results.log'
+$logPath = Join-Path $root 'tests\tests_outputs\full-scale-test-results.log'
 $lines = @()
 $lines += "GIU Germany Connect full-scale test run"
 $lines += "Started context: $((Get-Date).ToString('s'))"

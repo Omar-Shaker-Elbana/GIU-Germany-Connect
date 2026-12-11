@@ -42,6 +42,7 @@ $ProgressPreference = 'SilentlyContinue'
 # ---- paths / constants ------------------------------------------------------
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $root) { $root = (Get-Location).Path }
+$root = (Resolve-Path (Join-Path $root '..\..')).Path
 
 $webProj = Join-Path $root 'GIU_Germany_Connect_Web\GIU_Germany_Connect_Web.csproj'
 $webDir  = Join-Path $root 'GIU_Germany_Connect_Web'
@@ -1886,7 +1887,7 @@ if ($KeepDb) {
 }
 
 # Save a machine-readable log in the project root
-$logPath = Join-Path $root 'comprehensive-project-test-results.log'
+$logPath = Join-Path $root 'tests\tests_outputs\comprehensive-project-test-results.log'
 $lines = @()
 $lines += "GIU Germany Connect comprehensive project acceptance test run"
 $lines += "Started context: $((Get-Date).ToString('s'))"
