@@ -1,13 +1,27 @@
+using GIU_Germany_Connect_Web.Data;
 using GIU_Germany_Connect_Web.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 
 namespace GIU_Germany_Connect_Web.Controllers
 {
     public class HomeController : Controller
     {
-        public IActionResult Index()
+        private readonly GIUGermanyConnectContext _context;
+
+        public HomeController(GIUGermanyConnectContext context)
         {
+            _context = context;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            var partners = await _context.Database
+                .SqlQuery<PartnerSummary>($"SELECT * FROM dbo.GetPartnerDashboard() ORDER BY PartnerUniversity")
+                .ToListAsync();
+
+            ViewBag.PartnerUniversities = partners;
             return View();
         }
 

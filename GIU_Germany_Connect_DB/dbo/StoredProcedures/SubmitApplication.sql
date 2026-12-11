@@ -6,9 +6,19 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF (SELECT COUNT(*) FROM Opportunity WHERE opp_id = @opp_id AND status = 'Open') = 0
+    IF NOT EXISTS (
+        SELECT 1
+        FROM Opportunity
+        WHERE opp_id = @opp_id
+          AND status = 'Open'
+          AND app_open_date IS NOT NULL
+          AND app_close_date IS NOT NULL
+          AND CAST(GETDATE() AS date) >= app_open_date
+          AND CAST(GETDATE() AS date) <= app_close_date
+    )
     BEGIN
-        SELECT CAST(0 AS bit) AS Success, 'Cannot submit application. Opportunity is not open.' AS Message;
+        SELECT CAST(0 AS bit) AS Success,
+               'Cannot submit application. The opportunity is not open for applications at this time (check its status and application period).' AS Message;
     END
     ELSE IF (SELECT COUNT(*) FROM Application WHERE student_id = @student_id AND opp_id = @opp_id) > 0
     BEGIN

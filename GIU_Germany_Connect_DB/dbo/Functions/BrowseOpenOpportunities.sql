@@ -12,7 +12,14 @@ RETURN
     FROM Opportunity o
     WHERE
         (@type = '__ALL__')
-        OR ((@type IS NULL OR o.type = @type) AND o.status = 'Open')
+        OR (
+            (@type IS NULL OR o.type = @type)
+            AND o.status = 'Open'
+            AND o.app_open_date IS NOT NULL
+            AND o.app_close_date IS NOT NULL
+            AND CAST(GETDATE() AS date) >= o.app_open_date
+            AND CAST(GETDATE() AS date) <= o.app_close_date
+        )
 );
 
 GO

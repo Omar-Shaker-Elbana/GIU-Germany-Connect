@@ -1,4 +1,4 @@
-@{
+﻿@{
     ViewData["Title"] = "Home";
     var role = Context.Session.GetString(DevSession.Role);
     var name = Context.Session.GetString(DevSession.DisplayName);
@@ -6,20 +6,11 @@
     var isStudent = role == DevSession.RoleStudent;
     var isStaff = role == DevSession.RoleCoordinator || role == DevSession.RoleTopicProvider;
     var isAdmin = role == DevSession.RoleAdmin;
+    var isPartnerProfessor = string.Equals(role, DevSession.RolePartnerProfessor, StringComparison.OrdinalIgnoreCase)
+                             || string.Equals(role, "Partner Professor", StringComparison.OrdinalIgnoreCase);
+    var isGiuAcademic = string.Equals(role, DevSession.RoleGiuAcademic, StringComparison.OrdinalIgnoreCase);
 
-    // Partner universities on the route board. "Code" is the German car-plate code of the city.
-    // Edit this list freely, or later load it from your PartnerUniversity table.
-    var route = new[]
-    {
-        (Code: "B",  Uni: "HTW Berlin",                   City: "Berlin"),
-        (Code: "B",  Uni: "HWR Berlin",                   City: "Berlin"),
-        (Code: "HN", Uni: "Hochschule Heilbronn",         City: "Heilbronn"),
-        (Code: "UL", Uni: "Technische Hochschule Ulm",    City: "Ulm"),
-        (Code: "K",  Uni: "Hochschule Köln",              City: "Köln"),
-        (Code: "M",  Uni: "Hochschule München",           City: "München"),
-        (Code: "MS", Uni: "FH Münster",                   City: "Münster"),
-        (Code: "OS", Uni: "Hochschule Osnabrück",         City: "Osnabrück")
-    };
+    var partners = ViewBag.PartnerUniversities as List<PartnerSummary> ?? new List<PartnerSummary>();
 }
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -55,6 +46,21 @@
                         <a class="gc-btn gc-btn-solid" asp-controller="Admin" asp-action="Index">Open admin tools</a>
                         <a class="gc-btn gc-btn-line" asp-controller="Courses" asp-action="Index">View courses</a>
                     }
+                    else if (isPartnerProfessor)
+                    {
+                        <a class="gc-btn gc-btn-solid" asp-controller="ProfessorVisits" asp-action="Index">My visits</a>
+                        <a class="gc-btn gc-btn-line" asp-controller="Research" asp-action="Index">Research projects</a>
+                    }
+                    else if (isGiuAcademic)
+                    {
+                        <a class="gc-btn gc-btn-solid" asp-controller="Research" asp-action="Index">Research projects</a>
+                        <a class="gc-btn gc-btn-line" asp-controller="ProfessorVisits" asp-action="Index">Professor visits</a>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(name))
+                    {
+                        <a class="gc-btn gc-btn-solid" asp-controller="Courses" asp-action="Index">View courses</a>
+                        <a class="gc-btn gc-btn-line" asp-controller="Account" asp-action="Profile">My profile</a>
+                    }
                     else
                     {
                         <a class="gc-btn gc-btn-solid" asp-controller="Account" asp-action="Login">Log in</a>
@@ -74,20 +80,31 @@
                     <p>GIU Cairo to Germany</p>
                 </div>
                 <div class="gc-board-cols" aria-hidden="true">
-                    <span>Code</span><span>University</span><span>City</span>
+                    <span>#</span><span>University</span><span>Status</span>
                 </div>
                 <ol class="gc-board-rows">
-                    @for (var i = 0; i < route.Length; i++)
+                    @if (partners.Count == 0)
                     {
-                        var r = route[i];
-                        <li style="--i:@(i)">
-                            <span class="gc-code">@r.Code</span>
-                            <span class="gc-uni">@r.Uni</span>
-                            <span class="gc-city">@r.City</span>
+                        <li style="--i:0">
+                            <span class="gc-code">-</span>
+                            <span class="gc-uni">No partner universities available yet.</span>
+                            <span class="gc-city"></span>
                         </li>
                     }
+                    else
+                    {
+                        @for (var i = 0; i < partners.Count; i++)
+                        {
+                            var p = partners[i];
+                            <li style="--i:@(i)">
+                                <span class="gc-code">@(i + 1)</span>
+                                <span class="gc-uni">@p.PartnerUniversity</span>
+                                <span class="gc-city">@p.ActiveAgreements agreement@(p.ActiveAgreements == 1 ? "" : "s")</span>
+                            </li>
+                        }
+                    }
                 </ol>
-                <p class="gc-board-foot">Codes are the German car-plate abbreviations of each city.</p>
+                <p class="gc-board-foot">Partner universities from the platform's partner records.</p>
             </div>
         </div>
     </section>
@@ -167,7 +184,19 @@
                 {
                     <a class="gc-btn gc-btn-solid" asp-controller="StudentApplications" asp-action="Eligible">See eligible opportunities</a>
                 }
-                else if (string.IsNullOrWhiteSpace(name))
+                else if (isPartnerProfessor)
+                {
+                    <a class="gc-btn gc-btn-solid" asp-controller="ProfessorVisits" asp-action="Index">My visits</a>
+                }
+                else if (isGiuAcademic)
+                {
+                    <a class="gc-btn gc-btn-solid" asp-controller="Research" asp-action="Index">Research projects</a>
+                }
+                else if (!string.IsNullOrWhiteSpace(name))
+                {
+                    <a class="gc-btn gc-btn-solid" asp-controller="Courses" asp-action="Index">View courses</a>
+                }
+                else
                 {
                     <a class="gc-btn gc-btn-solid" asp-controller="Account" asp-action="Login">Log in</a>
                 }

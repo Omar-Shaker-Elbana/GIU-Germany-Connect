@@ -7,6 +7,10 @@ RETURN
     SELECT o.*
     FROM Opportunity o
     WHERE o.status = 'Open'
+      AND o.app_open_date IS NOT NULL
+      AND o.app_close_date IS NOT NULL
+      AND CAST(GETDATE() AS date) >= o.app_open_date
+      AND CAST(GETDATE() AS date) <= o.app_close_date
       AND o.opp_id IN (SELECT opp_id
                        FROM Opp_Eligible_Program
                        WHERE program_id = (SELECT program_id
