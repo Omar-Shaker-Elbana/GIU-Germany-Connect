@@ -1,0 +1,613 @@
+﻿GIU Germany Connect full-scale test run
+Started context: 2026-12-10T20:42:02
+Passed=607 Failed=1 Defects=0 Notes=1 Total=608
+
+[PASS] BUILD-WEB Web project builds successfully
+[PASS] BUILD-WARN Build has no warnings other than the pre-existing NU1901 package advisories
+[NOTE] BUILD-NOTE Pre-existing package warnings remain :: 0 x NU1901 for  (6.12.1, low severity, pre-existing)
+[PASS] BUILD-SQL SQL database project builds successfully
+[PASS] DB-HTTP HTTP database deployed from Tables.sql + Insertions.sql
+[PASS] DB-EXEC Executions database deployed and Executions.sql ran without error
+[PASS] SQL-001 Seed/schema assertion: TABLES
+[PASS] SQL-002 Seed/schema assertion: PROCS
+[PASS] SQL-003 Seed/schema assertion: FUNCS
+[PASS] SQL-004 Seed/schema assertion: PEOPLE
+[PASS] SQL-005 Seed/schema assertion: STUDENTS
+[PASS] SQL-006 Seed/schema assertion: PROGRAMS
+[PASS] SQL-007 Seed/schema assertion: COURSES
+[PASS] SQL-008 Seed/schema assertion: SKILLS
+[PASS] SQL-009 Seed/schema assertion: OPPS
+[PASS] SQL-010 Seed/schema assertion: APPS
+[PASS] SQL-011 Seed/schema assertion: UNIS
+[PASS] SQL-012 Seed/schema assertion: AGREEMENTS
+[PASS] SQL-013 Seed/schema assertion: DEPTS
+[PASS] SQL-014 Seed/schema assertion: FACULTIES
+[PASS] SQL-015 Seed/schema assertion: THESIS
+[PASS] SQL-016 Seed/schema assertion: SHORT
+[PASS] SQL-017 Seed/schema assertion: MOBILITY
+[PASS] SQL-018 Seed/schema assertion: J_ELIG
+[PASS] SQL-019 Seed/schema assertion: J_PREREQ
+[PASS] SQL-020 Seed/schema assertion: J_SKILL
+[PASS] SQL-021 Seed/schema assertion: J_LANG
+[PASS] SQL-022 Seed/schema assertion: J_FIELD
+[PASS] SQL-023 Seed/schema assertion: ADMINS
+[PASS] SQL-024 Seed/schema assertion: GIU
+[PASS] SQL-025 Seed/schema assertion: TP
+[PASS] SQL-026 Seed/schema assertion: CR
+[PASS] SQL-027 Seed/schema assertion: PP
+[PASS] SQL-028 Seed/schema assertion: ACTIVE
+[PASS] SQL-029 Seed/schema assertion: SUSP
+[PASS] SQL-030 Seed/schema assertion: INACT
+[PASS] SQL-031 Seed/schema assertion: OPP_OPEN
+[PASS] SQL-032 Seed/schema assertion: OPP_CLOSED
+[PASS] SQL-033 Seed/schema assertion: THESIS_OPEN
+[PASS] SQL-034 Seed/schema assertion: SHORT_OPEN
+[PASS] SQL-035 Seed/schema assertion: MOB_OPEN
+[PASS] SQL-036 Seed/schema assertion: MOB_CLOSED
+[PASS] SQL-037 Seed/schema assertion: CAP1
+[PASS] SQL-038 Seed/schema assertion: CAP2
+[PASS] SQL-039 Seed/schema assertion: CAP5
+[PASS] SQL-040 Seed/schema assertion: CAP7
+[PASS] SQL-041 Seed/schema assertion: CAP11
+[PASS] SQL-042 Seed/schema assertion: ELIG1
+[PASS] SQL-043 Seed/schema assertion: ELIG2
+[PASS] SQL-044 Seed/schema assertion: CE_1_1
+[PASS] SQL-045 Seed/schema assertion: CE_1_2
+[PASS] SQL-046 Seed/schema assertion: CE_1_3
+[PASS] SQL-047 Seed/schema assertion: CE_1_5
+[PASS] SQL-048 Seed/schema assertion: CE_1_8
+[PASS] SQL-049 Seed/schema assertion: CE_2_1
+[PASS] SQL-050 Seed/schema assertion: CE_2_11
+[PASS] SQL-051 Seed/schema assertion: BROWSE_NULL
+[PASS] SQL-052 Seed/schema assertion: BROWSE_ALL
+[PASS] SQL-053 Seed/schema assertion: BROWSE_THESIS
+[PASS] SQL-054 Seed/schema assertion: BROWSE_SHORT
+[PASS] SQL-055 Seed/schema assertion: BROWSE_MOB
+[PASS] SQL-056 Seed/schema assertion: BROWSE_BOGUS
+[PASS] SQL-057 Seed/schema assertion: APPS1
+[PASS] SQL-058 Seed/schema assertion: APPS2
+[PASS] SQL-059 Seed/schema assertion: SUBMITTED13
+[PASS] SQL-060 Seed/schema assertion: SUBMITTED13_OPP
+[PASS] SQL-061 Seed/schema assertion: PROFILE1_NAME
+[PASS] SQL-062 Seed/schema assertion: PROFILE1_PROGRAM
+[PASS] SQL-063 Seed/schema assertion: PROFILE1_DEPT
+[PASS] SQL-064 Seed/schema assertion: PROFILE1_FACULTY
+[PASS] SQL-065 Seed/schema assertion: PINFO1_ROLE
+[PASS] SQL-066 Seed/schema assertion: PINFO9_ROLE
+[PASS] SQL-067 Seed/schema assertion: PINFO13_ROLE
+[PASS] SQL-068 Seed/schema assertion: PINFO14_ROLE
+[PASS] SQL-069 Seed/schema assertion: PINFO18_ROLE
+[PASS] SQL-070 Seed/schema assertion: PINFO18_COMPANY
+[PASS] SQL-071 Seed/schema assertion: COURSE1_CODE
+[PASS] SQL-072 Seed/schema assertion: COURSE1_TITLE
+[PASS] SQL-073 Seed/schema assertion: OPP5_TITLE
+[PASS] SQL-074 Seed/schema assertion: OPP11_TITLE
+[PASS] SQL-075 Seed/schema assertion: STUDENT1_COURSES
+[PASS] SQL-076 Seed/schema assertion: STUDENT1_SKILLS
+[PASS] EXEC-01 Executions.sql result: EXEC_TABLES
+[PASS] EXEC-02 Executions.sql result: EXEC_PROCS
+[PASS] EXEC-03 Executions.sql result: EXEC_FUNCS
+[PASS] EXEC-04 Executions.sql result: EXEC_PEOPLE
+[PASS] EXEC-05 Executions.sql result: EXEC_STUDENTS
+[PASS] EXEC-06 Executions.sql result: EXEC_PROGRAMS
+[PASS] EXEC-07 Executions.sql result: EXEC_COURSES
+[PASS] EXEC-08 Executions.sql result: EXEC_SKILLS
+[PASS] EXEC-09 Executions.sql result: EXEC_OPPS
+[PASS] EXEC-10 Executions.sql result: EXEC_APPS
+[PASS] EXEC-11 Executions.sql result: EXEC_UNIS
+[PASS] EXEC-12 Executions.sql result: EXEC_AGREEMENTS
+[PASS] EXEC-13 Executions.sql result: EXEC_DEPTS
+[PASS] EXEC-14 Executions.sql result: EXEC_FACULTIES
+[PASS] EXEC-15 Executions.sql result: EXEC_SUBMITTED13
+[PASS] EXEC-16 Executions.sql result: EXEC_ELIG1
+[PASS] AUTH-HASH Seeded hash format is 32-char salt + $ + 64-char SHA-256 (length 97)
+[PASS] AUTH-LEGACY Coordinator starts with a legacy plaintext password for upgrade testing
+[PASS] APP-START Disposable app instance started and homepage responds 200
+[PASS] ANON-001 GET / returns 200
+[PASS] ANON-002 Home page shows the product name
+[PASS] ANON-003 Anonymous home offers a login call-to-action
+[PASS] ANON-004 GET /Home/Privacy returns 200
+[PASS] ANON-005 Privacy page renders
+[PASS] ANON-006 GET /Home/Error returns 200
+[PASS] ANON-007 Error page renders
+[PASS] ANON-011 Anonymous ADMIN-INDEX redirects to login
+[PASS] ANON-012 Anonymous ADMIN-ADDSTUDENT redirects to login
+[PASS] ANON-013 Anonymous ADMIN-ADDGIU redirects to login
+[PASS] ANON-014 Anonymous ADMIN-ADDPP redirects to login
+[PASS] ANON-015 Anonymous ADMIN-ADDCR redirects to login
+[PASS] ANON-016 Anonymous ADMIN-VIEWPERSON redirects to login
+[PASS] ANON-017 Anonymous CAT-INDEX redirects to login
+[PASS] ANON-018 Anonymous CAT-ADDPROGRAM redirects to login
+[PASS] ANON-019 Anonymous CAT-ADDUNI redirects to login
+[PASS] ANON-020 Anonymous COURSES-INDEX redirects to login
+[PASS] ANON-021 Anonymous COURSES-CREATE redirects to login
+[PASS] ANON-022 Anonymous COURSES-DETAILS redirects to login
+[PASS] ANON-023 Anonymous OPP-INDEX redirects to login
+[PASS] ANON-024 Anonymous OPP-CREATE redirects to login
+[PASS] ANON-025 Anonymous OPP-DETAILS redirects to login
+[PASS] ANON-026 Anonymous OPP-EDIT redirects to login
+[PASS] ANON-027 Anonymous OPP-ADDELIG redirects to login
+[PASS] ANON-028 Anonymous APPS-INDEX redirects to login
+[PASS] ANON-029 Anonymous APPS-ELIGIBLE redirects to login
+[PASS] ANON-030 Anonymous APPS-DETAILS redirects to login
+[PASS] ANON-031 Anonymous APPS-MINE redirects to login
+[PASS] ANON-032 Anonymous PROFILE-INDEX redirects to login
+[PASS] ANON-033 Anonymous PROFILE-EDIT redirects to login
+[PASS] ANON-034 Anonymous PROFILE-COURSES redirects to login
+[PASS] ANON-035 Anonymous PROFILE-SKILLS redirects to login
+[PASS] ANON-036 Anonymous ACCOUNT-PROFILE redirects to login
+[PASS] REG-001 First-time setup allows GET /Account/RegisterAdmin
+[PASS] REG-002 Register page renders the registration form
+[PASS] REG-003 Empty admin registration is rejected with the form
+[PASS] REG-004 Empty admin registration explains required fields
+[PASS] REG-005 Valid first admin registration redirects to login
+[PASS] REG-006 Admin registration redirects to /Account/Login
+[PASS] REG-007 New admin person row was created
+[PASS] REG-008 Registered admin password is stored as a salted SHA-256 hash
+[PASS] REG-009 Registered admin has a System_Admin role row
+[PASS] REG-010 After first admin exists, anonymous registration redirects to login
+[PASS] LOGIN-001 Wrong password is rejected with the login form
+[PASS] LOGIN-002 Wrong password shows the invalid credentials message
+[PASS] LOGIN-003 Unknown email is rejected
+[PASS] LOGIN-004 Blank password is rejected
+[PASS] LOGIN-005 Suspended account cannot log in
+[PASS] LOGIN-006 Inactive account cannot log in
+[PASS] LOGIN-007 Admin logs in with a salted SHA-256 password
+[PASS] LOGIN-008 Admin login redirects to the home page
+[PASS] LOGIN-009 Home page shows the signed-in admin
+[PASS] LOGIN-010 Home page shows the Admin role
+[PASS] LOGIN-011 Admin can open the admin dashboard
+[PASS] LOGIN-012 Admin dashboard renders the management links
+[PASS] LOGIN-013 Admin can open the academic catalogue
+[PASS] LOGIN-014 A logged-in admin may open the register-admin page
+[PASS] LOGIN-015 Admin can open the account profile
+[PASS] LOGIN-016 Account profile shows the admin email
+[PASS] LOGIN-017 Account profile shows admin services
+[PASS] LOGIN-018 GET /Account/ProfilePicture redirects to /Account/Profile
+[PASS] LOGIN-019 Empty profile picture submission redirects back
+[PASS] LOGIN-020 Empty profile picture shows the validation message
+[PASS] LOGIN-021 Valid profile picture submission redirects back
+[PASS] LOGIN-022 Profile picture is saved in the database
+[PASS] LOGIN-023 Profile page shows the saved picture
+[PASS] LOGIN-024 Logout clears the session and redirects home
+[PASS] LOGIN-025 After logout the admin area requires login again
+[PASS] LOGIN-026 Admin can log in again after logout
+[PASS] ROLE-001 Seeded student logs in with the hashed password
+[FAIL] ROLE-002 Student home shows the student quick links :: missing text 'Browse Applications'
+[PASS] ROLE-003 Student home shows the signed-in role
+[PASS] ROLE-004 Student is forbidden from admin dashboard
+[PASS] ROLE-005 Student is forbidden from add student
+[PASS] ROLE-006 Student is forbidden from add GIU academic
+[PASS] ROLE-007 Student is forbidden from add partner professor
+[PASS] ROLE-008 Student is forbidden from add company representative
+[PASS] ROLE-009 Student is forbidden from view person
+[PASS] ROLE-010 Student is forbidden from catalogue admin
+[PASS] ROLE-011 Student is forbidden from add program
+[PASS] ROLE-012 Student is forbidden from add partner university
+[PASS] ROLE-013 Student is forbidden from create course
+[PASS] ROLE-014 Student is forbidden from register admin
+[PASS] ROLE-020 Student can browse the course catalogue
+[PASS] ROLE-021 Student catalogue has no Add course button
+[PASS] ROLE-022 Student /Opportunities redirects to StudentApplications
+[PASS] ROLE-023 Student opportunity details redirect to student details
+[PASS] ROLE-024 Student is intended to be forbidden from creating opportunities
+[PASS] STU-001 Admin can open the Add Student form
+[PASS] STU-002 Add Student form offers an unset language option
+[PASS] STU-003 Add Student form lists degree programs
+[PASS] STU-004 Add Student form has the CV field
+[PASS] STU-005 Empty Add Student submission is rejected
+[PASS] STU-006 Missing full name is reported
+[PASS] STU-007 Missing email is reported
+[PASS] STU-008 Missing password is reported
+[PASS] STU-009 Invalid student email is rejected
+[PASS] STU-010 Invalid email message is shown
+[PASS] STU-011 Semester 0 is rejected
+[PASS] STU-012 Semester 21 is rejected
+[PASS] STU-013 GPA above 5 is rejected
+[PASS] STU-014 Negative GPA is rejected
+[PASS] STU-015 Unknown language level is rejected
+[PASS] STU-016 Nonexistent program is rejected
+[PASS] STU-017 Invalid CV reference is rejected: \\server\share\cv.pdf
+[PASS] STU-018 Invalid CV reference is rejected: C:/cv.pdf
+[PASS] STU-019 Invalid CV reference is rejected: javascript:alert(1)
+[PASS] STU-020 Invalid CV reference is rejected: /var/cv.pdf
+[PASS] STU-021 Invalid CV reference is rejected: cv\my_cv.pdf
+[PASS] STU-022 Over-long CV reference is rejected
+[PASS] STU-023 Non-Latin student name is rejected
+[PASS] STU-024 Non-Latin text explains the VARCHAR limitation
+[PASS] STU-025 Duplicate email is rejected
+[PASS] STU-026 Duplicate student number is rejected
+[PASS] STU-027 Valid Add Student redirects to the admin dashboard
+[PASS] STU-028 Valid Add Student redirects to /Admin
+[PASS] STU-029 Exactly one person row was added
+[PASS] STU-030 New student person row exists with the posted data
+[PASS] STU-031 Add Student hashes the password (length 97)
+[PASS] STU-032 New student row stores semester, GPA, language, CV, program and Active status
+[PASS] STU-033 Add Student accepts a valid absolute CV URL
+[PASS] STU-034 CV reference is trimmed before storage
+[PASS] STU-035 Add Student accepts a blank CV
+[PASS] STU-036 Blank CV is stored as NULL
+[PASS] STU-037 First student without a student number can be created
+[PASS] STU-038 Omitted optional academic fields are stored as NULL
+[PASS] STU-039 Second student without a student number is rejected clearly
+[PASS] STU-040 Newly created student can log in
+[PASS] STU-041 Newly created student can open their profile
+[PASS] STU-042 New student profile shows the posted name
+[PASS] GIU-001 Admin can open the Add GIU Academic form
+[PASS] GIU-002 Add GIU Academic form is rendered
+[PASS] GIU-003 Valid GIU academic creation redirects to /Admin
+[PASS] GIU-004 GIU academic redirect target is /Admin
+[PASS] GIU-005 GIU academic person row exists
+[PASS] GIU-006 GIU academic role row stores rank and department
+[PASS] GIU-007 AddGIUAcademic stores a salted SHA-256 hash (length 97)
+[PASS] GIU-008 Duplicate GIU academic email is rejected
+[PASS] GIU-009 Duplicate GIU academic email shows the duplicate message
+[PASS] GIU-010 New GIU academic can log in (legacy plaintext)
+[PASS] GIU-011 Legacy GIU academic password is upgraded to a salted hash on login
+[PASS] GIU-012 New GIU academic resolves to the Coordinator role
+[PASS] PP-001 Admin can open the Add Partner Professor form
+[PASS] PP-002 Add Partner Professor form is rendered
+[PASS] PP-003 Valid partner professor creation redirects to /Admin
+[PASS] PP-004 Partner professor role row stores title and department
+[PASS] PP-005 AddPartnerProfessor stores a salted SHA-256 hash (length 97)
+[PASS] PP-006 Duplicate partner professor email is rejected
+[PASS] PP-007 Duplicate partner professor message is shown
+[PASS] PP-008 New partner professor can log in
+[PASS] PP-009 Partner professor password is upgraded on login
+[PASS] PP-010 Partner professor resolves to the PartnerProfessor role
+[PASS] CR-001 Admin can open the Add Company Representative form
+[PASS] CR-002 Add Company Representative form is rendered
+[PASS] CR-003 Valid company representative creation redirects to /Admin
+[PASS] CR-004 Company representative row stores company details
+[PASS] CR-005 AddCompanyRep stores a salted SHA-256 hash (length 97)
+[PASS] CR-006 Duplicate company representative email is rejected
+[PASS] CR-007 Duplicate company representative message is shown
+[PASS] CR-008 New company representative can log in
+[PASS] CR-009 Company representative password is upgraded on login
+[PASS] CR-010 Company representative resolves to the CompanyRep role
+[PASS] VP-001 Admin can view an existing person
+[PASS] VP-002 Person view shows the person name
+[PASS] VP-003 Person view shows the resolved Student role
+[PASS] VP-004 Person view offers the account status update form
+[PASS] VP-005 Viewing a missing person renders the page
+[PASS] VP-006 Missing person shows a clear message
+[PASS] VP-007 Updating account status redirects
+[PASS] VP-008 Account status redirects back to the person page
+[PASS] VP-009 Suspending a person updates the database
+[PASS] VP-010 Suspended student can no longer log in
+[PASS] VP-011 Reactivating account status redirects
+[PASS] VP-012 Reactivating a person updates the database
+[PASS] VP-013 Reactivated student can log in again
+[PASS] VP-014 Updating a missing person redirects
+[PASS] VP-015 Missing person update reports Person not found
+[PASS] CAT-001 Catalogue admin index renders
+[PASS] CAT-002 Catalogue index links Add degree program
+[PASS] CAT-003 Catalogue index links Add course
+[PASS] CAT-004 Catalogue index links Add partner university
+[PASS] CAT-005 Add Program form renders
+[PASS] CAT-006 Add Program form has the degree level field
+[PASS] CAT-007 Add Program form lists departments
+[PASS] CAT-008 Empty Add Program submission is rejected
+[PASS] CAT-009 Missing program name is reported
+[PASS] CAT-010 Missing degree level is reported
+[PASS] CAT-011 Missing department is reported
+[PASS] CAT-012 Invalid degree level is rejected
+[PASS] CAT-013 Zero credit hours are rejected
+[PASS] CAT-014 Over-limit credit hours are rejected
+[PASS] CAT-015 Nonexistent department is rejected
+[PASS] CAT-016 Duplicate program name in a department is rejected
+[PASS] CAT-017 Non-Latin program name is rejected
+[PASS] CAT-018 Valid program creation redirects back to the form
+[PASS] CAT-019 Program creation redirects to AddProgram
+[PASS] CAT-020 Exactly one program row was added
+[PASS] CAT-021 Program row stores all posted values
+[PASS] CAT-022 Duplicate program creation is rejected on a second attempt
+[PASS] CAT-023 Second duplicate program attempt shows the duplicate message
+[PASS] UNI-001 Add Partner University form renders
+[PASS] UNI-002 Add Partner University form has the status field
+[PASS] UNI-003 Add Partner University form lists status options
+[PASS] UNI-004 Empty partner university submission is rejected
+[PASS] UNI-005 Missing university name is reported
+[PASS] UNI-006 Missing country is reported
+[PASS] UNI-007 Missing city is reported
+[PASS] UNI-008 Invalid partnership status is rejected
+[PASS] UNI-009 Duplicate university name/country is rejected
+[PASS] UNI-010 Non-Latin university city is rejected
+[PASS] UNI-011 Valid partner university creation redirects back to the form
+[PASS] UNI-012 Partner university creation redirects to AddPartnerUniversity
+[PASS] UNI-013 Exactly one university row was added
+[PASS] UNI-014 University and Partner_University rows store all posted values
+[PASS] UNI-015 Duplicate partner university creation is rejected on a second attempt
+[PASS] UNI-016 Second duplicate university attempt shows the duplicate message
+[PASS] CRS-001 Admin can browse the course catalogue
+[PASS] CRS-002 Course catalogue shows the All courses panel
+[PASS] CRS-003 Course catalogue shows the course count
+[PASS] CRS-004 Admin course catalogue offers Add course
+[PASS] CRS-005 Course details page renders
+[PASS] CRS-006 Course details shows the course code
+[PASS] CRS-007 Course details shows the course title
+[PASS] CRS-008 Course details shows credit hours
+[PASS] CRS-009 Course details shows the level
+[PASS] CRS-010 Course details shows the program
+[PASS] CRS-011 Unknown course details returns 404
+[PASS] CRS-012 Course details without an id returns 404
+[PASS] CRS-013 Admin can open the Add Course form
+[PASS] CRS-014 Add Course form is rendered
+[PASS] CRS-015 Empty Add Course submission is rejected
+[PASS] CRS-016 Missing course code is reported
+[PASS] CRS-017 Missing course title is reported
+[PASS] CRS-018 Missing program is reported
+[PASS] CRS-019 Zero credit hours are rejected
+[PASS] CRS-020 Over-limit credit hours are rejected
+[PASS] CRS-021 Level 0 is rejected
+[PASS] CRS-022 Level 11 is rejected
+[PASS] CRS-023 Nonexistent program is rejected for a course
+[PASS] CRS-024 Duplicate course code is rejected
+[PASS] CRS-025 Non-Latin course title is rejected
+[PASS] CRS-026 Valid course creation redirects to the catalogue
+[PASS] CRS-027 Course creation redirects to /Courses
+[PASS] CRS-028 Exactly one course row was added
+[PASS] CRS-029 Course row stores all posted values
+[PASS] CRS-030 Duplicate course creation is rejected on a second attempt
+[PASS] CRS-031 Second duplicate course attempt shows the duplicate message
+[PASS] CRS-032 Course catalogue count reflects the added course
+[PASS] CRS-033 Coordinator can browse the course catalogue
+[PASS] CRS-034 Coordinator catalogue has no Add course button
+[PASS] PROF-000 Seeded student 1 is logged in again for profile tests
+[PASS] PROF-001 Student can open their profile
+[PASS] PROF-002 Profile shows the student name
+[PASS] PROF-003 Profile shows the program
+[PASS] PROF-004 Profile shows the department
+[PASS] PROF-005 Profile shows the faculty
+[PASS] PROF-006 Profile shows the seeded CV path
+[PASS] PROF-007 Profile navigation links to completed courses
+[PASS] PROF-008 Student can open the profile edit form
+[PASS] PROF-009 Edit form explains current academic information
+[PASS] PROF-010 Edit form pre-selects the seeded language level
+[PASS] PROF-011 Semester 0 is rejected by profile edit
+[PASS] PROF-012 Profile edit explains the semester range
+[PASS] PROF-013 Semester 21 is rejected by profile edit
+[PASS] PROF-014 Missing language level is rejected
+[PASS] PROF-015 Unknown language level is rejected by profile edit
+[PASS] PROF-016 Invalid CV is rejected by profile edit
+[PASS] PROF-017 Over-long CV is rejected by profile edit
+[PASS] PROF-018 Valid profile update redirects to the profile
+[PASS] PROF-019 Profile update redirects to /StudentProfile
+[PASS] PROF-020 Profile update persists semester, language level and CV
+[PASS] PROF-021 Profile renders an HTTP CV as an Open CV link
+[PASS] PROF-022 Profile links to the stored CV URL
+[PASS] PROF-023 Clearing the CV redirects to the profile
+[PASS] PROF-024 Clearing the CV stores NULL
+[PASS] PROF-025 Profile shows No CV added yet after clearing
+[PASS] PROF-026 Profile CV can be restored to a relative path
+[PASS] CC-001 Student can open completed courses
+[PASS] CC-002 Completed courses lists the seeded course 1
+[PASS] CC-003 Completed courses lists the seeded course 2
+[PASS] CC-004 Completed courses shows the seed count
+[PASS] CC-005 Completed courses has an add form
+[PASS] CC-006 Adding an already completed course redirects back
+[PASS] CC-007 Duplicate completed course shows the duplicate message
+[PASS] CC-008 Adding a nonexistent course redirects back
+[PASS] CC-009 Nonexistent course shows the invalid reference message
+[PASS] CC-010 Adding a new completed course redirects back
+[PASS] CC-011 Completed course row was inserted
+[PASS] CC-012 Completed courses page now lists course 3
+[PASS] CC-013 Completed courses page updates the count
+[PASS] CC-014 Adding CSEN301 makes the student eligible for opportunity 2
+[PASS] CC-015 Eligible list now includes the newly unlocked opportunity 2
+[PASS] CC-016 Re-adding the same completed course redirects back
+[PASS] CC-017 Re-adding the same course shows the duplicate message
+[PASS] SK-001 Student can open the skills page
+[PASS] SK-002 Skills page lists the seeded Python skill
+[PASS] SK-003 Skills page lists the seeded SQL skill
+[PASS] SK-004 Skills page shows the seed count
+[PASS] SK-005 Adding an existing skill redirects back
+[PASS] SK-006 Duplicate skill shows the duplicate message
+[PASS] SK-007 Adding a nonexistent skill redirects back
+[PASS] SK-008 Nonexistent skill shows the invalid reference message
+[PASS] SK-009 Adding a new skill redirects back
+[PASS] SK-010 Skill row was inserted
+[PASS] SK-011 Skills page now lists Java Programming
+[PASS] SK-012 Skills page updates the count
+[PASS] SK-013 Adding the final required skill redirects back
+[PASS] SK-014 Adding Machine Learning Basics makes the student eligible for opportunity 1
+[PASS] SK-015 Eligible list now includes opportunity 1
+[PASS] SK-016 Opportunity 8 becomes eligible once its prerequisite courses and skill are added
+[PASS] PROF-027 Admin is forbidden from the student profile
+[PASS] PROF-028 Admin is forbidden from editing a student profile
+[PASS] PROF-029 Admin is forbidden from completed courses
+[PASS] PROF-030 Admin is forbidden from skills
+[PASS] OPP-000 Seed topic provider logs in
+[PASS] OPP-001 Coordinator can list opportunities
+[PASS] OPP-002 Coordinator list offers Create New
+[PASS] OPP-003 Coordinator list shows a short program
+[PASS] OPP-004 Coordinator list shows a thesis
+[PASS] OPP-005 Coordinator list offers Edit/Status
+[PASS] OPP-006 Coordinator list offers Add Eligible Program
+[PASS] OPP-007 Coordinator can open a thesis detail page
+[PASS] OPP-008 Thesis details show thesis-specific information
+[PASS] OPP-009 Coordinator does not get the manage button on a thesis
+[PASS] OPP-010 Coordinator can open a short program detail page
+[PASS] OPP-011 Short program details show duration
+[PASS] OPP-012 Coordinator gets the manage button on a short program
+[PASS] OPP-013 Unknown opportunity detail returns 404
+[PASS] OPP-014 Opportunity detail without id returns 404
+[PASS] OPP-015 Topic provider can list their submitted topics
+[PASS] OPP-016 Provider list shows their submitted topic
+[PASS] OPP-017 Provider list does not show unrelated short programs
+[PASS] OPP-018 Provider list offers Create New
+[PASS] OPP-019 Provider can open their thesis details
+[PASS] OPP-020 Provider thesis details show thesis information
+[PASS] OPP-021 Provider gets the manage button on their thesis
+[PASS] OPP-022 Provider can view a short program detail page
+[PASS] OPP-023 Provider does not get the manage button on a short program
+[PASS] OPP-024 Admin can list all opportunities (management view)
+[PASS] OPP-025 Admin list has no Create New button
+[PASS] OPP-026 Admin is intended to be forbidden from creating opportunities
+[PASS] OPP-027 Coordinator can open the create-opportunity form
+[PASS] OPP-028 Coordinator form has short program fields
+[PASS] OPP-029 Coordinator form has mobility program fields
+[PASS] OPP-030 Provider can open the create-opportunity form
+[PASS] OPP-031 Provider form has thesis fields
+[PASS] OPP-032 Short program missing subtype fields is rejected
+[PASS] OPP-033 Short program validation explains the missing fields
+[PASS] OPP-034 Coordinator cannot create a thesis type
+[PASS] OPP-035 Coordinator type validation message is shown
+[PASS] OPP-036 Valid short program creation redirects to the list
+[PASS] OPP-037 Short program creation redirects to /Opportunities
+[PASS] OPP-038 Short program opportunity row exists
+[PASS] OPP-039 Short program opportunity stores type, status, capacity, mode and agreement
+[PASS] OPP-040 Short_Program subtype row stores the subtype fields
+[PASS] OPP-041 Valid mobility program creation redirects to the list
+[PASS] OPP-042 Mobility opportunity stores type, status, capacity, mode and agreement
+[PASS] OPP-043 Mobility_Program subtype row stores the subtype fields
+[PASS] OPP-044 Mobility program missing subtype fields is rejected
+[PASS] OPP-045 Mobility validation explains the missing fields
+[PASS] OPP-046 Valid thesis submission redirects to the provider list
+[PASS] OPP-047 Thesis opportunity row exists
+[PASS] OPP-048 Thesis opportunity stores type, status, capacity, mode and agreement
+[PASS] OPP-049 Thesis_Topic subtype row stores details and the session provider
+[PASS] OPP-050 Thesis without an agreement is rejected
+[PASS] OPP-051 Thesis validation explains the missing agreement
+[PASS] OPP-052 Thesis with a nonexistent supervisor is rejected with the form
+[PASS] OPP-053 Nonexistent supervisor message is shown
+[PASS] OPP-054 Thesis with a nonexistent co-supervisor is rejected with the form
+[PASS] OPP-055 Nonexistent co-supervisor message is shown
+[PASS] OPP-056 Rejected thesis submissions left no orphan opportunity rows
+[PASS] EDIT-001 Coordinator can open edit for a short program
+[PASS] EDIT-002 Short program edit page explains only status is editable
+[PASS] EDIT-003 Short program status update redirects to the list
+[PASS] EDIT-004 Short program status changes while other fields stay unchanged
+[PASS] EDIT-005 Short program can be reopened
+[PASS] EDIT-006 Provider can open edit for their thesis
+[PASS] EDIT-007 Thesis edit page shows the description field
+[PASS] EDIT-008 Thesis edit page does not show the read-only notice
+[PASS] EDIT-009 Thesis update redirects to the list
+[PASS] EDIT-010 Thesis edit persists status, description, capacity and close date
+[PASS] EDIT-011 Coordinator is intended to be forbidden from editing a thesis
+[PASS] EDIT-012 Editing an unknown opportunity returns 404
+[PASS] EDIT-013 Editing without an id returns 404
+[PASS] ELIG-001 Coordinator can open Add Eligible Program for a short program
+[PASS] ELIG-002 Add Eligible Program shows the opportunity title
+[PASS] ELIG-003 Add Eligible Program offers programs
+[PASS] ELIG-004 Coordinator can open Add Eligible Program for a thesis
+[PASS] ELIG-005 Topic provider is intended to be forbidden from Add Eligible Program
+[PASS] ELIG-006 Adding an eligible program redirects
+[PASS] ELIG-007 Adding an eligible program redirects to opportunity details
+[PASS] ELIG-008 Eligible program row was inserted
+[PASS] ELIG-009 Duplicate eligible program redirects with an error
+[PASS] ELIG-010 Duplicate eligible program returns to the form
+[PASS] ELIG-011 Duplicate eligible program did not create a second row
+[PASS] ELIG-012 Nonexistent eligible program redirects with an error
+[PASS] ELIG-013 Nonexistent eligible program returns to the form
+[PASS] ELIG-014 Nonexistent eligible program did not insert a row
+[PASS] ELIG-015 Adding a program to an unknown opportunity returns 404
+[PASS] APP-000 Seeded student 1 is logged in for application tests
+[PASS] BROWSE-001 Student can browse open opportunities
+[PASS] BROWSE-002 Browse page title is rendered
+[PASS] BROWSE-003 Browse page links eligible opportunities
+[PASS] BROWSE-004 Browse page links my applications
+[PASS] BROWSE-005 Browse page excludes closed thesis opportunity 4
+[PASS] BROWSE-006 Browse page lists open short program 5
+[PASS] BROWSE-007 Browse page filter has the All types option
+[PASS] BROWSE-008 Browse page has a Filter button
+[PASS] BROWSE-009 Thesis filter returns 200
+[PASS] BROWSE-010 Thesis filter shows an open thesis
+[PASS] BROWSE-011 Thesis filter excludes short programs
+[PASS] BROWSE-012 Short Program filter returns 200
+[PASS] BROWSE-013 Short Program filter shows a short program
+[PASS] BROWSE-014 Short Program filter excludes theses
+[PASS] BROWSE-015 Mobility Program filter returns 200
+[PASS] BROWSE-016 Mobility Program filter shows an open mobility program
+[PASS] BROWSE-017 Unknown type filter returns 200
+[PASS] BROWSE-018 Unknown type filter returns no opportunities
+[PASS] ELIGIBLE-001 Eligible opportunities page returns 200
+[PASS] ELIGIBLE-002 Eligible page explains the eligibility basis
+[PASS] ELIGIBLE-003 Eligible list includes opportunity 2
+[PASS] ELIGIBLE-004 Eligible list includes opportunity 5
+[PASS] ELIGIBLE-005 Eligible list includes opportunity 1
+[PASS] ELIGIBLE-006 Eligible set grew after profile additions
+[PASS] SDET-001 Student can view an already-applied opportunity
+[PASS] SDET-002 Details page shows the title
+[PASS] SDET-003 Details page shows the Requirements section
+[PASS] SDET-004 Already-applied opportunity shows the already-applied message
+[PASS] SDET-005 Already-applied opportunity has no Apply button
+[PASS] SDET-006 Student can view eligible opportunity 5
+[PASS] SDET-007 Short program details render the duration
+[PASS] SDET-008 Short program details render the location
+[PASS] SDET-009 Eligible, unapplied opportunity shows an Apply form
+[PASS] SDET-010 Eligible, unapplied opportunity has no already-applied message
+[PASS] SDET-011 Student can view a closed opportunity
+[PASS] SDET-012 Closed opportunity reports it is not open for applications
+[PASS] SDET-013 Closed opportunity has no Apply button
+[PASS] SDET-014 Student can view an ineligible open opportunity
+[PASS] SDET-015 Ineligible opportunity still shows an Apply button (procedure enforces eligibility)
+[PASS] SDET-016 Opportunity 9 details show the language requirement
+[PASS] SDET-017 Unknown opportunity details returns 404
+[PASS] SDET-018 Details without an id returns 404
+[PASS] SUBMIT-001 Duplicate application redirects to opportunity details
+[PASS] SUBMIT-002 Duplicate application redirects to /StudentApplications/Details/1
+[PASS] SUBMIT-003 Duplicate application message is displayed
+[PASS] SUBMIT-004 Duplicate application did not create a second row
+[PASS] SUBMIT-005 Closed opportunity submission redirects to details
+[PASS] SUBMIT-006 Closed opportunity message is displayed
+[PASS] SUBMIT-007 Closed opportunity application was not inserted
+[PASS] SUBMIT-008 Ineligible opportunity submission redirects to details
+[PASS] SUBMIT-009 Ineligibility message is displayed
+[PASS] SUBMIT-010 Ineligible application was not inserted
+[PASS] SUBMIT-011 Valid application redirects to MyApplications
+[PASS] SUBMIT-012 Valid application redirect target is /StudentApplications/MyApplications
+[PASS] SUBMIT-013 Exactly one application row was inserted
+[PASS] SUBMIT-014 New application stores opportunity, status and info
+[PASS] SUBMIT-015 My Applications shows the new opportunity
+[PASS] SUBMIT-016 Success message is rendered on My Applications
+[PASS] SUBMIT-017 My Applications renders the Withdraw button for a pending application
+[PASS] WITH-001 Withdrawing another student's application redirects to MyApplications
+[PASS] WITH-002 Withdraw redirect target is /StudentApplications/MyApplications
+[PASS] WITH-003 Withdrawing another student's application does not delete the row
+[PASS] WITH-004 Withdraw failure message is displayed
+[PASS] WITH-005 Withdrawing an accepted application redirects to MyApplications
+[PASS] WITH-006 Accepted application status is unchanged
+[PASS] WITH-007 Valid withdraw redirects to MyApplications
+[PASS] WITH-008 Withdrawn application is marked Withdrawn
+[PASS] WITH-009 Withdraw success message is displayed
+[PASS] WITH-010 Withdrawn application is listed with the Withdrawn status
+[PASS] WITH-011 Withdrawing an unknown application redirects to MyApplications
+[PASS] WITH-012 Unknown application withdraw reports a failure
+[PASS] STU2-001 Seeded student 2 logs in
+[PASS] STU2-002 Student 2 can view eligible opportunities
+[PASS] STU2-003 Student 2 eligibility set reflects completed courses and skills
+[PASS] STU2-004 Student 2 valid application redirects to MyApplications
+[PASS] STU2-005 Student 2 application was inserted
+[PASS] STU2-006 Student 2 My Applications shows the new application
+[PASS] STU2-007 Student 2 duplicate application message is displayed
+[PASS] APP-001 Coordinator is redirected to login from student applications
+[PASS] APP-002 Coordinator POST Apply is redirected to login
+[PASS] APP-003 Coordinator POST Withdraw is redirected to login
+[PASS] LEGACY-001 Legacy plaintext password is case-sensitive (wrong case rejected)
+[PASS] LEGACY-002 Legacy plaintext password logs in with the exact case
+[PASS] LEGACY-003 Legacy plaintext password is upgraded to a salted hash after login
+[PASS] LEGACY-004 Upgraded seeded coordinator resolves to Coordinator role
+[PASS] LEGACY-005 Upgraded hashed password still authenticates
+[PASS] LEGACY-006 Person 14 legacy password is case-sensitive (lowercase rejected)
+[PASS] LEGACY-007 Person 14 logs in with exact legacy password
+[PASS] LEGACY-008 Person 14 password is upgraded to a salted hash after login
+[PASS] LEGACY-009 Person 14 resolves to PartnerProfessor role (and not CompanyRep)
+[PASS] NEG-001 Student POST to /Courses/Create is forbidden
+[PASS] NEG-002 Forbidden course creation did not insert a row
+[PASS] NEG-003 Student POST to /Admin/AddStudent is forbidden
+[PASS] NEG-004 Coordinator is forbidden from admin dashboard
+[PASS] NEG-005 Topic provider is forbidden from student profile
+[PASS] NEG-006 Student is intended to be forbidden from Add Eligible Program
+[PASS] NEG-007 Admin can open another course details page
+[PASS] NEG-008 Course 2 details show Data Structures
+[PASS] NEG-009 Editing a nonexistent opportunity as provider returns 404
+[PASS] NEG-010 Add Eligible Program without id returns 404
+[PASS] NEG-011 Applying to a nonexistent opportunity redirects to details
+[PASS] NEG-012 Nonexistent opportunity apply redirects to details/99999
+[PASS] NEG-013 No application row was created for a nonexistent opportunity
+[PASS] DB-001 Exactly one admin row exists for the registered admin
+[PASS] DB-002 All explicitly-hashed accounts remain in salted-hash format
+[PASS] DB-003 Student 1 profile reflects final restored values
+[PASS] DB-004 Only the one registered admin exists
+[PASS] DB-005 All three test-created opportunities exist

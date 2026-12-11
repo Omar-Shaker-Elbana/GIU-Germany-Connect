@@ -1,0 +1,594 @@
+﻿GIU Germany Connect comprehensive project acceptance test run
+Started context: 2026-12-10T20:40:48
+Passed=585 Failed=5 Notes=0 Total=590
+
+[PASS] BUILD-001 Web project builds successfully
+[PASS] SRC-001 Project contains all 15 MVC controllers
+[PASS] SRC-002 Project contains all 58 model files
+[PASS] SRC-003 Project contains all 7 helper files
+[PASS] SRC-004 Project contains all 58 Razor views
+[PASS] SRC-005 Database project contains all 85 stored-procedure definitions
+[PASS] SRC-006 Database project contains all 49 table-valued functions
+[PASS] SRC-007 Program.cs registers MVC, sessions, EF Core, routing and authorization
+[PASS] SRC-008 Web project targets .NET 10 with EF Core SQL Server 10.0.15 and nullable enabled
+[PASS] SRC-009 Development connection string points at LocalDB (development database is never touched by tests)
+[PASS] SRC-010 Every expected controller file exists
+[PASS] SRC-011 Every controller action (66) is declared in its controller
+[PASS] SRC-012 Every expected Razor view exists
+[PASS] SRC-013 Navigation layout links to every component area
+[PASS] SRC-014 Every stored-procedure file contains a CREATE PROCEDURE definition
+[PASS] SRC-015 Every function file contains a CREATE FUNCTION definition
+[PASS] SRC-016 No application source file contains an unimplemented placeholder
+[PASS] SRC-017 Every expected domain/view model file exists
+[PASS] SRC-018 Every expected helper/attribute file exists
+[PASS] DB-001 HTTP database deployed from Tables.sql + Insertions.sql
+[PASS] DB-002 Executions database deployed and Executions.sql ran without error
+[PASS] DB-003 Deployed database contains all 85 stored procedures
+[PASS] DB-004 Deployed database contains all 49 user functions
+[PASS] DB-005 Every table in Tables.sql was created (67 real tables)
+[PASS] DB-006 Schema declares primary and foreign keys
+[PASS] DB-007 Insertions.sql seeded every expected row
+[PASS] DB-008 All 19 seeded accounts have a 32-char salt + SHA-256 hash (length 97)
+[PASS] DB-009 Seed accounts are Active except the two deliberate suspended/inactive students
+[PASS] DB-010 All database constraints are satisfied by the seed data
+[PASS] FIX-001 Controlled agreement fixtures were inserted
+[PASS] APP-001 Disposable app instance started and homepage responds 200
+[PASS] GEN-A01 First-time setup allows GET /Account/RegisterAdmin
+[PASS] GEN-A02 Registration page renders the admin form
+[PASS] GEN-A03 Empty admin registration is rejected with the form
+[PASS] GEN-A04 Empty admin registration explains the required fields
+[PASS] GEN-A05 Malformed admin email is rejected with a friendly validation message
+[PASS] GEN-A06 Over-long admin password is rejected instead of being silently truncated
+[PASS] GEN-A07 Valid first admin registration redirects to login
+[PASS] GEN-A08 Admin registration redirects to /Account/Login
+[PASS] GEN-A09 Registered admin person row exists
+[PASS] GEN-A10 Registered admin has a System_Admin role row
+[PASS] GEN-A11 Registered admin password is a salted SHA-256 hash (length 97)
+[PASS] GEN-A12 Registered admin can log in
+[PASS] GEN-A13 Home page shows the signed-in admin role
+[PASS] GEN-A14 Duplicate admin email is rejected with the form
+[PASS] GEN-A15 Duplicate admin email shows a clear message
+[PASS] GEN-A16 After the first admin exists, anonymous registration is redirected to login
+[PASS] GEN-B01 Admin can open the Add Student form
+[PASS] GEN-B02 Add Student form renders the CV field
+[PASS] GEN-B03 Admin can open the Add GIU Academic form
+[PASS] GEN-B04 Admin can open the Add Partner Professor form
+[PASS] GEN-B05 Admin can open the Add Company Representative form
+[PASS] GEN-B06 Empty Add Student submission is rejected
+[PASS] GEN-B07 Missing student name is reported
+[PASS] GEN-B08 Missing student email is reported
+[PASS] GEN-B09 Missing student password is reported
+[PASS] GEN-B10 Invalid student email is rejected
+[PASS] GEN-B11 Nonexistent student program is rejected
+[PASS] GEN-B12 Valid Add Student redirects to the admin dashboard
+[PASS] GEN-B13 Add Student redirects to /Admin
+[PASS] GEN-B14 New student person row exists
+[PASS] GEN-B15 New student stores all profile fields and Active status
+[PASS] GEN-B16 New student password is stored as a salted SHA-256 hash (length 97)
+[PASS] GEN-B17 Valid GIU academic creation redirects to /Admin
+[PASS] GEN-B18 GIU academic role row stores rank and department
+[PASS] GEN-B19 GIU academic password is hashed (length 97)
+[PASS] GEN-B20 Nonexistent GIU department is rejected
+[PASS] GEN-B21 Valid partner professor creation redirects to /Admin
+[PASS] GEN-B22 Partner professor role row stores title and department
+[PASS] GEN-B23 Valid company representative creation redirects to /Admin
+[PASS] GEN-B24 Company representative role row stores company details
+[PASS] GEN-B25 Non-Latin person name is rejected instead of being stored as question marks
+[PASS] GEN-B26 Newly created student can log in
+[PASS] GEN-B27 Student cannot open the admin dashboard
+[PASS] GEN-B28 Anonymous admin access redirects to login
+[PASS] GEN-C01 Seeded student logs in
+[PASS] GEN-C01R Seeded student logs in and the home page shows the signed-in identity
+[PASS] GEN-C02 Seeded coordinator logs in
+[PASS] GEN-C02R Seeded coordinator logs in and the home page shows the signed-in identity
+[PASS] GEN-C03 Seeded partner professor logs in
+[PASS] GEN-C03R Seeded partner professor logs in and the home page shows the signed-in identity
+[PASS] GEN-C04 Seeded company representative logs in
+[PASS] GEN-C04R Seeded company representative logs in and the home page shows the signed-in identity
+[PASS] GEN-C05 Seeded student session is ready for later checks
+[PASS] GEN-C06 Wrong password is rejected with the login form
+[PASS] GEN-C07 Wrong password shows the invalid credentials message
+[PASS] GEN-C08 Suspended account login is rejected
+[PASS] GEN-C09 Suspended account login explains the account state
+[PASS] GEN-C10 Logout redirects to the home page
+[PASS] GEN-C11 After logout the account area requires login again
+[PASS] GEN-D01 Admin can view an existing person
+[PASS] GEN-D02 Person view shows the person name and email
+[PASS] GEN-D03 Student view resolves the Student role
+[PASS] GEN-D04 Student view shows student-specific details
+[PASS] GEN-D05 Student view shows the program name
+[PASS] GEN-D06 GIU academic view shows the academic rank
+[PASS] GEN-D07 GIU academic view shows the department
+[PASS] GEN-D08 Partner professor view shows the Partner Professor role
+[PASS] GEN-D09 Partner professor view shows the partner department
+[PASS] GEN-D10 Company representative view shows the Company Representative role
+[PASS] GEN-D11 Company representative view shows company details
+[PASS] GEN-D12 Viewing a missing person renders the page
+[PASS] GEN-D13 Missing person shows a clear message
+[PASS] GEN-D14 Person search by name lists the matching person
+[PASS] GEN-E01 Suspending a person redirects back to the person page
+[PASS] GEN-E02 Suspending a person updates the database
+[PASS] GEN-E03 An existing session is invalidated when the account is suspended
+[PASS] GEN-E04 Suspended student cannot log back in
+[PASS] GEN-E05 Reactivating a person updates the database
+[PASS] GEN-E06 Reactivated student can log in again
+[PASS] GEN-E07 Invalid account status redirects back to the person page
+[PASS] GEN-E08 Invalid account status shows a clear message
+[PASS] GEN-E09 Admin self-suspension attempt redirects back
+[PASS] GEN-E10 Admin cannot suspend or deactivate their own account
+[PASS] GEN-E11 Self-suspension leaves the admin account active
+[PASS] GEN-E12 Updating a missing person redirects back
+[PASS] GEN-E13 Missing person update reports Person not found
+[PASS] GEN-P01 Student can open the account profile
+[PASS] GEN-P02 Profile page offers a profile picture upload
+[PASS] GEN-P03 Valid profile picture URL submission redirects back
+[PASS] GEN-P04 Profile picture URL is saved in the database
+[PASS] GEN-P05 Profile page renders the saved picture
+[PASS] GEN-P06 Invalid profile picture URL is rejected
+[PASS] GEN-P07 Invalid picture URL shows a clear message
+[PASS] GEN-P08 Invalid picture URL does not overwrite the stored picture
+[PASS] GEN-P09 Empty profile picture submission redirects back
+[PASS] GEN-P10 Empty profile picture shows the validation message
+[PASS] GEN-P11 PNG profile picture upload redirects back
+[PASS] GEN-P12 Uploaded PNG is stored under /Account/Avatar with a random file name
+[PASS] GEN-P13 Uploaded PNG file exists in App_Data/avatars
+[PASS] GEN-P14 Profile page shows the uploaded avatar
+[PASS] GEN-P15 Avatar endpoint serves the uploaded image to the owner
+[PASS] GEN-P16 Avatar endpoint requires authentication
+[PASS] GEN-P17 Non-image upload redirects back
+[PASS] GEN-P18 Non-image upload is rejected with a clear message
+[PASS] GEN-P19 Oversized image upload redirects back
+[PASS] GEN-P20 Oversized image upload is rejected with a clear message
+[PASS] AG-000 Second coordinator logs in for ownership checks
+[PASS] AG-01 Anonymous agreement access redirects to login
+[PASS] AG-02 Student cannot open the agreements area
+[PASS] AG-03 Coordinator can open the agreements index
+[PASS] AG-04 Agreements index lists seeded agreements
+[PASS] AG-05 Coordinator can open the create-agreement form
+[PASS] AG-06 Create form offers partner universities
+[PASS] AG-07 Agreement with end date before start date is rejected
+[PASS] AG-08 Invalid agreement dates show a clear message
+[PASS] AG-09 Agreement with zero seat quota is rejected
+[PASS] AG-10 Zero seat quota shows a clear validation message
+[PASS] AG-11 Agreement with a nonexistent partner university is rejected
+[PASS] AG-12 Nonexistent partner university shows a clear message
+[PASS] AG-13 Non-Latin agreement title is rejected instead of being stored as question marks
+[PASS] AG-14 Valid mobility agreement creation redirects to the index
+[PASS] AG-15 Agreement creation redirects to /Agreements
+[PASS] AG-16 New agreement row exists with Active status and the logged-in coordinator
+[PASS] AG-17 New agreement stores partner university, coordinator, title, scope and dates
+[PASS] AG-18 New agreement stores mobility-specific terms and seat quota
+[PASS] AG-19 Coordinator can open the agreement status form
+[PASS] AG-20 Status form shows the agreement title and current status
+[PASS] AG-21 Valid agreement status update redirects to the index
+[PASS] AG-22 Agreement status update is persisted
+[PASS] AG-23 Agreement status can be restored to Active
+[PASS] AG-24 Invalid agreement status is rejected with the form
+[PASS] AG-25 Invalid agreement status shows a clear message
+[PASS] AG-26 Invalid agreement status does not change the database
+[PASS] AG-27 Updating a nonexistent agreement is rejected
+[PASS] AG-29 A coordinator cannot update an agreement owned by another coordinator
+[PASS] AG-30 Coordinator can view agreements expiring within 30 days
+[PASS] AG-31 Expiring page reflects the requested window
+[PASS] AG-32 Expiring list uses the active agreement IDs, not titles (no duplicate-title leak)
+[PASS] AG-33 Terminated agreements are excluded from the expiring list
+[PASS] AG-34 Negative expiring window renders the page
+[PASS] AG-35 Negative expiring window shows a clear message
+[PASS] AG-36 Partner history page renders without a selection
+[PASS] AG-37 Partner history offers the university selector
+[PASS] AG-38 Partner history renders for a selected university
+[PASS] AG-39 Partner history lists agreements for TU Berlin
+[PASS] AG-40 Partner history lists the expired general MoU for TU Berlin
+[PASS] AG-41 Partner history lists opportunities carried out under the agreements
+[PASS] AG-42 Partner history lists professor visits carried out with the partner
+[PASS] AG-43 Partner history includes all visit records for the university
+[PASS] AG-44 Partner history is scoped to the selected university
+[PASS] AG-45 Partner history with a nonexistent university renders the page
+[PASS] AG-46 Nonexistent partner university shows a clear message
+[PASS] VI-01 Anonymous professor-visit access redirects to login
+[PASS] VI-02 Student cannot open the professor-visits area
+[PASS] VI-03 Coordinator can open the coordinated visits index
+[PASS] VI-04 Coordinator index lists their coordinated visits
+[PASS] VI-05 A coordinator cannot open another coordinator's visit details
+[PASS] VI-06 Coordinator can open their own visit details
+[PASS] VI-07 Visit details show the seeded agenda items
+[PASS] VI-08 Visit details show all seeded agenda items
+[PASS] VI-09 The status control represents the visit's actual status vocabulary (Planned)
+[PASS] VI-10 Coordinator can open the schedule-visit form
+[PASS] VI-11 Schedule form lists active agreements
+[PASS] VI-12 Visit with end date before start date is rejected
+[PASS] VI-13 Invalid visit dates show a clear message
+[PASS] VI-14 Visit with a past start date is rejected
+[PASS] VI-15 Visit under a non-active agreement is rejected
+[PASS] VI-16 Visit with a professor from another university is rejected
+[PASS] VI-17 Valid visit scheduling redirects to the index
+[PASS] VI-18 Visit scheduling redirects to /ProfessorVisits
+[PASS] VI-19 Scheduled visit row exists
+[PASS] VI-20 Scheduled visit stores status, coordinator, professor, agreement, dates and arrangements
+[PASS] VI-21 Duplicate visit scheduling is rejected with the form
+[PASS] VI-22 Duplicate visit shows a clear message
+[PASS] VI-23 Non-Latin visit purpose is rejected instead of being stored as question marks
+[PASS] VI-24 Adding a valid agenda item redirects back to the visit
+[PASS] VI-25 Agenda item is stored with an automatically assigned sequence number
+[PASS] VI-26 Visit details show the new agenda item
+[PASS] VI-27 Successful agenda addition shows a success message
+[PASS] VI-28 Blank agenda fields redirect back to the visit
+[PASS] VI-29 Blank agenda fields show a clear message
+[PASS] VI-30 Blank agenda fields do not insert a row
+[PASS] VI-31 Adding agenda to a cancelled visit redirects back
+[PASS] VI-32 Cancelled visits reject new agenda items with an error
+[PASS] VI-33 Cancelled visits do not receive agenda rows
+[PASS] VI-34 Adding agenda to a completed visit redirects back
+[PASS] VI-35 Completed visits reject new agenda items with an error
+[PASS] VI-36 Completed visits do not receive agenda rows
+[PASS] VI-37 Unknown visit status redirects back to the visit
+[PASS] VI-38 Unknown visit status shows a clear message
+[PASS] VI-39 Unknown visit status does not change the database
+[PASS] VI-40 Valid visit status update redirects back to the visit
+[PASS] VI-41 Valid visit status update is persisted
+[PASS] VI-42 Reopening a completed visit redirects back
+[PASS] VI-43 Completed visits cannot return to Scheduled
+[PASS] VI-44 Rejected transition leaves the visit Completed
+[PASS] VI-45 Updating a cancelled visit redirects back
+[PASS] VI-46 Cancelled visits cannot be marked Completed
+[PASS] VI-47 Rejected transition leaves the visit Cancelled
+[PASS] VI-48 Updating a nonexistent visit returns 404
+[PASS] VI-49 Partner professor can open their visit list
+[PASS] VI-50 Partner professor list shows visits under their agreements
+[PASS] VI-51 Partner professor list does not expose other professors' visits
+[PASS] VI-52 Partner professor can view the agenda of their own visit
+[PASS] VI-53 Partner professor sees agenda activities of their own visit
+[PASS] VI-54 Partner professor cannot view another professor's visit
+[PASS] VI-55 Partner professor can open the visit request form
+[PASS] VI-56 Request form only offers agreements of the professor's university
+[PASS] VI-57 Request form excludes agreements of other universities
+[PASS] VI-58 Request under another university's agreement is rejected with the form
+[PASS] VI-59 Cross-university request shows a clear message
+[PASS] VI-60 Visit request with a past start date is rejected
+[PASS] VI-61 Valid visit request redirects to the visit list
+[PASS] VI-62 Visit request redirects to /ProfessorVisits
+[PASS] VI-63 Requested visit row exists
+[PASS] VI-64 Requested visit stores Pending status, the professor and the agreement coordinator
+[PASS] VI-65 Coordinator can search visits for a date range
+[PASS] VI-66 Period search shows visits fully inside the range
+[PASS] VI-67 Period search includes visits that overlap the range boundaries
+[PASS] VI-68 Period search requires both dates
+[PASS] VI-69 Period search rejects an end date before the start date
+[PASS] VI-70 Empty period search explains that no visits were found
+[PASS] C1-000 Topic-provider fixture account logs in
+[PASS] C1-001 Anonymous catalogue access redirects to login
+[PASS] C1-002 Student cannot open the catalogue admin area
+[PASS] C1-003 Coordinator cannot open the catalogue admin area
+[PASS] C1-004 Admin can open the catalogue landing page
+[PASS] C1-005 Catalogue landing page links all three catalogue tasks
+[PASS] C1-006 Admin can open the add-program form
+[PASS] C1-007 Add-program form lists departments
+[PASS] C1-008 Duplicate program name in the same department is rejected
+[PASS] C1-009 Duplicate program shows a clear message
+[PASS] C1-010 Program with a nonexistent department is rejected
+[PASS] C1-011 Nonexistent department shows a clear message
+[PASS] C1-012 Non-Latin program name is rejected instead of being stored as question marks
+[PASS] C1-013 Valid program creation redirects back to the form
+[PASS] C1-014 Program creation redirects to AddProgram
+[PASS] C1-015 New program row exists
+[PASS] C1-016 New program stores degree level, credit hours, description and department
+[PASS] C1-017 Successful program creation shows a success message
+[PASS] C1-018 Admin can open the add-partner-university form
+[PASS] C1-019 Add-university form renders the partnership status selector
+[PASS] C1-020 Duplicate partner university is rejected
+[PASS] C1-021 Duplicate university shows a clear message
+[PASS] C1-022 Valid partner university creation redirects back to the form
+[PASS] C1-023 Partner university creation redirects to AddPartnerUniversity
+[PASS] C1-024 New university row exists
+[PASS] C1-025 New university stores country, city and description
+[PASS] C1-026 New partner university stores status and contact information
+[PASS] C1-027 Successful university creation shows a success message
+[PASS] C1-028 Student POST to add a program is forbidden
+[PASS] C1-029 Anonymous POST to add a program redirects to login
+[PASS] C1-030 Anonymous course access redirects to login
+[PASS] C1-031 Student can browse the course catalogue
+[PASS] C1-032 Student catalogue explains the program filter
+[PASS] C1-033 Student sees courses from their own program
+[PASS] C1-034 Student does not see courses from another program
+[PASS] C1-035 Admin can browse the full course catalogue
+[PASS] C1-036 Admin catalogue includes courses from every program
+[PASS] C1-037 Admin catalogue offers the add-course action
+[PASS] C1-038 Non-student roles see the full catalogue
+[PASS] C1-039 Student can open course details
+[PASS] C1-040 Course details show the course code and title
+[PASS] C1-041 Missing course details return 404
+[PASS] C1-042 Course details without an id return 404
+[PASS] C1-043 Student cannot open the add-course form
+[PASS] C1-044 Anonymous add-course access redirects to login
+[PASS] C1-045 Admin can open the add-course form
+[PASS] C1-046 Add-course form lists programs
+[PASS] C1-047 Course with a nonexistent program is rejected
+[PASS] C1-048 Nonexistent program shows a clear message
+[PASS] C1-049 Course with a duplicate code is rejected
+[PASS] C1-050 Duplicate course code shows a clear message
+[PASS] C1-051 Valid course creation redirects to the catalogue
+[PASS] C1-052 Course creation redirects to /Courses
+[PASS] C1-053 New course row exists
+[PASS] C1-054 New course stores code, title, credit hours, level and program
+[PASS] C1-055 Successful course creation shows a success message
+[PASS] C1-056 Student POST to add a course is forbidden
+[PASS] C1-057 Anonymous student-profile access redirects to login
+[PASS] C1-058 Coordinator cannot open the student profile area
+[PASS] C1-059 Student can open their profile
+[PASS] C1-060 Profile shows the signed-in student
+[PASS] C1-061 Profile resolves the program, department and faculty
+[PASS] C1-062 Profile shows the completed-profile data
+[PASS] C1-063 Student can open the profile update form
+[PASS] C1-064 Profile update form renders the language level choices
+[PASS] C1-065 Invalid language level is rejected with the form
+[PASS] C1-066 Invalid language level shows a clear message
+[PASS] C1-067 Valid profile update redirects to the profile
+[PASS] C1-068 Profile update redirects to /StudentProfile
+[PASS] C1-069 Profile update persists semester, language level and CV
+[PASS] C1-070 Successful profile update shows a success message
+[PASS] C1-071 Profile update can restore the seeded semester and language level
+[PASS] C1-072 Student can open the completed-courses page
+[PASS] C1-073 Completed courses show the program filter note
+[PASS] C1-074 Completed courses list the seeded completed courses
+[PASS] C1-075 Recording a completed course redirects back to the list
+[PASS] C1-076 Completed course is stored for the student
+[PASS] C1-077 Successful course record shows a success message
+[PASS] C1-078 Recording a duplicate completed course redirects back
+[PASS] C1-079 Duplicate completed course shows a clear message
+[PASS] C1-080 Recording a nonexistent completed course redirects back
+[PASS] C1-081 Nonexistent completed course shows a clear message
+[PASS] C1-082 Student can open the skills page
+[PASS] C1-083 Skills page lists the seeded skills
+[PASS] C1-084 Adding a skill redirects back to the list
+[PASS] C1-085 Skill is stored for the student
+[PASS] C1-086 Successful skill addition shows a success message
+[PASS] C1-087 Adding a duplicate skill redirects back
+[PASS] C1-088 Duplicate skill shows a clear message
+[PASS] C1-089 Adding a nonexistent skill redirects back
+[PASS] C1-090 Nonexistent skill shows a clear message
+[PASS] C1-091 Anonymous opportunity access redirects to login
+[PASS] C1-092 Students are sent to the student application browser
+[PASS] C1-093 Coordinator can open the management opportunity list
+[PASS] C1-094 Management list includes seeded opportunities
+[PASS] C1-095 Management list offers the eligible-program action
+[PASS] C1-096 Coordinator can open the create-opportunity form
+[PASS] C1-097 Coordinator create form offers program types
+[PASS] C1-098 Coordinator cannot create a thesis through the coordinator form
+[PASS] C1-099 Coordinator type restriction shows a clear message
+[PASS] C1-100 Short program without its required details is rejected
+[PASS] C1-101 Opportunity without dates is rejected
+[PASS] C1-102 Opportunity with zero capacity is rejected
+[PASS] C1-103 Opportunity with a close date before the open date is rejected
+[PASS] C1-104 Valid short-program creation redirects to the list
+[PASS] C1-105 Short-program creation redirects to /Opportunities
+[PASS] C1-106 Short-program opportunity row exists
+[PASS] C1-107 Short program stores type, status, dates, capacity, location mode and agreement
+[PASS] C1-108 Short program stores its duration, location, arrangements and host university
+[PASS] C1-109 Valid mobility-program creation redirects to the list
+[PASS] C1-110 Mobility-program opportunity row exists
+[PASS] C1-111 Mobility program stores type, status and agreement
+[PASS] C1-112 Mobility program stores its type, duration and universities
+[PASS] C1-113 Successful short-program creation shows a success message
+[PASS] C1-114 Successful mobility-program creation shows a success message
+[PASS] C1-115 Topic provider can open the create-opportunity form
+[PASS] C1-116 Topic provider create form offers the thesis type
+[PASS] C1-117 Thesis with a nonexistent supervisor is rejected
+[PASS] C1-118 Valid thesis-topic creation redirects to the list
+[PASS] C1-119 Thesis-topic creation redirects to /Opportunities
+[PASS] C1-120 Thesis opportunity row exists
+[PASS] C1-121 Topic-provider type is forced to Thesis regardless of the submitted type
+[PASS] C1-122 Thesis topic stores the provider, supervisor, co-supervisor and requirement details
+[PASS] C1-123 Topic provider can open their submitted-topic list
+[PASS] C1-124 Topic provider list shows the newly submitted topic
+[PASS] C1-125 Topic provider list shows a success message after creation
+[PASS] C1-126 Coordinator can open details of a manageable opportunity
+[PASS] C1-127 Coordinator details offer status editing and eligible-program management
+[PASS] C1-128 Student opportunity details redirect to the application details page
+[PASS] C1-129 Coordinator can still read a thesis they do not manage
+[PASS] C1-130 Opportunity details show the thesis title
+[PASS] C1-131 Missing opportunity details return 404
+[PASS] C1-132 Anonymous opportunity details redirect to login
+[PASS] C1-133 Topic provider can open their own thesis details
+[PASS] C1-134 Topic-provider details offer the thesis edit action
+[PASS] C1-135 Coordinator cannot edit a thesis topic
+[PASS] C1-136 Student cannot edit an opportunity
+[PASS] C1-137 Anonymous opportunity edit redirects to login
+[PASS] C1-138 Coordinator can open the edit form for a short program
+[PASS] C1-139 Edit form renders the opportunity controls
+[FAIL] C1-140 Topic provider can open the edit form for a thesis :: expected HTTP 200, actual HTTP 500
+[FAIL] C1-141 Topic-provider thesis update redirects to the list :: expected HTTP 302, actual HTTP 400
+[FAIL] C1-142 Thesis update redirects to /Opportunities :: expected Location containing '/Opportunities', actual ''
+[FAIL] C1-143 Thesis update persists status, description, capacity and close date :: expected 'Open|5|2027-01-31|C1 updated thesis description', actual 'Open|1|2027-03-10|C1 thesis description'
+[FAIL] C1-144 Successful thesis update shows a success message :: missing text 'Thesis topic updated.'
+[PASS] C1-145 Topic provider cannot edit a short program
+[PASS] C1-146 Coordinator can open the eligible-program form
+[PASS] C1-147 Eligible-program form lists degree programs
+[PASS] C1-148 Student cannot manage eligible programs
+[PASS] C1-149 Anonymous eligible-program access redirects to login
+[PASS] C1-150 Duplicate eligible program redirects back to the form
+[PASS] C1-151 Duplicate eligible program redirects to the matching form
+[PASS] C1-152 Duplicate eligible program shows a clear message
+[PASS] C1-153 Valid eligible program redirects to the opportunity details
+[PASS] C1-154 Eligible-program creation redirects to details
+[PASS] C1-155 Eligible program is stored for the opportunity
+[PASS] C1-156 Adding an eligible program to a missing opportunity returns 404
+[PASS] C3-001 Anonymous application browsing redirects to login
+[PASS] C3-002 Student can browse open opportunities
+[PASS] C3-003 Browse page renders the open-opportunity heading
+[PASS] C3-004 Browse page lists thesis opportunities
+[PASS] C3-005 Browse page lists short programs
+[PASS] C3-006 Type filter returns the browse page
+[PASS] C3-007 Type filter keeps thesis opportunities
+[PASS] C3-008 Type filter hides short programs
+[PASS] C3-009 Anonymous eligible-opportunity access redirects to login
+[PASS] C3-010 Student can open the eligible-opportunity list
+[PASS] C3-011 Eligible list explains how eligibility is decided
+[PASS] C3-012 Eligible list includes a matching short program
+[PASS] C3-013 Eligible list includes a matching thesis
+[PASS] C3-014 Eligible list excludes opportunities for other programs
+[PASS] C3-015 Anonymous opportunity details redirect to login
+[PASS] C3-016 Student can open an opportunity detail page
+[PASS] C3-017 Opportunity details show the selected opportunity
+[PASS] C3-018 Opportunity details offer the apply form
+[PASS] C3-019 Missing opportunity details return 404
+[PASS] C3-020 Opportunity details without an id return 404
+[PASS] C3-021 Duplicate application redirects back to the opportunity
+[PASS] C3-022 Duplicate application redirects to details
+[PASS] C3-023 Duplicate application shows the stored application state
+[PASS] C3-024 Duplicate application is refused by the database procedure
+[PASS] C3-025 Duplicate application shows a clear message
+[PASS] C3-026 Ineligible application redirects back to the opportunity
+[PASS] C3-027 Ineligible application redirects to the matching details page
+[PASS] C3-028 Ineligible application shows the eligibility message
+[PASS] C3-029 Valid application redirects to the application list
+[PASS] C3-030 Valid application redirects to MyApplications
+[PASS] C3-031 Submitted application row exists
+[PASS] C3-032 Submitted application is stored as pending with its note
+[PASS] C3-033 Student can open the application list
+[PASS] C3-034 Application list shows the success message
+[PASS] C3-035 Application list shows the new opportunity
+[PASS] C3-036 Application list also shows earlier applications
+[PASS] C3-037 Withdrawing a pending application redirects back to the list
+[PASS] C3-038 Withdraw redirects to MyApplications
+[PASS] C3-039 Withdrawn application status is persisted
+[PASS] C3-040 Successful withdrawal shows a clear message
+[PASS] C3-041 Withdrawing the same application again redirects back
+[PASS] C3-042 Repeated withdrawal shows the unavailable message
+[PASS] C3-043 Withdrawing another student application redirects back
+[PASS] C3-044 Withdrawal is scoped to the signed-in student
+[PASS] C4-001 Anonymous selection access is unauthorized
+[PASS] C4-002 Student selection access is unauthorized
+[PASS] C4-003 Coordinator can open the selection page
+[PASS] C4-004 Selection page renders its heading
+[PASS] C4-005 Selection page asks for an opportunity when no id is supplied
+[PASS] C4-006 Coordinator can view applications for an opportunity
+[PASS] C4-007 Application list shows the selected opportunity
+[PASS] C4-008 Application list shows the pending applicant
+[PASS] C4-009 Missing selection opportunity returns 404
+[PASS] C4-010 Interview without a location redirects back
+[PASS] C4-011 Interview without a location shows the validation message
+[PASS] C4-012 Overlong interview location redirects back
+[PASS] C4-013 Overlong interview location shows the validation message
+[PASS] C4-014 Past interview date redirects back
+[PASS] C4-015 Past interview date shows the future-date message
+[PASS] C4-016 Interview for a decided application redirects back
+[PASS] C4-017 Decided application cannot be scheduled
+[PASS] C4-018 Interview for a missing application returns 404
+[PASS] C4-019 Valid interview scheduling redirects back
+[PASS] C4-020 Scheduled interview row is stored
+[PASS] C4-021 Successful interview scheduling shows a message
+[PASS] C4-022 Duplicate interview slot redirects back
+[PASS] C4-023 Duplicate interview slot shows the conflict message
+[PASS] C4-024 Student cannot schedule an interview
+[PASS] C4-025 Invalid decision status returns HTTP 400
+[PASS] C4-026 Decision on a decided application redirects back
+[PASS] C4-027 Decision on a decided application shows the pending message
+[PASS] C4-028 Accepting a pending application redirects back
+[PASS] C4-029 Accepted decision is stored
+[PASS] C4-030 Successful acceptance shows a message
+[PASS] C4-031 Rejecting a pending application redirects back
+[PASS] C4-032 Rejected decision is stored
+[PASS] C4-033 Successful rejection shows a message
+[PASS] C4-034 Participation with reversed dates redirects back
+[PASS] C4-035 Reversed participation dates show the date message
+[PASS] C4-036 Participation for a rejected application redirects back
+[PASS] C4-037 Rejected application cannot create a participation
+[PASS] C4-038 Participation for an existing record redirects back
+[PASS] C4-039 Existing participation shows the duplicate message
+[PASS] C4-040 Accepting the participation candidate redirects back
+[PASS] C4-041 Valid participation creation redirects back
+[PASS] C4-042 Participation row and its mobility record are stored
+[PASS] C4-043 Successful participation creation shows a message
+[PASS] C4-044 Student cannot create a participation
+[PASS] C4-045 Anonymous interview access is unauthorized
+[PASS] C4-046 Coordinator cannot open the student interview list
+[PASS] C4-047 Student can open the interview list
+[PASS] C4-048 Interview list shows the student interview
+[PASS] C4-049 Anonymous participation access is unauthorized
+[PASS] C4-050 Coordinator cannot open the student participation list
+[PASS] C4-051 Student can open the participation list
+[PASS] C4-052 Participation list shows the student exchange
+[PASS] C5-001 Anonymous research access is unauthorized
+[PASS] C5-002 Student research access is unauthorized
+[PASS] C5-003 Coordinator can open their research projects
+[PASS] C5-004 Coordinator research page renders its heading
+[PASS] C5-005 Coordinator research list shows a led project
+[PASS] C5-006 Coordinator research list shows a co-investigated project
+[PASS] C5-006A Partner-professor research fixture logs in
+[PASS] C5-007 Partner professor can open the research collaboration page
+[PASS] C5-008 Partner page renders its heading
+[PASS] C5-009 Partner page lists the project they joined
+[PASS] C5-010 Partner page lists available projects
+[PASS] C5-011 Coordinator can open the create-project form
+[PASS] C5-012 Create-project form explains the principal-investigator role
+[PASS] C5-013 Partner professor cannot create a research project
+[PASS] C5-014 Student cannot create a research project
+[PASS] C5-015 Research project with reversed dates stays on the form
+[PASS] C5-016 Reversed research dates show a clear message
+[PASS] C5-017 Research project with a missing agreement stays on the form
+[PASS] C5-018 Missing research agreement shows a clear message
+[PASS] C5-019 Valid research project creation redirects to the project list
+[PASS] C5-020 Research creation redirects to /Research
+[PASS] C5-021 New research project is stored with its agreement
+[PASS] C5-022 Creator is recorded as principal investigator
+[PASS] C5-023 Successful research creation shows a message
+[PASS] C5-024 Research project list shows the new project
+[PASS] C5-025 Joining without a role redirects back
+[PASS] C5-026 Missing project role shows a clear message
+[PASS] C5-027 Joining with an overlong role redirects back
+[PASS] C5-028 Overlong project role shows a clear message
+[PASS] C5-029 Joining a missing project redirects back
+[PASS] C5-030 Missing project shows the unavailable message
+[PASS] C5-031 Joining an already joined project redirects back
+[PASS] C5-032 Duplicate project join shows a clear message
+[PASS] C5-033 Valid project join redirects back
+[PASS] C5-034 Project membership is stored with the chosen role
+[PASS] C5-035 Successful project join shows a message
+[PASS] C5-036 Student cannot join a research project
+[PASS] C5-037 Coordinator cannot join a research project through the partner action
+[PASS] C5-038 Anonymous notification access redirects to login
+[PASS] C5-039 Student can open their notification inbox
+[PASS] C5-040 Inbox shows read notifications
+[PASS] C5-041 Inbox shows unread notifications
+[PASS] C5-042 Unread filter returns the inbox
+[PASS] C5-043 Unread filter keeps unread notifications
+[PASS] C5-044 Unread filter hides read notifications
+[PASS] C5-045 Marking a notification as read redirects to the inbox
+[PASS] C5-046 Notification read status is persisted
+[PASS] C5-047 Successful read shows a clear message
+[PASS] C5-048 Re-reading a notification redirects back
+[PASS] C5-049 Re-reading an already-read notification remains idempotent
+[PASS] C5-050 Reading another person notification redirects back
+[PASS] C5-051 Notification reads are scoped to the recipient
+[PASS] C5-052 Anonymous notification read is unauthorized
+[PASS] C5-053 Student cannot open the send-notification form
+[PASS] C5-054 Anonymous send-notification access is unauthorized
+[PASS] C5-055 Admin can open the send-notification form
+[PASS] C5-056 Send form renders the recipient list
+[PASS] C5-057 Invalid notification stays on the form
+[PASS] C5-058 Missing notification recipient is reported
+[PASS] C5-059 Missing notification message is reported
+[PASS] C5-060 Missing notification category is reported
+[PASS] C5-061 Invalid notification urgency is reported
+[PASS] C5-062 Valid notification send redirects to the inbox
+[PASS] C5-063 Send redirects to /Notifications
+[PASS] C5-064 Sent notification is stored for the recipient
+[PASS] C5-065 Successful send shows a clear message
+[PASS] C5-066 Student cannot send a notification
+[PASS] C5-067 Anonymous partner report is unauthorized
+[PASS] C5-068 Student partner report is unauthorized
+[PASS] C5-068A Coordinator-without-cooperation fixture logs in
+[PASS] C5-069 Coordinator without cooperation duties cannot open the partner report
+[PASS] C5-070 Cooperation coordinator can open the partner report
+[PASS] C5-071 Partner report renders its heading
+[PASS] C5-072 Partner report lists partner universities
+[PASS] C5-073 Anonymous fill-rate report is unauthorized
+[PASS] C5-074 Student fill-rate report is unauthorized
+[PASS] C5-075 Coordinator can open the fill-rate report
+[PASS] C5-076 Fill-rate report renders its heading
+[PASS] C5-077 Fill-rate report lists an open opportunity
+[PASS] C5-078 Every coordinator can open the fill-rate report
+[PASS] EXEC-01 Executions.sql created the three procedure-test agreements
+[PASS] EXEC-02 Executions.sql scheduled the procedure-test visit
+[PASS] EXEC-03 Executions.sql completed visit 2 with a follow-up report
+[PASS] EXEC-04 Executions.sql added the agenda item to visit 1

@@ -25,6 +25,7 @@ SchemaComparison.xml
 *.mdf
 *.ldf
 *.log
+!tests/tests_outputs/*.log
 
 # Local configuration and secrets
 .env
