@@ -2806,14 +2806,9 @@ RETURN
 (
     -- opp_id added (corrected missing output) so the web app can link/check applications by opportunity.
     SELECT a.app_id, a.opp_id, o.title, o.type, a.app_date, a.status, a.decision_date,
-           (SELECT MIN(DATEADD(second,
-                               DATEDIFF(second, CAST('00:00:00' AS time), COALESCE(i.[time], CAST('00:00:00' AS time))),
-                               CAST(i.[date] AS datetime)))
+           (SELECT MIN(i.[date])
             FROM Interview i
-            WHERE i.app_id = a.app_id
-              AND DATEADD(second,
-                          DATEDIFF(second, CAST('00:00:00' AS time), COALESCE(i.[time], CAST('00:00:00' AS time))),
-                          CAST(i.[date] AS datetime)) >= GETDATE()) AS next_interview
+            WHERE i.app_id = a.app_id AND i.[date] > GETDATE()) AS next_interview
     FROM Application a
     INNER JOIN Opportunity o ON a.opp_id = o.opp_id
     WHERE a.student_id = @student_id
@@ -2951,20 +2946,11 @@ RETURN
     INNER JOIN Opportunity o ON a.opp_id = o.opp_id
     WHERE a.student_id = @student_id
     UNION ALL
-    SELECT o.title, p.start_date, p.end_date, p.status, 'Short Program' AS type
+    SELECT o.title, p.start_date, p.end_date, p.status, 'Program' AS type
     FROM Program_Participation pp INNER JOIN Participation p ON pp.part_id = p.part_id
     INNER JOIN Application a ON p.app_id = a.app_id
     INNER JOIN Opportunity o ON a.opp_id = o.opp_id
     WHERE a.student_id = @student_id
-    UNION ALL
-    SELECT o.title, p.start_date, p.end_date, p.status, 'Thesis' AS type
-    FROM Participation p
-    INNER JOIN Application a ON p.app_id = a.app_id
-    INNER JOIN Opportunity o ON a.opp_id = o.opp_id
-    WHERE a.student_id = @student_id
-      AND o.type = 'Thesis'
-      AND NOT EXISTS (SELECT 1 FROM Mobility m WHERE m.part_id = p.part_id)
-      AND NOT EXISTS (SELECT 1 FROM Program_Participation pp WHERE pp.part_id = p.part_id)
 );
 GO
 PRINT N'Creating Function [dbo].[ViewMyPlacements]...';
@@ -3084,7 +3070,7 @@ RETURN
     SELECT 
         a.app_id AS application,
         p.full_name AS student_name,
-        COALESCE(prog.name, 'No program') AS program,
+        prog.name AS program,
         s.gpa,
         a.app_date AS application_date,
         a.status,
@@ -3092,7 +3078,7 @@ RETURN
     FROM Application a
     INNER JOIN Student s ON a.student_id = s.person_id
     INNER JOIN Person p ON s.person_id = p.person_id
-    LEFT JOIN Program prog ON s.program_id = prog.program_id
+    INNER JOIN Program prog ON s.program_id = prog.program_id
     WHERE a.opp_id = @opp_id
 );
 GO

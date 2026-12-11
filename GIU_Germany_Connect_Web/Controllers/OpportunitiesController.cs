@@ -72,6 +72,7 @@ namespace GIU_Germany_Connect_Web.Controllers
             if (string.IsNullOrEmpty(role)) return RedirectToPickUser();
             // Students browse via StudentApplications.
             if (IsStudent()) return RedirectToAction("Index", "StudentApplications");
+            if (!IsCoordinator() && !IsTopicProvider()) return RedirectToAction("Index", "Home");
 
             if (IsTopicProvider())
             {
@@ -157,6 +158,7 @@ namespace GIU_Germany_Connect_Web.Controllers
 
             // Students should use StudentApplications details.
             if (IsStudent()) return RedirectToAction("Details", "StudentApplications", new { id });
+            if (!IsCoordinator() && !IsTopicProvider()) return RedirectToAction("Index", "Home");
 
             SetRoleViewData();
             ViewBag.CanManageThisOpportunity = CanManageOpportunityType(opportunity.Type);

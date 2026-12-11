@@ -1,0 +1,142 @@
+=== PAGE 1 ===
+German International University of Applied Sciences
+Informatics and Computer Science
+Dr Caroline Sabty
+Informatics and Computer Science, Winter 2026
+“GIU Germany Connect - Academic Opportunities and Cooperation Portal”
+Milestone 3
+Deadline: 12/12/2026
+Requirements:
+In this milestone, you are required to implement an asp .NET web application that connects to your
+database to perform the diﬀerent functionalities described in the project.
+Deliverables:
+You are required to submit the following:
+• .zip ﬁle, named after your team number, having the following documents:
+– Source code of the submitted website: All the source code ﬁles needed to run the project.
+– SQL Script of the implemented Database: SQL ﬁle containing the script of the tables, the data
+and the stored procedures and functions of the database that you have implemented on SQL
+Server (submit the scripts of Milestone 2 if you haven’t modiﬁed anything).
+– A PDF ﬁle containing:
+∗ Team members’ names.
+∗ Team members’ tutorial groups.
+∗ Team members’ application numbers.
+∗ Team members’ chosen component.
+∗ The use of AI in the project (if any): which tool, how it was used, and where.
+Submission guidelines:
+• No late submissions will be accepted under any circumstances.
+• In case no one submitted from a certain team the whole team will be assigned a zero in milestone
+3.
+Read the following carefully:
+• In this document, we divided the website into ﬁve components and a general component. All com-
+ponents should be integrated together. Each team member should be assigned to one component
+to implement.
+The General Component is a MANDATORY one and all the team members will be
+graded on the general component.
+• Each team member is required to choose the component that he/she will be working on and add it
+to the PDF ﬁle as mentioned in the Deliverables.
+• No team members can be assigned to the same component.
+• Each team member will be evaluated and graded according to the component he/she was assigned
+to + the general component, which means that each member is completely responsible for his/her
+component.
+1
+=== PAGE 2 ===
+• If your team is less than 5 members you don’t have to cover all components. For example, if you
+are only 3 members, then you have to choose the ﬁrst 3 components, where each member will be
+assigned to a component.
+• The General Component will be implemented along with Component 4 as a single person compo-
+nent.
+• Teams with good User interface will get a bonus.
+AI Usage Policy:
+• Complete dependence on AI tools is not allowed in this project, and will result in a grade
+of 0 for the entire milestone.
+• If you use AI assistance, you have to be able to explain that code during the evaluation, along with
+any other code that you wrote in the project.
+• You have to document your use of AI in the PDF ﬁle: which tool you used, how you used it, and
+where (the ﬁles or parts of the project it helped with).
+Web Application Components
+Note that:
+a) You have to show whether any action on the website was successful or not. In case of any unsuccessful
+action, you need to notify the user with the reason and the steps needed to correct the action.
+b) If a stored procedure/function from Milestone 2 was incorrect or missing any input/output, you
+have to correct it before using it in this milestone.
+c) The items of each component should be integrated with each other. Furthermore, all components
+should be integrated together. In other words, we should be able to navigate through your website
+from one functionality to another by interacting with the web pages of the website and NOT by
+changing the URL.
+d) Each user should only see the pages and actions of his/her own role(s).
+e) All the functionalities below are already covered by the stored procedures and functions you im-
+plemented in Milestone 2. Apart from registration, login and logout, you do not need to write any
+new stored procedure or function: your website should call the ones from Milestone 2.
+General Component:
+a) System Admins can register their personal accounts by providing an email, a password and their
+proﬁle information.
+b) System Admins can add students, GIU academics, partner professors and company representatives,
+which creates their accounts.
+c) All users can log in and log out using their credentials.
+d) System Admins can view the complete information of any person, including their role-speciﬁc details.
+e) System Admins can activate, deactivate or suspend a person’s account.
+Bonus
+1. Users can upload a proﬁle picture to their account.
+2
+=== PAGE 3 ===
+Component 1- Academic Catalogue & Student Proﬁles:
+This component includes all pages required to manage the academic catalogue and the proﬁles of students.
+Academic Catalogue
+a) System Admins can add a new degree program to a department.
+b) System Admins can add a new course to a program.
+c) System Admins can add a new partner university.
+Student Proﬁles
+a) Students can view their proﬁle, including their program, department and faculty.
+b) Students can update their current semester, language level and CV.
+c) Students can record the courses they completed.
+d) Students can record the skills they have.
+Component 2- Cooperation Agreements & Professor Visits:
+This component includes all pages related to cooperation agreements and visiting-professor programs.
+Cooperation Agreements
+a) Cooperation Coordinators can create a mobility agreement with a partner university.
+b) Cooperation Coordinators can update the status of an agreement.
+c) Cooperation Coordinators can view the agreements that expire within a number of days.
+d) Cooperation Coordinators can view the complete cooperation history with a partner university.
+Professor Visits
+a) Cooperation Coordinators can schedule a visit by a partner professor.
+b) Cooperation Coordinators can add activities to a visit’s agenda.
+c) Partner Professors can request a visit to GIU under a cooperation agreement.
+d) Partner Professors can view the agenda of their visits.
+Component 3- Opportunities & Applications:
+This component handles opportunities and the students’ applications to them.
+Opportunities
+a) Program Coordinators can create a short program (workshop, summer or winter school).
+b) Program Coordinators can add an eligible program to an opportunity.
+c) Topic Providers can submit a new thesis topic.
+Student Applications
+a) Students can browse open opportunities of a given type.
+b) Students can view the full details of an opportunity, including its requirements.
+c) Students can view only the open opportunities they are eligible for.
+d) Students can apply to an opportunity.
+3
+=== PAGE 4 ===
+e) Students can withdraw an application that is still pending.
+f) Students can view all their applications and their status.
+Component 4- Interviews, Decisions & Participations
+This component handles the selection of applicants and the follow-up of accepted students.
+Selection
+a) Program Coordinators can view all applications of an opportunity.
+b) Program Coordinators can schedule an interview for an application.
+c) Program Coordinators can accept or reject an application.
+d) Students can view their upcoming and past interviews.
+Participations
+a) Program Coordinators can create the participation record of an accepted application.
+b) Students can view their participations in short programs and mobilities.
+Component 5- Research, Notiﬁcations & Dashboards
+This component includes joint research, system alerts and analytical insights.
+Research Collaboration
+a) GIU Academics can create a research project and register themselves as principal investigator.
+b) Partner Professors can join a research project with a role.
+c) Partner Professors can view the research projects they take part in.
+Notiﬁcations
+a) System Admins can send a notiﬁcation to a person.
+b) All users can view their notiﬁcations and mark a notiﬁcation as read.
+Dashboards & Reporting
+a) Cooperation Coordinators can view a dashboard of all partner universities.
+b) Program Coordinators can view the ﬁll rate of every open opportunity.
+4
