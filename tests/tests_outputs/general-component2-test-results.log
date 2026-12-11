@@ -1,0 +1,235 @@
+﻿GIU Germany Connect General component + Component 2 acceptance test run
+Started context: 2026-12-11T10:35:38
+Passed=231 Failed=0 Notes=0 Total=231
+
+[PASS] BUILD-001 Web project builds successfully
+[PASS] DB-001 HTTP database deployed from Tables.sql + Insertions.sql
+[PASS] DB-002 Executions database deployed and Executions.sql ran without error
+[PASS] FIX-001 Controlled agreement fixtures were inserted
+[PASS] APP-001 Disposable app instance started and homepage responds 200
+[PASS] GEN-A01 First-time setup allows GET /Account/RegisterAdmin
+[PASS] GEN-A02 Registration page renders the admin form
+[PASS] GEN-A03 Empty admin registration is rejected with the form
+[PASS] GEN-A04 Empty admin registration explains the required fields
+[PASS] GEN-A05 Malformed admin email is rejected with a friendly validation message
+[PASS] GEN-A06 Over-long admin password is rejected instead of being silently truncated
+[PASS] GEN-A07 Valid first admin registration redirects to login
+[PASS] GEN-A08 Admin registration redirects to /Account/Login
+[PASS] GEN-A09 Registered admin person row exists
+[PASS] GEN-A10 Registered admin has a System_Admin role row
+[PASS] GEN-A11 Registered admin password is a salted SHA-256 hash (length 97)
+[PASS] GEN-A12 Registered admin can log in
+[PASS] GEN-A13 Home page shows the signed-in admin role
+[PASS] GEN-A14 Duplicate admin email is rejected with the form
+[PASS] GEN-A15 Duplicate admin email shows a clear message
+[PASS] GEN-A16 After the first admin exists, anonymous registration is redirected to login
+[PASS] GEN-B01 Admin can open the Add Student form
+[PASS] GEN-B02 Add Student form renders the CV field
+[PASS] GEN-B03 Admin can open the Add GIU Academic form
+[PASS] GEN-B04 Admin can open the Add Partner Professor form
+[PASS] GEN-B05 Admin can open the Add Company Representative form
+[PASS] GEN-B06 Empty Add Student submission is rejected
+[PASS] GEN-B07 Missing student name is reported
+[PASS] GEN-B08 Missing student email is reported
+[PASS] GEN-B09 Missing student password is reported
+[PASS] GEN-B10 Invalid student email is rejected
+[PASS] GEN-B11 Nonexistent student program is rejected
+[PASS] GEN-B12 Valid Add Student redirects to the admin dashboard
+[PASS] GEN-B13 Add Student redirects to /Admin
+[PASS] GEN-B14 New student person row exists
+[PASS] GEN-B15 New student stores all profile fields and Active status
+[PASS] GEN-B16 New student password is stored as a salted SHA-256 hash (length 97)
+[PASS] GEN-B17 Valid GIU academic creation redirects to /Admin
+[PASS] GEN-B18 GIU academic role row stores rank and department
+[PASS] GEN-B19 GIU academic password is hashed (length 97)
+[PASS] GEN-B20 Nonexistent GIU department is rejected
+[PASS] GEN-B21 Valid partner professor creation redirects to /Admin
+[PASS] GEN-B22 Partner professor role row stores title and department
+[PASS] GEN-B23 Valid company representative creation redirects to /Admin
+[PASS] GEN-B24 Company representative role row stores company details
+[PASS] GEN-B25 Non-Latin person name is rejected instead of being stored as question marks
+[PASS] GEN-B26 Newly created student can log in
+[PASS] GEN-B27 Student cannot open the admin dashboard
+[PASS] GEN-B28 Anonymous admin access redirects to login
+[PASS] GEN-C01 Seeded student logs in
+[PASS] GEN-C01R Seeded student logs in and the home page shows the signed-in identity
+[PASS] GEN-C02 Seeded coordinator logs in
+[PASS] GEN-C02R Seeded coordinator logs in and the home page shows the signed-in identity
+[PASS] GEN-C03 Seeded partner professor logs in
+[PASS] GEN-C03R Seeded partner professor logs in and the home page shows the signed-in identity
+[PASS] GEN-C04 Seeded company representative logs in
+[PASS] GEN-C04R Seeded company representative logs in and the home page shows the signed-in identity
+[PASS] GEN-C05 Seeded student session is ready for later checks
+[PASS] GEN-C06 Wrong password is rejected with the login form
+[PASS] GEN-C07 Wrong password shows the invalid credentials message
+[PASS] GEN-C08 Suspended account login is rejected
+[PASS] GEN-C09 Suspended account login explains the account state
+[PASS] GEN-C10 Logout redirects to the home page
+[PASS] GEN-C11 After logout the account area requires login again
+[PASS] GEN-D01 Admin can view an existing person
+[PASS] GEN-D02 Person view shows the person name and email
+[PASS] GEN-D03 Student view resolves the Student role
+[PASS] GEN-D04 Student view shows student-specific details
+[PASS] GEN-D05 Student view shows the program name
+[PASS] GEN-D06 GIU academic view shows the academic rank
+[PASS] GEN-D07 GIU academic view shows the department
+[PASS] GEN-D08 Partner professor view shows the Partner Professor role
+[PASS] GEN-D09 Partner professor view shows the partner department
+[PASS] GEN-D10 Company representative view shows the Company Representative role
+[PASS] GEN-D11 Company representative view shows company details
+[PASS] GEN-D12 Viewing a missing person renders the page
+[PASS] GEN-D13 Missing person shows a clear message
+[PASS] GEN-D14 Person search by name lists the matching person
+[PASS] GEN-E01 Suspending a person redirects back to the person page
+[PASS] GEN-E02 Suspending a person updates the database
+[PASS] GEN-E03 An existing session is invalidated when the account is suspended
+[PASS] GEN-E04 Suspended student cannot log back in
+[PASS] GEN-E05 Reactivating a person updates the database
+[PASS] GEN-E06 Reactivated student can log in again
+[PASS] GEN-E07 Invalid account status redirects back to the person page
+[PASS] GEN-E08 Invalid account status shows a clear message
+[PASS] GEN-E09 Admin self-suspension attempt redirects back
+[PASS] GEN-E10 Admin cannot suspend or deactivate their own account
+[PASS] GEN-E11 Self-suspension leaves the admin account active
+[PASS] GEN-E12 Updating a missing person redirects back
+[PASS] GEN-E13 Missing person update reports Person not found
+[PASS] GEN-P01 Student can open the account profile
+[PASS] GEN-P02 Profile page offers a profile picture upload
+[PASS] GEN-P03 Valid profile picture URL submission redirects back
+[PASS] GEN-P04 Profile picture URL is saved in the database
+[PASS] GEN-P05 Profile page renders the saved picture
+[PASS] GEN-P06 Invalid profile picture URL is rejected
+[PASS] GEN-P07 Invalid picture URL shows a clear message
+[PASS] GEN-P08 Invalid picture URL does not overwrite the stored picture
+[PASS] GEN-P09 Empty profile picture submission redirects back
+[PASS] GEN-P10 Empty profile picture shows the validation message
+[PASS] GEN-P11 PNG profile picture upload redirects back
+[PASS] GEN-P12 Uploaded PNG is stored under /Account/Avatar with a random file name
+[PASS] GEN-P13 Uploaded PNG file exists in App_Data/avatars
+[PASS] GEN-P14 Profile page shows the uploaded avatar
+[PASS] GEN-P15 Avatar endpoint serves the uploaded image to the owner
+[PASS] GEN-P16 Avatar endpoint requires authentication
+[PASS] GEN-P17 Non-image upload redirects back
+[PASS] GEN-P18 Non-image upload is rejected with a clear message
+[PASS] GEN-P19 Oversized image upload redirects back
+[PASS] GEN-P20 Oversized image upload is rejected with a clear message
+[PASS] AG-000 Second coordinator logs in for ownership checks
+[PASS] AG-01 Anonymous agreement access redirects to login
+[PASS] AG-02 Student cannot open the agreements area
+[PASS] AG-03 Coordinator can open the agreements index
+[PASS] AG-04 Agreements index lists seeded agreements
+[PASS] AG-05 Coordinator can open the create-agreement form
+[PASS] AG-06 Create form offers partner universities
+[PASS] AG-07 Agreement with end date before start date is rejected
+[PASS] AG-08 Invalid agreement dates show a clear message
+[PASS] AG-09 Agreement with zero seat quota is rejected
+[PASS] AG-10 Zero seat quota shows a clear validation message
+[PASS] AG-11 Agreement with a nonexistent partner university is rejected
+[PASS] AG-12 Nonexistent partner university shows a clear message
+[PASS] AG-13 Non-Latin agreement title is rejected instead of being stored as question marks
+[PASS] AG-14 Valid mobility agreement creation redirects to the index
+[PASS] AG-15 Agreement creation redirects to /Agreements
+[PASS] AG-16 New agreement row exists with Active status and the logged-in coordinator
+[PASS] AG-17 New agreement stores partner university, coordinator, title, scope and dates
+[PASS] AG-18 New agreement stores mobility-specific terms and seat quota
+[PASS] AG-19 Coordinator can open the agreement status form
+[PASS] AG-20 Status form shows the agreement title and current status
+[PASS] AG-21 Valid agreement status update redirects to the index
+[PASS] AG-22 Agreement status update is persisted
+[PASS] AG-23 Agreement status can be restored to Active
+[PASS] AG-24 Invalid agreement status is rejected with the form
+[PASS] AG-25 Invalid agreement status shows a clear message
+[PASS] AG-26 Invalid agreement status does not change the database
+[PASS] AG-27 Updating a nonexistent agreement is rejected
+[PASS] AG-29 A coordinator cannot update an agreement owned by another coordinator
+[PASS] AG-30 Coordinator can view agreements expiring within 30 days
+[PASS] AG-31 Expiring page reflects the requested window
+[PASS] AG-32 Expiring list uses the active agreement IDs, not titles (no duplicate-title leak)
+[PASS] AG-33 Terminated agreements are excluded from the expiring list
+[PASS] AG-34 Negative expiring window renders the page
+[PASS] AG-35 Negative expiring window shows a clear message
+[PASS] AG-36 Partner history page renders without a selection
+[PASS] AG-37 Partner history offers the university selector
+[PASS] AG-38 Partner history renders for a selected university
+[PASS] AG-39 Partner history lists agreements for TU Berlin
+[PASS] AG-40 Partner history lists the expired general MoU for TU Berlin
+[PASS] AG-41 Partner history lists opportunities carried out under the agreements
+[PASS] AG-42 Partner history lists professor visits carried out with the partner
+[PASS] AG-43 Partner history includes all visit records for the university
+[PASS] AG-44 Partner history is scoped to the selected university
+[PASS] AG-45 Partner history with a nonexistent university renders the page
+[PASS] AG-46 Nonexistent partner university shows a clear message
+[PASS] VI-01 Anonymous professor-visit access redirects to login
+[PASS] VI-02 Student cannot open the professor-visits area
+[PASS] VI-03 Coordinator can open the coordinated visits index
+[PASS] VI-04 Coordinator index lists their coordinated visits
+[PASS] VI-05 A coordinator cannot open another coordinator's visit details
+[PASS] VI-06 Coordinator can open their own visit details
+[PASS] VI-07 Visit details show the seeded agenda items
+[PASS] VI-08 Visit details show all seeded agenda items
+[PASS] VI-09 The status control represents the visit's actual status vocabulary (Planned)
+[PASS] VI-10 Coordinator can open the schedule-visit form
+[PASS] VI-11 Schedule form lists active agreements
+[PASS] VI-12 Visit with end date before start date is rejected
+[PASS] VI-13 Invalid visit dates show a clear message
+[PASS] VI-14 Visit with a past start date is rejected
+[PASS] VI-15 Visit under a non-active agreement is rejected
+[PASS] VI-16 Visit with a professor from another university is rejected
+[PASS] VI-17 Valid visit scheduling redirects to the index
+[PASS] VI-18 Visit scheduling redirects to /ProfessorVisits
+[PASS] VI-19 Scheduled visit row exists
+[PASS] VI-20 Scheduled visit stores status, coordinator, professor, agreement, dates and arrangements
+[PASS] VI-21 Duplicate visit scheduling is rejected with the form
+[PASS] VI-22 Duplicate visit shows a clear message
+[PASS] VI-23 Non-Latin visit purpose is rejected instead of being stored as question marks
+[PASS] VI-24 Adding a valid agenda item redirects back to the visit
+[PASS] VI-25 Agenda item is stored with an automatically assigned sequence number
+[PASS] VI-26 Visit details show the new agenda item
+[PASS] VI-27 Successful agenda addition shows a success message
+[PASS] VI-28 Blank agenda fields redirect back to the visit
+[PASS] VI-29 Blank agenda fields show a clear message
+[PASS] VI-30 Blank agenda fields do not insert a row
+[PASS] VI-31 Adding agenda to a cancelled visit redirects back
+[PASS] VI-32 Cancelled visits reject new agenda items with an error
+[PASS] VI-33 Cancelled visits do not receive agenda rows
+[PASS] VI-34 Adding agenda to a completed visit redirects back
+[PASS] VI-35 Completed visits reject new agenda items with an error
+[PASS] VI-36 Completed visits do not receive agenda rows
+[PASS] VI-37 Unknown visit status redirects back to the visit
+[PASS] VI-38 Unknown visit status shows a clear message
+[PASS] VI-39 Unknown visit status does not change the database
+[PASS] VI-40 Valid visit status update redirects back to the visit
+[PASS] VI-41 Valid visit status update is persisted
+[PASS] VI-42 Reopening a completed visit redirects back
+[PASS] VI-43 Completed visits cannot return to Scheduled
+[PASS] VI-44 Rejected transition leaves the visit Completed
+[PASS] VI-45 Updating a cancelled visit redirects back
+[PASS] VI-46 Cancelled visits cannot be marked Completed
+[PASS] VI-47 Rejected transition leaves the visit Cancelled
+[PASS] VI-48 Updating a nonexistent visit returns 404
+[PASS] VI-49 Partner professor can open their visit list
+[PASS] VI-50 Partner professor list shows visits under their agreements
+[PASS] VI-51 Partner professor list does not expose other professors' visits
+[PASS] VI-52 Partner professor can view the agenda of their own visit
+[PASS] VI-53 Partner professor sees agenda activities of their own visit
+[PASS] VI-54 Partner professor cannot view another professor's visit
+[PASS] VI-55 Partner professor can open the visit request form
+[PASS] VI-56 Request form only offers agreements of the professor's university
+[PASS] VI-57 Request form excludes agreements of other universities
+[PASS] VI-58 Request under another university's agreement is rejected with the form
+[PASS] VI-59 Cross-university request shows a clear message
+[PASS] VI-60 Visit request with a past start date is rejected
+[PASS] VI-61 Valid visit request redirects to the visit list
+[PASS] VI-62 Visit request redirects to /ProfessorVisits
+[PASS] VI-63 Requested visit row exists
+[PASS] VI-64 Requested visit stores Pending status, the professor and the agreement coordinator
+[PASS] VI-65 Coordinator can search visits for a date range
+[PASS] VI-66 Period search shows visits fully inside the range
+[PASS] VI-67 Period search includes visits that overlap the range boundaries
+[PASS] VI-68 Period search requires both dates
+[PASS] VI-69 Period search rejects an end date before the start date
+[PASS] VI-70 Empty period search explains that no visits were found
+[PASS] EXEC-01 Executions.sql created the three procedure-test agreements
+[PASS] EXEC-02 Executions.sql scheduled the procedure-test visit
+[PASS] EXEC-03 Executions.sql completed visit 2 with a follow-up report
+[PASS] EXEC-04 Executions.sql added the agenda item to visit 1
