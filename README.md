@@ -100,8 +100,11 @@ GIU-Germany-Connect/
 │   └── appsettings.json            Connection string
 ├── GIU_Germany_Connect_DB/         SQL database project (source of truth)
 │   └── dbo/Tables | StoredProcedures | Functions
+├── Correct_SQL/                    Setup scripts (run these)
+│   ├── Tables.sql                  Database and tables
+│   └── Procedures.sql              Functions and stored procedures
 ├── SQL/
-│   ├── Tables.sql                  Full deployment script (database, tables, functions, procedures)
+│   ├── Tables.sql                  Generated full deployment script
 │   ├── Insertions.sql              Seed data
 │   └── Executions.sql              Smoke tests for the procedures and functions
 └── project_details/                Milestone briefs and the user stories document
@@ -117,12 +120,12 @@ GIU-Germany-Connect/
 - SSMS, Azure Data Studio or `sqlcmd` for running scripts
 
 ### 1. Create the database
-`SQL/Tables.sql` is meant for a **fresh, empty database only**. It is not idempotent and never drops data automatically.
+The setup scripts are meant for a **fresh install only**. `Correct_SQL/Tables.sql` creates the `GIU_Germany_Connect` database itself, so a database with that name must not already exist.
 
-1. Drop and recreate an empty database named `GIU_Germany_Connect` (or let the script create it on a clean server).
-2. Run `SQL/Tables.sql` – database, tables, functions and stored procedures.
-3. Run `SQL/Insertions.sql` – seed data.
-4. Optionally run `SQL/Executions.sql` – smoke tests for every procedure and function.
+1. If `GIU_Germany_Connect` already exists, back up anything you need and drop it. Do not create it manually.
+2. Run `Correct_SQL/Tables.sql` – database and tables.
+3. Run `Correct_SQL/Procedures.sql` – functions and stored procedures.
+4. Run `SQL/Insertions.sql` – demo seed data.
 
 ### 2. Configure the connection
 The default in `GIU_Germany_Connect_Web/appsettings.json` targets LocalDB:

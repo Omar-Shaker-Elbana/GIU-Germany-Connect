@@ -1,0 +1,145 @@
+﻿
+USE GIU_Germany_Connect;
+GO
+
+-- Run after Tables.sql and Insertions.sql on a freshly deployed database.
+-- This test script inserts and updates data. Reload the database before running it again.
+
+-- Stored procedures
+EXEC dbo.AddStudent 'Test Student', 'test.student@giu.example', '01000000000', 'TEST-1001', 3, 3.50, 'B2', 'cv/test_student.pdf', 1;
+EXEC dbo.AddGIUAcademic 'Test Academic', 'test.academic@giu.example', '01000000001', 'Assistant Professor', 1;
+EXEC dbo.AddPartnerProfessor 'Test Professor', 'test.professor@partner.example', '01000000002', 'Professor', 1;
+EXEC dbo.AddCompanyRep 'Test Representative', 'test.rep@company.example', '01000000003', 'Test Company', 'Software', 'Coordinator', 'Cairo';
+EXEC dbo.UpdatePersonContact 1, 'ahmed.hassan.updated@student.giu.example', '+20 100 000 0001';
+EXEC dbo.UpdateAccountStatus 1, 'Active';
+EXEC dbo.RegisterTopicProvider 19;
+EXEC dbo.RegisterInterviewer 19, 'Procedure Test Interviewer';
+EXEC dbo.AddFaculty 'Test Faculty', 'Faculty added for procedure testing';
+EXEC dbo.AddDepartment 'Test Department', 'Department added for procedure testing', 1;
+EXEC dbo.AddProgram 'Test Program', 'Bachelor', 120, 'Program added for procedure testing', 1;
+EXEC dbo.ClassifyProgram 1, 3;
+EXEC dbo.AddCourse 'TEST499', 'Test Course', 3, 4, 1;
+EXEC dbo.AddPrerequisite 3, 1;
+EXEC dbo.AddField 'Test Field', 'Field added for procedure testing';
+EXEC dbo.AddResearchArea 'Test Research Area', 'Research area added for procedure testing', 3;
+EXEC dbo.AddSkill 'Test Skill', 'Technical', 'Skill added for procedure testing';
+EXEC dbo.AddPartnerUniversity 'Test Partner University', 'Germany', 'Berlin', 'University added for procedure testing', 'Active', 'test@partner.example';
+EXEC dbo.AddPartnerDepartment 'Test Partner Department', 'Department added for procedure testing', 2;
+EXEC dbo.AddPartnerProgram 'Test Partner Program', 'Master', 'Program added for procedure testing', 1, 3;
+EXEC dbo.SendNotification 1, 'Procedure test notification', 'Test', 'Low';
+EXEC dbo.CreateMobilityAgreement 'Test Mobility Agreement', 'Agreement for procedure testing', '2027-01-01', '2028-12-31', 2, 9, 'Exchange terms for testing', NULL, 2, 'GIU tuition';
+EXEC dbo.CreateResearchAgreement 'Test Research Agreement', 'Agreement for procedure testing', '2027-01-01', '2028-12-31', 4, 11, 'IP terms for testing', 'Funding terms for testing';
+EXEC dbo.CreateGeneralMoU 'Test General MoU', 'Agreement for procedure testing', '2027-01-01', '2028-12-31', 2, 9, 'Intent for testing', 'Collaboration scope for testing', 'Renewal terms for testing';
+EXEC dbo.AddAgreementProgram 1, 3;
+EXEC dbo.AddAgreementSemester 1, 'Summer 2027';
+EXEC dbo.AddAgreementResearchArea 4, 8;
+EXEC dbo.UpdateAgreementStatus 7, 'Active';
+EXEC dbo.ScheduleProfessorVisit 13, 1, 9, 1, '2027-02-10', '2027-02-12', 'Procedure test visit', 'Flight to be booked', 'Guesthouse';
+EXEC dbo.AddAgendaItem 1, 'Meeting', 'Procedure Test Agenda Item', '2026-09-21T10:00:00', 'Meeting Room 1', 'Researchers';
+EXEC dbo.NotifyVisitAgenda 1;
+EXEC dbo.UpdateVisitStatus 2, 'Scheduled';
+EXEC dbo.CompleteProfessorVisit 2, 'Procedure test visit completed';
+EXEC dbo.AddVisitOutcome 1, 'Procedure test visit outcome';
+EXEC dbo.CreateShortProgram 'Test Short Program', 'Short program added for procedure testing', '2027-01-01', '2027-03-01', 10, 'On-site', 7, '2 weeks', 'Berlin', 'Student residence', 2;
+EXEC dbo.CreateMobilityProgram 'Test Mobility Program', 'Mobility program added for procedure testing', '2027-01-01', '2027-03-01', 5, 'On-site', 1, 'Exchange', '1 semester', 1, 2;
+EXEC dbo.AddOpportunityField 1, 3;
+EXEC dbo.AddEligibleProgram 1, 3;
+EXEC dbo.AddOpportunityPrerequisite 1, 3;
+EXEC dbo.AddRequiredSkill 1, 2;
+EXEC dbo.AddLanguageRequirement 1, 'French';
+EXEC dbo.AddRelevantDate 1, '2027-06-01';
+EXEC dbo.UpdateOpportunityStatus 11, 'Open';
+EXEC dbo.ScheduleInterview 15, '2027-02-01', '10:30:00', 'Online';
+EXEC dbo.AssignInterviewer 2, 1;
+EXEC dbo.DecideApplication 15, 'Accepted';
+EXEC dbo.CreateParticipation 15, '2027-03-01', '2027-08-31';
+EXEC dbo.UpdateMobilityStatus 1, 'Visa approved', 'In progress', 'Not started', NULL;
+EXEC dbo.UpdateProgramParticipation 6, 'Paid', 'Approved', 'Booked';
+EXEC dbo.RecordCourseEquivalency 1, 'Procedure Test Course', 3.0, 3.0, 3;
+EXEC dbo.DecideCourseEquivalency 1, 'Procedure Test Course', 'Approved';
+EXEC dbo.LinkFundingToMobility 2, 1;
+EXEC dbo.NotifyUpcomingDeadlines 75;
+EXEC dbo.DeclareResearchInterest 9, 8;
+EXEC dbo.EvaluateInterview 2, 'Passed', 'Procedure test interview notes';
+EXEC dbo.CreateResearchProject 'Test Research Project', 'Project added for procedure testing', '2027-01-01', '2028-01-01', 4, 9;
+EXEC dbo.AddProjectArea 3, 3;
+EXEC dbo.AddGIUParticipant 12, 3, 'Researcher';
+EXEC dbo.AddProjectDeadline 3, '2027-02-01';
+EXEC dbo.RecordResearchOutput 3, 'Report', 'Procedure Test Output', '2027-06-01', 'test/output', 'Submitted';
+EXEC dbo.LinkProjectToFunding 3, 1;
+EXEC dbo.DeclarePartnerInterest 13, 8;
+EXEC dbo.AcceptCoSupervision 3, 14;
+EXEC dbo.RequestVisit 13, 1, 1, '2027-03-10', '2027-03-12', 'Procedure test visit request';
+EXEC dbo.JoinResearchProject 13, 3, 'Collaborator';
+EXEC dbo.UpdateCompanyProfile 17, 'TechNova Solutions', 'Software', 'Test Coordinator', 'Cairo';
+EXEC dbo.SubmitApplication 2, 3, 'Procedure test application';
+EXEC dbo.OfferPlacement 3, 17;
+EXEC dbo.ClosePlacement 3, 17;
+EXEC dbo.SubmitThesisTopic 9, 'Procedure Test Thesis Topic', 'Thesis topic added for procedure testing', '2027-01-01', '2027-06-30', 2, 'Hybrid', NULL, 'Test outcomes', 'No funding', 'No travel', 'No accommodation', 9, 13;
+EXEC dbo.AddThesisArea 11, 7;
+EXEC dbo.UpdateThesisTopic 11, 'Updated thesis description for procedure testing', 2, '2027-02-15';
+EXEC dbo.UpdateStudentProfile 1, 6, 'B2', 'cv/ahmed_hassan_updated.pdf';
+EXEC dbo.AddInterest 1, 'Photography';
+EXEC dbo.AddCompletedCourse 1, 3;
+EXEC dbo.AddMySkill 1, 3;
+EXEC dbo.UploadApplicationDocument 2, 'Reference Letter', 'docs/app2_reference.pdf';
+EXEC dbo.WithdrawApplication 13, 2;
+EXEC dbo.NotifyApplicationStatus 1;
+GO
+
+-- Table-valued functions
+SELECT * FROM dbo.ViewPersonInfo(1);
+SELECT * FROM dbo.GetUserStatsByRole();
+SELECT * FROM dbo.GetExpiringAgreements(365);
+SELECT * FROM dbo.ViewPartnerHistory(2);
+SELECT * FROM dbo.ViewVisitsInPeriod('2026-01-01', '2028-12-31');
+SELECT * FROM dbo.GetFacultyDashboard(1);
+SELECT * FROM dbo.GetPartnerDashboard();
+SELECT * FROM dbo.GetTopPartners(5);
+SELECT * FROM dbo.RankPartnersByActivity();
+SELECT * FROM dbo.GetMobilityTrend();
+SELECT * FROM dbo.ViewOpportunityApplications(1);
+SELECT * FROM dbo.GetOpportunityFillRates();
+SELECT * FROM dbo.GetApplicationStatsByType();
+SELECT * FROM dbo.ViewSupervisedTopics(9);
+SELECT * FROM dbo.FindPartnerCollaborators(9);
+SELECT * FROM dbo.FindCoSupervisors(1);
+SELECT * FROM dbo.ViewTopicApplicants(1);
+SELECT * FROM dbo.ViewProjectOutputs(1);
+SELECT * FROM dbo.GetMyProjectDeadlines(9, 365);
+SELECT * FROM dbo.ViewMyCoordinatedVisits(9);
+SELECT * FROM dbo.FindGIUCollaborators(13);
+SELECT * FROM dbo.ViewCoSupervisedTopics(14);
+SELECT * FROM dbo.ViewVisitAgenda(1);
+SELECT * FROM dbo.ViewMyResearchProjects(13);
+SELECT * FROM dbo.ViewMyUniversityPrograms(13);
+SELECT * FROM dbo.ViewMyPlacements(17);
+SELECT * FROM dbo.ViewPlacementApplicants(3, 17);
+SELECT * FROM dbo.ViewMySubmittedTopics(9);
+SELECT * FROM dbo.ViewTopicsWithoutCoSupervisor();
+SELECT * FROM dbo.ViewMyProfile(1);
+SELECT * FROM dbo.ViewMyFields(1);
+SELECT * FROM dbo.BrowseOpenOpportunities('Short Program');
+SELECT * FROM dbo.ViewOpportunityDetails(5);
+SELECT * FROM dbo.ViewEligibleOpportunities(1);
+SELECT * FROM dbo.ViewMissingRequirements(1, 1);
+SELECT * FROM dbo.RecommendThesisTopics(1);
+SELECT * FROM dbo.ViewMyApplications(1);
+SELECT * FROM dbo.ViewMyInterviews(1);
+SELECT * FROM dbo.ViewMyParticipations(1);
+SELECT * FROM dbo.ViewMyCourseEquivalencies(1);
+SELECT * FROM dbo.BrowseFunding('Scholarship');
+SELECT * FROM dbo.ViewMyNotifications(1, 1);
+
+-- Scalar functions
+SELECT dbo.GetAgreementSeatUsage(1) AS AgreementSeatUsage;
+SELECT dbo.GetRemainingCapacity(1) AS RemainingCapacity;
+SELECT dbo.GetTransferredCredits(1) AS TransferredCredits;
+SELECT dbo.CheckEligibility(2, 1) AS IsEligible;
+SELECT dbo.GetSkillMatch(1, 1) AS SkillMatch;
+SELECT dbo.HasAcceptedThesis(1) AS HasAcceptedThesis;
+SELECT dbo.GetUnreadCount(1) AS UnreadNotificationCount;
+EXEC dbo.RemoveResearchInterest 9, 8;
+EXEC dbo.MarkNotificationRead 1, 2;
+EXEC dbo.MarkAllNotificationsRead 1;
+GO
