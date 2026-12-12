@@ -102,11 +102,13 @@ GIU-Germany-Connect/
 │   └── dbo/Tables | StoredProcedures | Functions
 ├── Correct_SQL/                    Setup scripts (run these)
 │   ├── Tables.sql                  Database and tables
-│   └── Procedures.sql              Functions and stored procedures
-├── SQL/
-│   ├── Tables.sql                  Generated full deployment script
+│   ├── Procedures.sql              Functions and stored procedures
 │   ├── Insertions.sql              Seed data
 │   └── Executions.sql              Smoke tests for the procedures and functions
+├── SQL/
+│   ├── Tables.sql                  Generated full deployment script
+│   ├── Insertions.sql              Copy of the seed data
+│   └── Executions.sql              Copy of the smoke tests
 └── project_details/                Milestone briefs and the user stories document
 ```
 
@@ -125,7 +127,8 @@ The setup scripts are meant for a **fresh install only**. `Correct_SQL/Tables.sq
 1. If `GIU_Germany_Connect` already exists, back up anything you need and drop it. Do not create it manually.
 2. Run `Correct_SQL/Tables.sql` – database and tables.
 3. Run `Correct_SQL/Procedures.sql` – functions and stored procedures.
-4. Run `SQL/Insertions.sql` – demo seed data.
+4. Run `Correct_SQL/Insertions.sql` – demo seed data.
+5. Run `Correct_SQL/Executions.sql` – smoke tests for the procedures and functions. It inserts and updates data, so recreate the database (steps 1–4) if you want clean demo data afterwards.
 
 ### 2. Configure the connection
 The default in `GIU_Germany_Connect_Web/appsettings.json` targets LocalDB:
