@@ -109,7 +109,10 @@ GIU-Germany-Connect/
 │   ├── Tables.sql                  Generated full deployment script
 │   ├── Insertions.sql              Copy of the seed data
 │   └── Executions.sql              Copy of the smoke tests
-└── project_details/                Milestone briefs and the user stories document
+├── Documents/                      User stories, project overview, EERD and schema
+├── Milestones/                     Milestone briefs
+├── Extras/                         Older SQL versions and temporary files
+└── tests/                          PowerShell test scripts and their result logs
 ```
 
 ---
@@ -148,10 +151,10 @@ Open the URL printed in the console.
 
 ### 4. First login
 - **Create the first admin:** browse to `/Account/RegisterAdmin`. This page is open only while no System Admin exists; afterwards only admins can use it.
-- **Demo accounts:** the seed script creates demo students, GIU academics, partner professors and company representatives (for example `ahmed.hassan@student.giu.example`, `hoda.mansour@giu.example`, `klaus.weber@tu-berlin.example`, `hana.youssef@technova.example`). They all share the demo password set in `Insertions.sql`. Change or remove this before any real deployment.
+- **Demo accounts:** the seed script creates demo students, GIU academics, partner professors and company representatives (for example `ahmed.hassan@student.giu.example`, `hoda.mansour@giu.example`, `klaus.weber@tu-berlin.example`, `hana.youssef@technova.example`). They all share the demo password set in `Insertions.sql`. If you ran `Executions.sql`, the first student's email is now `ahmed.hassan.updated@student.giu.example`. Change or remove this before any real deployment.
 
 ### Regenerating the deployment script
-After changing the database project:
+This updates `SQL/Tables.sql` only, not the setup scripts in `Correct_SQL/`, so update those separately. After changing the database project:
 
 ```powershell
 dotnet build GIU_Germany_Connect_DB/GIU_Germany_Connect_DB.sqlproj
@@ -180,9 +183,9 @@ The schema has about 70 tables. The main groups are:
 ---
 
 ## 6. Course context
-This repository is the Milestone 3 submission. The brief and the user stories are in `project_details/`:
+This repository is the Milestone 3 submission. The briefs are in `Milestones/` and the user stories are in `Documents/User_Stories.pdf`:
 
-- `milestone1.pdf` – user stories and the required procedure and function signatures
+- `milestone1.pdf` – first milestone brief
 - `milestone2.pdf` – database milestone
 - `milestone3.pdf` – web application milestone
 
