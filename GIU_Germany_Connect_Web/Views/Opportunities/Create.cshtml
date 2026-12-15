@@ -51,6 +51,14 @@
                 <label asp-for="AgreementId" class="control-label">Agreement</label>
                 <select asp-for="AgreementId" class="form-control" asp-items="ViewBag.AgreementId"></select>
             </div>
+            @if (role == "Coordinator")
+            {
+                <div class="form-group mb-2">
+                    <label class="control-label">Eligible Programs</label>
+                    <select name="eligibleProgramIds" class="form-control" multiple size="5" asp-items="ViewBag.EligiblePrograms"></select>
+                    <div class="form-text">Hold Ctrl to select several. Students only see this under "Eligible Opportunities" if their program is selected here.</div>
+                </div>
+            }
 
             <hr />
             <h5>Short Program fields</h5>

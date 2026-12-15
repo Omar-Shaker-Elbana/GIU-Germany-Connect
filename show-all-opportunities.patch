@@ -1,0 +1,81 @@
+diff --git a/GIU_Germany_Connect_Web/Controllers/StudentApplicationsController.cs b/GIU_Germany_Connect_Web/Controllers/StudentApplicationsController.cs
+index 65a2895..020ad82 100644
+--- a/GIU_Germany_Connect_Web/Controllers/StudentApplicationsController.cs
++++ b/GIU_Germany_Connect_Web/Controllers/StudentApplicationsController.cs
+@@ -42,11 +42,7 @@ public class StudentApplicationsController : Controller
+         try
+         {
+             using var cmd = conn.CreateCommand();
+-            cmd.CommandText = "SELECT opp_id, title, type, status, app_open_date, app_close_date, remaining_capacity, location_mode FROM dbo.BrowseOpenOpportunities(@type)";
+-            var p = cmd.CreateParameter();
+-            p.ParameterName = "@type";
+-            p.Value = (object?)type ?? DBNull.Value;
+-            cmd.Parameters.Add(p);
++            cmd.CommandText = "SELECT opp_id, title, type, status, app_open_date, app_close_date, remaining_capacity, location_mode FROM dbo.BrowseOpenOpportunities('__ALL__') ORDER BY app_open_date DESC, title";
+ 
+             using var reader = await cmd.ExecuteReaderAsync();
+             while (await reader.ReadAsync())
+@@ -68,6 +64,10 @@ public class StudentApplicationsController : Controller
+         {
+             await _context.Database.CloseConnectionAsync();
+         }
++
++        // '__ALL__' ignores the type argument, so filter by type here.
++        if (!string.IsNullOrWhiteSpace(type))
++            list = list.Where(o => string.Equals(o.Type, type, StringComparison.OrdinalIgnoreCase)).ToList();
+         return list;
+     }
+ 
+diff --git a/GIU_Germany_Connect_Web/Views/StudentApplications/Index.cshtml b/GIU_Germany_Connect_Web/Views/StudentApplications/Index.cshtml
+index 5eac842..b19d26d 100644
+--- a/GIU_Germany_Connect_Web/Views/StudentApplications/Index.cshtml
++++ b/GIU_Germany_Connect_Web/Views/StudentApplications/Index.cshtml
+@@ -1,12 +1,13 @@
+ @model IEnumerable<GIU_Germany_Connect_Web.Models.Opportunity>
+ 
+ @{
+-    ViewData["Title"] = "Browse Open Opportunities";
++    ViewData["Title"] = "Browse All Opportunities";
++    var today = DateOnly.FromDateTime(DateTime.Today);
+     var selectedType = ViewBag.SelectedType as string;
+     var types = ViewBag.Types as List<string> ?? new List<string>();
+ }
+ 
+-<h1>Open Opportunities</h1>
++<h1>All Opportunities</h1>
+ @if (TempData["StatusMessage"] is string statusMessage)
+ {
+     <div class="alert alert-success">@statusMessage</div>
+@@ -46,7 +47,8 @@
+             <th>Title</th>
+             <th>Type</th>
+             <th>Location Mode</th>
+-            <th>Application Close Date</th>
++            <th>Application Period</th>
++            <th>Availability</th>
+             <th>Remaining Capacity</th>
+             <th></th>
+         </tr>
+@@ -58,7 +60,21 @@
+             <td>@item.Title</td>
+             <td>@item.Type</td>
+             <td>@item.LocationMode</td>
+-            <td>@item.AppCloseDate</td>
++            <td>@item.AppOpenDate &ndash; @item.AppCloseDate</td>
++            <td>
++                @if (string.Equals(item.Status, "Open", StringComparison.OrdinalIgnoreCase) && today >= item.AppOpenDate && today <= item.AppCloseDate)
++                {
++                    <span class="badge bg-success">Open now</span>
++                }
++                else if (string.Equals(item.Status, "Open", StringComparison.OrdinalIgnoreCase) && today < item.AppOpenDate)
++                {
++                    <span class="badge bg-info text-dark">Opens @item.AppOpenDate</span>
++                }
++                else
++                {
++                    <span class="badge bg-secondary">Closed</span>
++                }
++            </td>
+             <td>@item.Capacity</td>
+             <td>
+                 <a asp-action="Details" asp-route-id="@item.OppId" class="btn btn-sm btn-outline-primary">Details / Apply</a>

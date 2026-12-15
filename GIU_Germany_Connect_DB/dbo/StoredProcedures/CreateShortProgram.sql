@@ -12,7 +12,8 @@ CREATE PROCEDURE CreateShortProgram
     @duration VARCHAR(50),
     @location VARCHAR(100),
     @hosting_arrangements VARCHAR(300),
-    @host_uni_id INT
+    @host_uni_id INT,
+    @eligible_program_ids VARCHAR(500) = NULL
 AS
 BEGIN
     SET XACT_ABORT ON;
@@ -25,6 +26,13 @@ BEGIN
 
         DECLARE @new_opp_id INT;
         SET @new_opp_id = SCOPE_IDENTITY();
+
+        -- Make the opportunity visible on the students' "Eligible Opportunities" page.
+        IF @eligible_program_ids IS NOT NULL
+            INSERT INTO Opp_Eligible_Program (opp_id, program_id)
+            SELECT DISTINCT @new_opp_id, TRY_CAST(LTRIM(RTRIM([value])) AS INT)
+            FROM STRING_SPLIT(@eligible_program_ids, ',')
+            WHERE TRY_CAST(LTRIM(RTRIM([value])) AS INT) IS NOT NULL;
 
         INSERT INTO Short_Program (opp_id, duration, [location], hosting_arrangements, host_uni_id)
         VALUES (@new_opp_id, @duration, @location, @hosting_arrangements, @host_uni_id);

@@ -48,7 +48,7 @@
             <td>
                 @if (string.Equals(item.Status, "Pending", StringComparison.OrdinalIgnoreCase))
                 {
-                    <form asp-action="Withdraw" method="post" class="d-inline">
+                    <form asp-action="Withdraw" method="post" class="d-inline withdraw-form">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="appId" value="@item.AppId" />
                         <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
@@ -59,3 +59,18 @@
 }
     </tbody>
 </table>
+
+@section Scripts {
+    <script>
+        // Prevent double submission of Withdraw.
+        document.querySelectorAll('.withdraw-form').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                if (document.body.dataset.withdrawing) { e.preventDefault(); return; }
+                document.body.dataset.withdrawing = '1';
+                document.querySelectorAll('.withdraw-form button[type=submit]').forEach(function (b) {
+                    b.disabled = true;
+                });
+            });
+        });
+    </script>
+}

@@ -54,6 +54,10 @@ namespace GIU_Germany_Connect_Web.Controllers
             var unis = await _context.Universities.AsNoTracking()
                 .Select(u => new { u.UniId, u.Name }).ToListAsync();
             ViewBag.HostUniId = new SelectList(unis, "UniId", "Name", hostUniId);
+
+            var programs = await _context.Programs.AsNoTracking()
+                .Select(p => new { p.ProgramId, p.Name }).ToListAsync();
+            ViewBag.EligiblePrograms = new MultiSelectList(programs, "ProgramId", "Name");
         }
 
         private void SetTypeOptions(string? selectedType = null)
@@ -232,7 +236,12 @@ namespace GIU_Germany_Connect_Web.Controllers
         {
             if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
 
-            var opportunity = new Opportunity { Type = IsCoordinator() ? "Short Program" : "Thesis", Status = "Open" };
+            var opportunity = new Opportunity
+            {
+                Type = IsCoordinator() ? "Short Program" : "Thesis",
+                Status = "Open",
+                AppOpenDate = DateOnly.FromDateTime(DateTime.Today)
+            };
             await PopulateDropDownsAsync(opportunity);
             SetRoleViewData();
             SetTypeOptions(opportunity.Type);
@@ -247,7 +256,8 @@ namespace GIU_Germany_Connect_Web.Controllers
             string? duration, string? location, string? hostingArrangements, int? hostUniId,
             string? mobilityType, string? mobilityDuration, int? sendingUniId, int? mobilityHostUniId,
             string? expectedOutcomes, string? fundingInfo, string? travelInfo, string? accommodationInfo,
-            int? supervisorId, int? coSupervisorId)
+            int? supervisorId, int? coSupervisorId,
+            List<int>? eligibleProgramIds)
         {
             if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
 
@@ -267,6 +277,9 @@ namespace GIU_Germany_Connect_Web.Controllers
             else if (opportunity.AppCloseDate < opportunity.AppOpenDate)
                 ModelState.AddModelError(string.Empty, "The application close date cannot be before the open date.");
 
+            if (IsCoordinator() && (eligibleProgramIds == null || eligibleProgramIds.Count == 0))
+                ModelState.AddModelError(string.Empty, "Select at least one eligible program, otherwise no student will see this opportunity under Eligible Opportunities.");
+
             if (opportunity.Capacity != null && opportunity.Capacity <= 0)
                 ModelState.AddModelError(string.Empty, "Capacity must be a positive number.");
 
@@ -282,7 +295,8 @@ namespace GIU_Germany_Connect_Web.Controllers
                         @title={opportunity.Title}, @description={opportunity.Description}, @app_open_date={opportunity.AppOpenDate},
                         @app_close_date={opportunity.AppCloseDate}, @capacity={opportunity.Capacity}, @location_mode={opportunity.LocationMode},
                         @agreement_id={opportunity.AgreementId}, @duration={duration}, @location={location},
-                        @hosting_arrangements={hostingArrangements}, @host_uni_id={hostUniId}");
+                        @hosting_arrangements={hostingArrangements}, @host_uni_id={hostUniId},
+                        @eligible_program_ids={string.Join(",", eligibleProgramIds!)}");
                     TempData["StatusMessage"] = "Short program created successfully.";
                     return RedirectToAction(nameof(Index));
                 }
@@ -299,7 +313,8 @@ namespace GIU_Germany_Connect_Web.Controllers
                         @title={opportunity.Title}, @description={opportunity.Description}, @app_open_date={opportunity.AppOpenDate},
                         @app_close_date={opportunity.AppCloseDate}, @capacity={opportunity.Capacity}, @location_mode={opportunity.LocationMode},
                         @agreement_id={opportunity.AgreementId}, @mobility_type={mobilityType}, @duration={mobilityDuration},
-                        @sending_uni_id={sendingUniId}, @host_uni_id={mobilityHostUniId}");
+                        @sending_uni_id={sendingUniId}, @host_uni_id={mobilityHostUniId},
+                        @eligible_program_ids={string.Join(",", eligibleProgramIds!)}");
                     TempData["StatusMessage"] = "Mobility program created successfully.";
                     return RedirectToAction(nameof(Index));
                 }

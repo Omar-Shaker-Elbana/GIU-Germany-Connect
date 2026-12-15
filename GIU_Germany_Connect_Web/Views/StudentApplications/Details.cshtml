@@ -112,15 +112,30 @@
         }
         else
         {
-            <form asp-action="Apply" method="post">
-                @Html.AntiForgeryToken()
+            <form asp-action="Apply" method="post" id="applyForm">
                 <input type="hidden" name="oppId" value="@Model.OppId" />
                 <div class="mb-3">
                     <label for="info" class="form-label">Application Info (optional)</label>
                     <textarea id="info" name="info" class="form-control" rows="3" maxlength="500"></textarea>
                 </div>
-                <button type="submit" class="btn btn-primary">Apply</button>
+                <button type="submit" class="btn btn-primary" id="applyBtn">Apply</button>
             </form>
         }
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        // Prevent double submission: a second POST would report "already applied" after the first one succeeded.
+        (function () {
+            var form = document.getElementById('applyForm');
+            if (!form) return;
+            form.addEventListener('submit', function (e) {
+                var btn = document.getElementById('applyBtn');
+                if (btn.disabled) { e.preventDefault(); return; }
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Submitting...';
+            });
+        })();
+    </script>
+}

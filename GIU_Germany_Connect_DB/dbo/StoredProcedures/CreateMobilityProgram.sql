@@ -10,7 +10,8 @@ CREATE PROCEDURE CreateMobilityProgram
     @mobility_type VARCHAR(50),
     @duration VARCHAR(50),
     @sending_uni_id INT,
-    @host_uni_id INT
+    @host_uni_id INT,
+    @eligible_program_ids VARCHAR(500) = NULL
 AS
 BEGIN
     SET XACT_ABORT ON;
@@ -23,6 +24,13 @@ BEGIN
 
         DECLARE @new_opp_id INT;
         SET @new_opp_id = SCOPE_IDENTITY();
+
+        -- Make the opportunity visible on the students' "Eligible Opportunities" page.
+        IF @eligible_program_ids IS NOT NULL
+            INSERT INTO Opp_Eligible_Program (opp_id, program_id)
+            SELECT DISTINCT @new_opp_id, TRY_CAST(LTRIM(RTRIM([value])) AS INT)
+            FROM STRING_SPLIT(@eligible_program_ids, ',')
+            WHERE TRY_CAST(LTRIM(RTRIM([value])) AS INT) IS NOT NULL;
 
         INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id)
         VALUES (@new_opp_id, @mobility_type, @duration, @sending_uni_id, @host_uni_id);

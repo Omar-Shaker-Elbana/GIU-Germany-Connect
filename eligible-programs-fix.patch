@@ -1,0 +1,144 @@
+diff --git a/GIU_Germany_Connect_DB/dbo/StoredProcedures/CreateMobilityProgram.sql b/GIU_Germany_Connect_DB/dbo/StoredProcedures/CreateMobilityProgram.sql
+index 10a4315..6853be3 100644
+--- a/GIU_Germany_Connect_DB/dbo/StoredProcedures/CreateMobilityProgram.sql
++++ b/GIU_Germany_Connect_DB/dbo/StoredProcedures/CreateMobilityProgram.sql
+@@ -10,7 +10,8 @@ CREATE PROCEDURE CreateMobilityProgram
+     @mobility_type VARCHAR(50),
+     @duration VARCHAR(50),
+     @sending_uni_id INT,
+-    @host_uni_id INT
++    @host_uni_id INT,
++    @eligible_program_ids VARCHAR(500) = NULL
+ AS
+ BEGIN
+     SET XACT_ABORT ON;
+@@ -24,6 +25,13 @@ BEGIN
+         DECLARE @new_opp_id INT;
+         SET @new_opp_id = SCOPE_IDENTITY();
+ 
++        -- Make the opportunity visible on the students' "Eligible Opportunities" page.
++        IF @eligible_program_ids IS NOT NULL
++            INSERT INTO Opp_Eligible_Program (opp_id, program_id)
++            SELECT DISTINCT @new_opp_id, TRY_CAST(LTRIM(RTRIM([value])) AS INT)
++            FROM STRING_SPLIT(@eligible_program_ids, ',')
++            WHERE TRY_CAST(LTRIM(RTRIM([value])) AS INT) IS NOT NULL;
++
+         INSERT INTO Mobility_Program (opp_id, mobility_type, duration, sending_uni_id, host_uni_id)
+         VALUES (@new_opp_id, @mobility_type, @duration, @sending_uni_id, @host_uni_id);
+ 
+diff --git a/GIU_Germany_Connect_DB/dbo/StoredProcedures/CreateShortProgram.sql b/GIU_Germany_Connect_DB/dbo/StoredProcedures/CreateShortProgram.sql
+index 7853cdd..f9aff53 100644
+--- a/GIU_Germany_Connect_DB/dbo/StoredProcedures/CreateShortProgram.sql
++++ b/GIU_Germany_Connect_DB/dbo/StoredProcedures/CreateShortProgram.sql
+@@ -12,7 +12,8 @@ CREATE PROCEDURE CreateShortProgram
+     @duration VARCHAR(50),
+     @location VARCHAR(100),
+     @hosting_arrangements VARCHAR(300),
+-    @host_uni_id INT
++    @host_uni_id INT,
++    @eligible_program_ids VARCHAR(500) = NULL
+ AS
+ BEGIN
+     SET XACT_ABORT ON;
+@@ -26,6 +27,13 @@ BEGIN
+         DECLARE @new_opp_id INT;
+         SET @new_opp_id = SCOPE_IDENTITY();
+ 
++        -- Make the opportunity visible on the students' "Eligible Opportunities" page.
++        IF @eligible_program_ids IS NOT NULL
++            INSERT INTO Opp_Eligible_Program (opp_id, program_id)
++            SELECT DISTINCT @new_opp_id, TRY_CAST(LTRIM(RTRIM([value])) AS INT)
++            FROM STRING_SPLIT(@eligible_program_ids, ',')
++            WHERE TRY_CAST(LTRIM(RTRIM([value])) AS INT) IS NOT NULL;
++
+         INSERT INTO Short_Program (opp_id, duration, [location], hosting_arrangements, host_uni_id)
+         VALUES (@new_opp_id, @duration, @location, @hosting_arrangements, @host_uni_id);
+ 
+diff --git a/GIU_Germany_Connect_Web/Controllers/OpportunitiesController.cs b/GIU_Germany_Connect_Web/Controllers/OpportunitiesController.cs
+index 9e7770c..543993e 100644
+--- a/GIU_Germany_Connect_Web/Controllers/OpportunitiesController.cs
++++ b/GIU_Germany_Connect_Web/Controllers/OpportunitiesController.cs
+@@ -54,6 +54,10 @@ namespace GIU_Germany_Connect_Web.Controllers
+             var unis = await _context.Universities.AsNoTracking()
+                 .Select(u => new { u.UniId, u.Name }).ToListAsync();
+             ViewBag.HostUniId = new SelectList(unis, "UniId", "Name", hostUniId);
++
++            var programs = await _context.Programs.AsNoTracking()
++                .Select(p => new { p.ProgramId, p.Name }).ToListAsync();
++            ViewBag.EligiblePrograms = new MultiSelectList(programs, "ProgramId", "Name");
+         }
+ 
+         private void SetTypeOptions(string? selectedType = null)
+@@ -232,7 +236,12 @@ namespace GIU_Germany_Connect_Web.Controllers
+         {
+             if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
+ 
+-            var opportunity = new Opportunity { Type = IsCoordinator() ? "Short Program" : "Thesis", Status = "Open" };
++            var opportunity = new Opportunity
++            {
++                Type = IsCoordinator() ? "Short Program" : "Thesis",
++                Status = "Open",
++                AppOpenDate = DateOnly.FromDateTime(DateTime.Today)
++            };
+             await PopulateDropDownsAsync(opportunity);
+             SetRoleViewData();
+             SetTypeOptions(opportunity.Type);
+@@ -247,7 +256,8 @@ namespace GIU_Germany_Connect_Web.Controllers
+             string? duration, string? location, string? hostingArrangements, int? hostUniId,
+             string? mobilityType, string? mobilityDuration, int? sendingUniId, int? mobilityHostUniId,
+             string? expectedOutcomes, string? fundingInfo, string? travelInfo, string? accommodationInfo,
+-            int? supervisorId, int? coSupervisorId)
++            int? supervisorId, int? coSupervisorId,
++            List<int>? eligibleProgramIds)
+         {
+             if (!CanCreateOpportunity()) return GetRole() == null ? RedirectToPickUser() : StatusCode(403);
+ 
+@@ -267,6 +277,9 @@ namespace GIU_Germany_Connect_Web.Controllers
+             else if (opportunity.AppCloseDate < opportunity.AppOpenDate)
+                 ModelState.AddModelError(string.Empty, "The application close date cannot be before the open date.");
+ 
++            if (IsCoordinator() && (eligibleProgramIds == null || eligibleProgramIds.Count == 0))
++                ModelState.AddModelError(string.Empty, "Select at least one eligible program, otherwise no student will see this opportunity under Eligible Opportunities.");
++
+             if (opportunity.Capacity != null && opportunity.Capacity <= 0)
+                 ModelState.AddModelError(string.Empty, "Capacity must be a positive number.");
+ 
+@@ -282,7 +295,8 @@ namespace GIU_Germany_Connect_Web.Controllers
+                         @title={opportunity.Title}, @description={opportunity.Description}, @app_open_date={opportunity.AppOpenDate},
+                         @app_close_date={opportunity.AppCloseDate}, @capacity={opportunity.Capacity}, @location_mode={opportunity.LocationMode},
+                         @agreement_id={opportunity.AgreementId}, @duration={duration}, @location={location},
+-                        @hosting_arrangements={hostingArrangements}, @host_uni_id={hostUniId}");
++                        @hosting_arrangements={hostingArrangements}, @host_uni_id={hostUniId},
++                        @eligible_program_ids={string.Join(",", eligibleProgramIds!)}");
+                     TempData["StatusMessage"] = "Short program created successfully.";
+                     return RedirectToAction(nameof(Index));
+                 }
+@@ -299,7 +313,8 @@ namespace GIU_Germany_Connect_Web.Controllers
+                         @title={opportunity.Title}, @description={opportunity.Description}, @app_open_date={opportunity.AppOpenDate},
+                         @app_close_date={opportunity.AppCloseDate}, @capacity={opportunity.Capacity}, @location_mode={opportunity.LocationMode},
+                         @agreement_id={opportunity.AgreementId}, @mobility_type={mobilityType}, @duration={mobilityDuration},
+-                        @sending_uni_id={sendingUniId}, @host_uni_id={mobilityHostUniId}");
++                        @sending_uni_id={sendingUniId}, @host_uni_id={mobilityHostUniId},
++                        @eligible_program_ids={string.Join(",", eligibleProgramIds!)}");
+                     TempData["StatusMessage"] = "Mobility program created successfully.";
+                     return RedirectToAction(nameof(Index));
+                 }
+diff --git a/GIU_Germany_Connect_Web/Views/Opportunities/Create.cshtml b/GIU_Germany_Connect_Web/Views/Opportunities/Create.cshtml
+index a26613e..903eac4 100644
+--- a/GIU_Germany_Connect_Web/Views/Opportunities/Create.cshtml
++++ b/GIU_Germany_Connect_Web/Views/Opportunities/Create.cshtml
+@@ -51,6 +51,14 @@
+                 <label asp-for="AgreementId" class="control-label">Agreement</label>
+                 <select asp-for="AgreementId" class="form-control" asp-items="ViewBag.AgreementId"></select>
+             </div>
++            @if (role == "Coordinator")
++            {
++                <div class="form-group mb-2">
++                    <label class="control-label">Eligible Programs</label>
++                    <select name="eligibleProgramIds" class="form-control" multiple size="5" asp-items="ViewBag.EligiblePrograms"></select>
++                    <div class="form-text">Hold Ctrl to select several. Students only see this under "Eligible Opportunities" if their program is selected here.</div>
++                </div>
++            }
+ 
+             <hr />
+             <h5>Short Program fields</h5>

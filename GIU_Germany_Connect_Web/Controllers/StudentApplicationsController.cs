@@ -2,6 +2,7 @@ using System.Data;
 using GIU_Germany_Connect_Web.Data;
 using GIU_Germany_Connect_Web.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace GIU_Germany_Connect_Web.Controllers;
@@ -42,11 +43,7 @@ public class StudentApplicationsController : Controller
         try
         {
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT opp_id, title, type, status, app_open_date, app_close_date, remaining_capacity, location_mode FROM dbo.BrowseOpenOpportunities(@type)";
-            var p = cmd.CreateParameter();
-            p.ParameterName = "@type";
-            p.Value = (object?)type ?? DBNull.Value;
-            cmd.Parameters.Add(p);
+            cmd.CommandText = "SELECT opp_id, title, type, status, app_open_date, app_close_date, remaining_capacity, location_mode FROM dbo.BrowseOpenOpportunities('__ALL__') ORDER BY app_open_date DESC, title";
 
             using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
@@ -68,6 +65,10 @@ public class StudentApplicationsController : Controller
         {
             await _context.Database.CloseConnectionAsync();
         }
+
+        // '__ALL__' ignores the type argument, so filter by type here.
+        if (!string.IsNullOrWhiteSpace(type))
+            list = list.Where(o => string.Equals(o.Type, type, StringComparison.OrdinalIgnoreCase)).ToList();
         return list;
     }
 
@@ -277,6 +278,11 @@ public class StudentApplicationsController : Controller
                 message = reader["Message"]?.ToString() ?? message;
             }
         }
+        catch (SqlException ex) when (ex.Number is 2627 or 2601)
+        {
+            // Two submits raced (e.g. double click) and the UNIQUE(student_id, opp_id) key rejected the second.
+            success = false;
+        }
         finally
         {
             await _context.Database.CloseConnectionAsync();
@@ -285,6 +291,14 @@ public class StudentApplicationsController : Controller
         if (success)
         {
             TempData["StatusMessage"] = message;
+            return RedirectToAction(nameof(MyApplications));
+        }
+
+        // A repeated submit is not an error from the student's point of view: the application exists.
+        // (Otherwise the first request succeeds and the second one's "already applied" overwrites the success.)
+        if (await _context.Applications.AsNoTracking().AnyAsync(a => a.StudentId == studentId.Value && a.OppId == oppId))
+        {
+            TempData["StatusMessage"] = "Your application for this opportunity is submitted. You can track it below.";
             return RedirectToAction(nameof(MyApplications));
         }
 
@@ -390,9 +404,19 @@ public class StudentApplicationsController : Controller
         }
 
         if (success)
+        {
             TempData["StatusMessage"] = message;
+        }
+        else if (await _context.Applications.AsNoTracking()
+                     .AnyAsync(a => a.AppId == appId && a.StudentId == studentId.Value && a.Status == "Withdrawn"))
+        {
+            // Repeated submit (e.g. double click): the first request already withdrew it.
+            TempData["StatusMessage"] = "Application withdrawn successfully.";
+        }
         else
+        {
             TempData["ErrorMessage"] = message;
+        }
 
         return RedirectToAction(nameof(MyApplications));
     }
