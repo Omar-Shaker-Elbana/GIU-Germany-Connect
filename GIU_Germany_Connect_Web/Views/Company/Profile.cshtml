@@ -1,0 +1,14 @@
+@{
+    var p = (ResultSet)ViewBag.Profile;
+    var row = p.Rows[0];
+    ViewData["Title"] = "Company details";
+    ViewData["Kicker"] = "Company representative";
+    ViewData["Lead"] = "Keep your company information up to date for students and coordinators.";
+    var f = new FormSpec { Title = "Company details", Description = $"Signed in as {p.Text(row, "full_name")} ({p.Text(row, "email")}).", Controller = "Company", Action = "Profile", Submit = "Save company details" };
+    f.Fields.Add(new FormField("companyName", "Company name", Value: p.Text(row, "company_name"), MaxLength: 150, Col: "col-12"));
+    f.Fields.Add(new FormField("sector", "Sector", Value: p.Text(row, "sector"), MaxLength: 100));
+    f.Fields.Add(new FormField("position", "Your position", Value: p.Text(row, "position"), MaxLength: 100));
+    f.Fields.Add(new FormField("location", "Location", Value: p.Text(row, "location"), MaxLength: 100, Col: "col-12"));
+}
+<partial name="_PageHeader" />
+<div style="max-width: 760px;"><partial name="_Form" model="f" /></div>

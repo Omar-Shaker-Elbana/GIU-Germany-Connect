@@ -8,6 +8,12 @@
 <div class="d-flex flex-wrap gap-2 my-4">
     <a asp-action="Index" class="btn @(unread ? "btn-outline-primary" : "btn-primary")">All</a>
     <a asp-action="Index" asp-route-unread="true" class="btn @(unread ? "btn-primary" : "btn-outline-primary")">Unread (@Model.Count(n => n.ReadStatus == "Unread"))</a>
+    @if (Model.Any(n => n.ReadStatus == "Unread"))
+    {
+        <form asp-action="ReadAll" asp-route-unread="@unread" method="post" class="d-inline">
+            <button class="btn btn-glass">Mark all as read</button>
+        </form>
+    }
     @if (Context.Session.GetString(DevSession.Role) == DevSession.RoleAdmin)
     {
         <a asp-action="Send" class="btn btn-primary ms-auto">Send notification</a>

@@ -1,0 +1,45 @@
+@{
+    ViewData["Title"] = "Update contact details";
+    ViewData["Kicker"] = "System Admin";
+    ViewData["Lead"] = "Change the email address or phone number of any account. The email is also the login name.";
+    int? selected = ViewBag.PersonId;
+    var form = new FormSpec { Title = "Contact details", Controller = "AdminTools", Action = "Contact", Submit = "Update contact details" };
+    form.Fields.Add(new FormField("personId", "Person", "select", (IEnumerable<SelectListItem>)ViewBag.People, Value: selected?.ToString(), Col: "col-12"));
+    form.Fields.Add(new FormField("email", "Email", "email", Value: ViewBag.Email as string, MaxLength: 150));
+    form.Fields.Add(new FormField("phone", "Phone", Required: false, Value: ViewBag.Phone as string, MaxLength: 30));
+}
+<partial name="_PageHeader" />
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        @if (selected == null)
+        {
+            <div class="glass-card p-4">
+                <form method="get" class="row g-3 align-items-end">
+                    <div class="col-md-8">
+                        <label for="pick" class="form-label">Choose a person</label>
+                        <select id="pick" name="personId" class="form-select" required>
+                            <option value="">-- Choose --</option>
+                            @foreach (var o in (IEnumerable<SelectListItem>)ViewBag.People) { <option value="@o.Value">@o.Text</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4"><button class="btn btn-primary w-100">Load details</button></div>
+                </form>
+            </div>
+        }
+        else
+        {
+            <partial name="_Form" model="form" />
+        }
+    </div>
+    <div class="col-lg-5">
+        <div class="glass-card p-4">
+            <h2 class="panel-title">Good to know</h2>
+            <p class="mt-2 mb-0">The person signs in with the email shown here, so tell them when it changes. Each email address can belong to one account only.</p>
+            @if (selected != null)
+            {
+                <a class="btn btn-glass mt-3" asp-action="Contact">Choose someone else</a>
+            }
+        </div>
+    </div>
+</div>

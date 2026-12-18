@@ -1,4 +1,4 @@
-﻿USE GIU_Germany_Connect;
+USE GIU_Germany_Connect;
 GO
 
 ALTER FUNCTION dbo.BrowseOpenOpportunities (@type varchar(30))

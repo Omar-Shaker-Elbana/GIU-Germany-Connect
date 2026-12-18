@@ -1,0 +1,53 @@
+@model FormSpec
+@* Renders a FormSpec as a small POST form card (anti-forgery token included). *@
+<div class="glass-card p-4 h-100">
+    <div class="panel-header">
+        <h2 class="panel-title">@Model.Title</h2>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p class="mb-0 mt-1">@Model.Description</p>
+        }
+    </div>
+    <form method="post" action="@Url.Action(Model.Action, Model.Controller)">
+        @Html.AntiForgeryToken()
+        @foreach (var hidden in Model.Hidden)
+        {
+            <input type="hidden" name="@hidden.Key" value="@hidden.Value" />
+        }
+        <div class="row g-3">
+            @foreach (var f in Model.Fields)
+            {
+                var id = $"{Model.Action}_{f.Name}";
+                <div class="@f.Col">
+                    <label for="@id" class="form-label">@f.Label@(f.Required ? " *" : "")</label>
+                    @switch (f.Type)
+                    {
+                        case "select":
+                            <select id="@id" name="@f.Name" class="form-select" required="@f.Required">
+                                <option value="">-- Choose --</option>
+                                @foreach (var o in f.Options ?? Enumerable.Empty<SelectListItem>())
+                                {
+                                    <option value="@o.Value" selected="@(o.Value == f.Value)">@o.Text</option>
+                                }
+                            </select>
+                            break;
+                        case "textarea":
+                            <textarea id="@id" name="@f.Name" rows="3" class="form-control" required="@f.Required"
+                                      maxlength="@(f.MaxLength > 0 ? f.MaxLength : 1000)" placeholder="@f.Placeholder">@f.Value</textarea>
+                            break;
+                        default:
+                            <input id="@id" name="@f.Name" type="@f.Type" class="form-control" required="@f.Required" value="@f.Value"
+                                   placeholder="@f.Placeholder" min="@f.Min" max="@f.Max" step="@f.Step"
+                                   maxlength="@(f.MaxLength > 0 ? f.MaxLength : (int?)null)" />
+                            break;
+                    }
+                    @if (!string.IsNullOrWhiteSpace(f.Help))
+                    {
+                        <div class="form-text">@f.Help</div>
+                    }
+                </div>
+            }
+        </div>
+        <button type="submit" class="btn btn-primary mt-4">@Model.Submit</button>
+    </form>
+</div>

@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Project deadlines";
+    ViewData["Kicker"] = "GIU academic";
+    ViewData["Lead"] = "Upcoming deadlines of the research projects you take part in.";
+    int days = ViewBag.Days;
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label for="days" class="form-label">Look ahead (days)</label>
+            <input id="days" name="days" type="number" min="0" max="365" value="@days" class="form-control" />
+        </div>
+        <div class="col-md-3"><button class="btn btn-primary w-100">Update</button></div>
+    </form>
+</div>
+<div class="glass-card p-4">
+    <partial name="_DataTable" model="(ResultSet)ViewBag.Rows" view-data='new ViewDataDictionary(ViewData) { { "Empty", "No project deadline falls in this period." } }' />
+</div>

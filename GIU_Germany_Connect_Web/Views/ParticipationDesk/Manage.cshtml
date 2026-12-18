@@ -1,0 +1,106 @@
+@{
+    var part = (ResultSet)ViewBag.Part;
+    var row = part.Rows[0];
+    int id = Convert.ToInt32(part.Get(row, "part_id"));
+    var kind = part.Text(row, "kind");
+    ViewData["Title"] = part.Text(row, "student");
+    ViewData["BackAction"] = "Index"; ViewData["BackController"] = "ParticipationDesk"; ViewData["BackText"] = "Participations";
+    ViewData["Lead"] = $"{part.Text(row, "opportunity")} - {part.Text(row, "status")}";
+
+    FormSpec Make(string title, string desc, string action, string submit) { var s = new FormSpec { Title = title, Description = desc, Controller = "ParticipationDesk", Action = action, Submit = submit }; s.Hidden["partId"] = id.ToString(); return s; }
+    var mobility = Make("Mobility status", "Where is the student in the mobility?", "UpdateMobility", "Save status");
+    mobility.Fields.Add(new FormField("preTravel", "Before travel", "select", (IEnumerable<SelectListItem>)ViewBag.PreTravel, Value: part.Text(row, "pre_travel_status"), Col: "col-md-4"));
+    mobility.Fields.Add(new FormField("during", "During the stay", "select", (IEnumerable<SelectListItem>)ViewBag.During, Value: part.Text(row, "during_status"), Col: "col-md-4"));
+    mobility.Fields.Add(new FormField("post", "After the stay", "select", (IEnumerable<SelectListItem>)ViewBag.Post, Value: part.Text(row, "post_status"), Col: "col-md-4"));
+    mobility.Fields.Add(new FormField("finalOutcome", "Final outcome", Required: false, MaxLength: 300, Value: part.Text(row, "final_outcome"), Col: "col-12"));
+    var program = Make("Program status", "Payment, visa and travel of the student.", "UpdateProgram", "Save status");
+    program.Fields.Add(new FormField("payment", "Payment", "select", (IEnumerable<SelectListItem>)ViewBag.Payment, Value: part.Text(row, "payment_status"), Col: "col-md-4"));
+    program.Fields.Add(new FormField("visa", "Visa", "select", (IEnumerable<SelectListItem>)ViewBag.Visa, Value: part.Text(row, "visa_status"), Col: "col-md-4"));
+    program.Fields.Add(new FormField("travel", "Travel", "select", (IEnumerable<SelectListItem>)ViewBag.Travel, Value: part.Text(row, "travel_status"), Col: "col-md-4"));
+}
+<partial name="_PageHeader" />
+
+<div class="glass-card p-4 mb-4">
+    <div class="row g-3">
+        <div class="col-md-3"><div class="stat-label">Kind</div><div class="fw-semibold">@kind</div></div>
+        <div class="col-md-3"><div class="stat-label">Status</div><div class="fw-semibold">@part.Text(row, "status")</div></div>
+        <div class="col-md-6"><div class="stat-label">Period</div><div class="fw-semibold">@(part.Get(row, "start_date") is DateTime s ? s.ToString("yyyy-MM-dd") : "-") &rarr; @(part.Get(row, "end_date") is DateTime e ? e.ToString("yyyy-MM-dd") : "-")</div></div>
+    </div>
+</div>
+
+@if (kind == "Program")
+{
+    <div style="max-width: 860px;"><partial name="_Form" model="program" /></div>
+}
+else if (kind == "Mobility")
+{
+    decimal credits = ViewBag.Credits;
+    var eq = (ResultSet)ViewBag.Equivalencies;
+    var equivalency = Make("Record a course taken abroad", "Map a host course to the GIU course it replaces.", "RecordEquivalency", "Record course");
+    equivalency.Fields.Add(new FormField("hostCourseTitle", "Host course title", MaxLength: 150, Col: "col-md-12"));
+    equivalency.Fields.Add(new FormField("hostCredits", "Host credits", "number", Min: "0.5", Max: "99", Step: "0.5", Col: "col-md-4"));
+    equivalency.Fields.Add(new FormField("transferredCredits", "Credits to transfer", "number", Min: "0", Max: "99", Step: "0.5", Col: "col-md-4"));
+    equivalency.Fields.Add(new FormField("giuCourseId", "Equivalent GIU course", "select", (IEnumerable<SelectListItem>)ViewBag.Courses, Col: "col-md-4"));
+    var funding = Make("Link funding", "A funding opportunity that supports this mobility.", "LinkFunding", "Link funding");
+    funding.Fields.Add(new FormField("fundId", "Funding opportunity", "select", (IEnumerable<SelectListItem>)ViewBag.FundingOptions, Col: "col-12"));
+
+    <div class="row g-4">
+        <div class="col-12"><partial name="_Form" model="mobility" /></div>
+
+        <div class="col-12">
+            <div class="glass-card p-4">
+                <div class="panel-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="panel-title mb-0">Course equivalencies</h2>
+                    <span class="chip chip-ok">@credits.ToString("0.#") approved credits transferred</span>
+                </div>
+                @if (eq.IsEmpty)
+                {
+                    <p class="text-muted">No courses recorded yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead><tr><th>Host course</th><th>Host credits</th><th>GIU course</th><th>Transfer</th><th>Status</th><th></th></tr></thead>
+                            <tbody>
+                            @foreach (var r in eq.Rows)
+                            {
+                                var title = eq.Text(r, "host_course_title");
+                                var status = eq.Text(r, "approval_status");
+                                <tr>
+                                    <td class="fw-semibold">@title</td>
+                                    <td>@eq.Text(r, "host_credits")</td>
+                                    <td>@eq.Text(r, "code") @eq.Text(r, "giu_title")</td>
+                                    <td>@eq.Text(r, "transferred_credits")</td>
+                                    <td>@status</td>
+                                    <td class="text-end">
+                                        @if (status == "Pending")
+                                        {
+                                            <form method="post" asp-action="DecideEquivalency" class="d-inline-flex gap-1">
+                                                <input type="hidden" name="partId" value="@id" />
+                                                <input type="hidden" name="hostCourseTitle" value="@title" />
+                                                <button class="btn btn-sm btn-success" name="decision" value="Approved">Approve</button>
+                                                <button class="btn btn-sm btn-outline-danger" name="decision" value="Rejected">Reject</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-12"><partial name="_Form" model="equivalency" /></div>
+
+        <div class="col-lg-6">
+            <div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Funding</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Funding" /></div>
+        </div>
+        <div class="col-lg-6"><partial name="_Form" model="funding" /></div>
+    </div>
+}
+else
+{
+    <div class="glass-card p-4"><p class="mb-0">This participation has no mobility or program record yet, so there is nothing to update.</p></div>
+}

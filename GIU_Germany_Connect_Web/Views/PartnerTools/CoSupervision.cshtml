@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = "Thesis co-supervision";
+    ViewData["Kicker"] = "Partner professor";
+    ViewData["Lead"] = "Open thesis topics that still need a partner co-supervisor, and the topics you already co-supervise.";
+    var open = (ResultSet)ViewBag.Open;
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4 mb-4">
+    <div class="panel-header"><h2 class="panel-title">Topics looking for a co-supervisor</h2></div>
+    @if (open.IsEmpty)
+    {
+        <p class="mb-0 text-muted">Every open thesis topic already has a co-supervisor.</p>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table align-middle">
+            <thead><tr><th>Topic</th><th>GIU supervisor</th><th>Research areas</th><th>Shared with you</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in open.Rows)
+            {
+                <tr>
+                    <td class="fw-semibold">@open.Text(r, "title")</td>
+                    <td>@open.Text(r, "supervisor")</td>
+                    <td>@(string.IsNullOrEmpty(open.Text(r, "areas")) ? "Not classified" : open.Text(r, "areas"))</td>
+                    <td>@open.Text(r, "shared")</td>
+                    <td class="text-end">
+                        <form method="post" asp-action="Accept" class="d-inline">
+                            <input type="hidden" name="oppId" value="@open.Text(r, "opp_id")" />
+                            <button class="btn btn-sm btn-primary">Accept co-supervision</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody></table></div>
+    }
+</div>
+<div class="glass-card p-4">
+    <div class="panel-header"><h2 class="panel-title">Topics I co-supervise</h2></div>
+    <partial name="_DataTable" model="(ResultSet)ViewBag.Mine" view-data='new ViewDataDictionary(ViewData) { { "Empty", "You do not co-supervise a topic yet." } }' />
+</div>

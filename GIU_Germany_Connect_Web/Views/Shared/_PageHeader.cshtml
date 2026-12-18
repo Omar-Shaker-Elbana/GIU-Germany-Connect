@@ -1,0 +1,17 @@
+@* ViewData: Kicker, Title, Lead, BackAction, BackController, BackText *@
+<div class="section-header">
+    @if (ViewData["BackAction"] is string backAction)
+    {
+        <a class="section-kicker text-decoration-none" href="@Url.Action(backAction, ViewData["BackController"] as string)">&larr; @(ViewData["BackText"] ?? "Back")</a>
+    }
+    else
+    {
+        <span class="section-kicker">@ViewData["Kicker"]</span>
+    }
+    <h1 class="section-title">@ViewData["Title"]</h1>
+    @if (ViewData["Lead"] is string lead)
+    {
+        <p class="section-lead">@lead</p>
+    }
+</div>
+<partial name="_StatusMessages" />

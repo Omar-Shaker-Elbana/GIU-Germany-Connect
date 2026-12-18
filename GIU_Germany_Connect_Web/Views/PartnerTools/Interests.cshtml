@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "My research interests";
+    ViewData["Kicker"] = "Partner professor";
+    ViewData["Lead"] = "The research areas you work in. GIU academics with the same interests are suggested as collaborators.";
+    var f = new FormSpec { Title = "Declare an interest", Controller = "PartnerTools", Action = "DeclareInterest", Submit = "Declare interest" };
+    f.Fields.Add(new FormField("areaId", "Research area", "select", (IEnumerable<SelectListItem>)ViewBag.Options, Col: "col-12"));
+}
+<partial name="_PageHeader" />
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="glass-card p-4">
+            <div class="panel-header d-flex justify-content-between align-items-center"><h2 class="panel-title mb-0">Declared interests</h2>
+                <a asp-action="Collaborators" class="btn btn-sm btn-glass">Find GIU collaborators</a></div>
+            <partial name="_DataTable" model="(ResultSet)ViewBag.Mine" view-data='new ViewDataDictionary(ViewData) { { "Empty", "You have not declared any research interest yet." } }' />
+        </div>
+    </div>
+    <div class="col-lg-5"><partial name="_Form" model="f" /></div>
+</div>

@@ -1,0 +1,53 @@
+@model ResultSet
+@* Read-only table for any query result. ViewData["Empty"] overrides the empty-state text. *@
+@functions {
+    static string Pretty(string column)
+    {
+        var text = System.Text.RegularExpressions.Regex.Replace(column.Replace('_', ' '), "(?<=[a-z0-9])(?=[A-Z])", " ");
+        return text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
+    }
+
+    static string Format(object? value) => value switch
+    {
+        null => "\u2014",
+        DateTime d => d.TimeOfDay == TimeSpan.Zero ? d.ToString("yyyy-MM-dd") : d.ToString("yyyy-MM-dd HH:mm"),
+        DateOnly d => d.ToString("yyyy-MM-dd"),
+        TimeSpan t => t.ToString(@"hh\:mm"),
+        TimeOnly t => t.ToString("HH:mm"),
+        bool b => b ? "Yes" : "No",
+        decimal m => m.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
+        double m => m.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
+        _ => value.ToString() ?? ""
+    };
+}
+@if (Model.IsEmpty)
+{
+    <p class="mb-0 text-muted">@(ViewData["Empty"] as string ?? "Nothing to show yet.")</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    @foreach (var c in Model.Columns.Where(c => !c.StartsWith("__")))
+                    {
+                        <th scope="col">@Pretty(c)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        @for (var i = 0; i < Model.Columns.Count; i++)
+                        {
+                            if (Model.Columns[i].StartsWith("__")) { continue; }
+                            <td>@Format(row[i])</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,48 @@
+@{
+    var opp = (ResultSet)ViewBag.Opp;
+    var row = opp.Rows[0];
+    int id = Convert.ToInt32(opp.Get(row, "opp_id"));
+    int remaining = ViewBag.Remaining;
+    ViewData["Title"] = opp.Text(row, "title");
+    ViewData["BackAction"] = "Index"; ViewData["BackController"] = "OpportunityTools"; ViewData["BackText"] = "Capacity and requirements";
+    ViewData["Lead"] = $"{opp.Text(row, "type")} - {opp.Text(row, "status")}";
+
+    FormSpec Make(string title, string desc, string action, string submit) { var s = new FormSpec { Title = title, Description = desc, Controller = "OpportunityTools", Action = action, Submit = submit }; s.Hidden["oppId"] = id.ToString(); return s; }
+    var field = Make("Add academic field", "Which field does this opportunity belong to?", "AddField", "Add field");
+    field.Fields.Add(new FormField("fieldId", "Field", "select", (IEnumerable<SelectListItem>)ViewBag.FieldOptions, Col: "col-12"));
+    var course = Make("Add prerequisite course", "Applicants must have completed this course.", "AddPrerequisite", "Add course");
+    course.Fields.Add(new FormField("courseId", "Course", "select", (IEnumerable<SelectListItem>)ViewBag.CourseOptions, Col: "col-12"));
+    var skill = Make("Add required skill", "Applicants must have this skill.", "AddSkill", "Add skill");
+    skill.Fields.Add(new FormField("skillId", "Skill", "select", (IEnumerable<SelectListItem>)ViewBag.SkillOptions, Col: "col-12"));
+    var language = Make("Add language requirement", "A language applicants must speak.", "AddLanguage", "Add language");
+    language.Fields.Add(new FormField("language", "Language", MaxLength: 50, Placeholder: "e.g. German B1", Col: "col-12"));
+    var date = Make("Add relevant date", "For example the arrival or start date.", "AddDate", "Add date");
+    date.Fields.Add(new FormField("date", "Date", "date", Col: "col-12"));
+}
+<partial name="_PageHeader" />
+
+<div class="stat-grid mb-4">
+    <div class="stat-card"><div class="stat-value">@remaining</div><div class="stat-label">Seats left of @opp.Text(row, "capacity")</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:1.6rem">@(opp.Get(row, "app_open_date") is DateTime o ? o.ToString("yyyy-MM-dd") : "-")</div><div class="stat-label">Applications open</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:1.6rem">@(opp.Get(row, "app_close_date") is DateTime c ? c.ToString("yyyy-MM-dd") : "-")</div><div class="stat-label">Applications close</div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-4"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Fields</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Fields" /></div></div>
+    <div class="col-md-6 col-lg-4">
+        <div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Eligible programs</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Programs" />
+            <a class="btn btn-sm btn-glass mt-2" asp-controller="Opportunities" asp-action="AddEligibleProgram" asp-route-id="@id">Add eligible program</a></div>
+    </div>
+    <div class="col-md-6 col-lg-4"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Prerequisite courses</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Courses" /></div></div>
+    <div class="col-md-6 col-lg-4"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Required skills</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Skills" /></div></div>
+    <div class="col-md-6 col-lg-4"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Languages</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Languages" /></div></div>
+    <div class="col-md-6 col-lg-4"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Relevant dates</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Dates" /></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6 col-xl-4"><partial name="_Form" model="field" /></div>
+    <div class="col-md-6 col-xl-4"><partial name="_Form" model="course" /></div>
+    <div class="col-md-6 col-xl-4"><partial name="_Form" model="skill" /></div>
+    <div class="col-md-6 col-xl-4"><partial name="_Form" model="language" /></div>
+    <div class="col-md-6 col-xl-4"><partial name="_Form" model="date" /></div>
+</div>

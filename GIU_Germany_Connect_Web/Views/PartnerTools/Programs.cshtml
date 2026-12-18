@@ -1,0 +1,7 @@
+@{
+    ViewData["Title"] = "My university's programs";
+    ViewData["Kicker"] = "Partner professor";
+    ViewData["Lead"] = "The programs offered by your university and the academic fields they belong to.";
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4"><partial name="_DataTable" model="(ResultSet)ViewBag.Rows" view-data='new ViewDataDictionary(ViewData) { { "Empty", "No programs are registered for your university yet." } }' /></div>

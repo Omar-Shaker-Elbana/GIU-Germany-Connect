@@ -38,6 +38,15 @@ public class NotificationsController : Controller
         return RedirectToAction(nameof(Index), new { unread });
     }
 
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReadAll(bool unread)
+    {
+        if (PersonId == null) return Unauthorized();
+        await _context.Database.ExecuteSqlInterpolatedAsync($"EXEC dbo.MarkAllNotificationsRead {PersonId}");
+        TempData["StatusMessage"] = "All notifications marked as read.";
+        return RedirectToAction(nameof(Index), new { unread });
+    }
+
     private async Task LoadRecipients()
     {
         ViewBag.Recipients = await _context.People.OrderBy(p => p.FullName)

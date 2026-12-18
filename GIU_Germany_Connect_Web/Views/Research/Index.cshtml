@@ -13,5 +13,6 @@
         <h2 class="h4 my-2">@entry.Project.Title</h2>
         <p>@entry.Project.Description</p>
         <span>@entry.Project.StartDate?.ToString("dd MMM yyyy") – @entry.Project.EndDate?.ToString("dd MMM yyyy")</span>
+        <div class="mt-3"><a asp-controller="ResearchTools" asp-action="Project" asp-route-id="@entry.ProjectId" class="btn btn-sm btn-glass">Manage project</a></div>
     </article>
 }

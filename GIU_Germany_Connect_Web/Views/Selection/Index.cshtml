@@ -5,6 +5,14 @@
 }
 <h1>Application selection</h1>
 <partial name="_StatusMessages" />
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-controller="InterviewDesk" asp-action="Index" asp-route-oppId="@selected?.OppId" class="btn btn-sm btn-glass">Assign interviewers</a>
+    <a asp-controller="ParticipationDesk" asp-action="Index" class="btn btn-sm btn-glass">Follow participations</a>
+    @if (selected != null)
+    {
+        <a asp-controller="OpportunityTools" asp-action="Requirements" asp-route-id="@selected.OppId" class="btn btn-sm btn-glass">Requirements and seats</a>
+    }
+</div>
 <form method="get" class="d-flex gap-2 mb-4">
     <select class="form-select" name="id" aria-label="Opportunity" required>
         <option value="">Choose an opportunity</option>

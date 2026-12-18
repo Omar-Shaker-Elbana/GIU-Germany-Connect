@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "Eligibility check";
+    ViewData["Kicker"] = "GIU academic";
+    ViewData["Lead"] = "Check whether a student meets the requirements of an opportunity.";
+    int? studentId = ViewBag.StudentId; int? oppId = ViewBag.OppId;
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label for="studentId" class="form-label">Student</label>
+            <select id="studentId" name="studentId" class="form-select" required>
+                <option value="">-- Choose --</option>
+                @foreach (var o in (IEnumerable<SelectListItem>)ViewBag.Students) { <option value="@o.Value" selected="@(o.Value == studentId?.ToString())">@o.Text</option> }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label for="oppId" class="form-label">Opportunity</label>
+            <select id="oppId" name="oppId" class="form-select" required>
+                <option value="">-- Choose --</option>
+                @foreach (var o in (IEnumerable<SelectListItem>)ViewBag.Opportunities) { <option value="@o.Value" selected="@(o.Value == oppId?.ToString())">@o.Text</option> }
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">Check</button></div>
+    </form>
+</div>
+@if (studentId.HasValue && oppId.HasValue)
+{
+    var names = (ResultSet)ViewBag.Names; var nrow = names.Rows[0];
+    bool eligible = ViewBag.Eligible; bool inProgram = ViewBag.InProgram; var missing = (ResultSet)ViewBag.Missing;
+    <div class="glass-card p-4">
+        <h2 class="h5">@names.Text(nrow, "student") &rarr; @names.Text(nrow, "opportunity")</h2>
+        <div class="verdict @(eligible ? "verdict-yes" : "verdict-no") my-3">@(eligible ? "The student meets every requirement." : "The student does not meet every requirement.")</div>
+        <span class="chip @(inProgram ? "chip-ok" : "chip-missing")">@(inProgram ? "Program is eligible" : "Program is not on the eligible list")</span>
+        @if (!missing.IsEmpty)
+        {
+            <h3 class="h6 text-uppercase mt-4">Missing</h3>
+            <ul class="chip-list">@foreach (var r in missing.Rows) { <li class="chip chip-missing">@missing.Text(r, "Kind"): @missing.Text(r, "Name")</li> }</ul>
+        }
+    </div>
+}

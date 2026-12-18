@@ -87,6 +87,9 @@ public class SelectionController : Controller
             if (!await _context.Applications.AnyAsync(a => a.AppId == appId && a.Status == status))
                 return Back(id, "Decision blocked. Check remaining seats and whether the student already has an accepted thesis.");
 
+            // Let the student know the outcome (inside the same transaction as the decision).
+            await _context.Database.ExecuteSqlInterpolatedAsync($"EXEC dbo.NotifyApplicationStatus {appId}");
+
             await transaction.CommitAsync();
             return Back(id, $"Application {status.ToLowerInvariant()}.", true);
         }

@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "New research agreement";
+    ViewData["BackAction"] = "Index"; ViewData["BackController"] = "Agreements"; ViewData["BackText"] = "Cooperation Agreements";
+    ViewData["Lead"] = "Start joint research with a partner university. You become the agreement's coordinator and can add the research areas it covers afterwards.";
+    var f = new FormSpec { Title = "Agreement details", Controller = "Cooperation", Action = "NewResearch", Submit = "Create research agreement" };
+    f.Fields.Add(new FormField("title", "Title", MaxLength: 200, Col: "col-12"));
+    f.Fields.Add(new FormField("partnerUniId", "Partner university", "select", (IEnumerable<SelectListItem>)ViewBag.Partners));
+    f.Fields.Add(new FormField("scope", "Scope", "textarea", Required: false, MaxLength: 500, Col: "col-12"));
+    f.Fields.Add(new FormField("startDate", "Start date", "date"));
+    f.Fields.Add(new FormField("endDate", "End date", "date"));
+    f.Fields.Add(new FormField("ipTerms", "Intellectual property terms", "textarea", Required: false, MaxLength: 500, Col: "col-12"));
+    f.Fields.Add(new FormField("fundingFramework", "Funding framework", Required: false, MaxLength: 300, Col: "col-12"));
+}
+<partial name="_PageHeader" />
+<div style="max-width: 860px;"><partial name="_Form" model="f" /></div>

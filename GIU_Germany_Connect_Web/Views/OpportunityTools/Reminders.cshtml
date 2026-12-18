@@ -1,0 +1,9 @@
+@{
+    ViewData["Title"] = "Deadline reminders";
+    ViewData["BackAction"] = "Index"; ViewData["BackController"] = "OpportunityTools"; ViewData["BackText"] = "Capacity and requirements";
+    ViewData["Lead"] = "Remind eligible students who have not applied yet that an opportunity is about to close.";
+    var f = new FormSpec { Title = "Send reminders", Description = "Reaches students whose program is eligible for an open opportunity that closes in exactly this many days.", Controller = "OpportunityTools", Action = "Reminders", Submit = "Send reminders" };
+    f.Fields.Add(new FormField("daysAhead", "Days until the deadline", "number", Min: "0", Max: "90", Value: "7", Col: "col-12", Help: "0 means opportunities that close today."));
+}
+<partial name="_PageHeader" />
+<div style="max-width: 560px;"><partial name="_Form" model="f" /></div>

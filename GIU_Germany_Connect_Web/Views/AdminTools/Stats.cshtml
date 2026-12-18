@@ -1,0 +1,25 @@
+@{
+    ViewData["Title"] = "Platform statistics";
+    ViewData["Kicker"] = "System Admin";
+    ViewData["Lead"] = "How many people use the portal, by kind of account.";
+    var stats = (ResultSet)ViewBag.Stats;
+}
+<partial name="_PageHeader" />
+
+<div class="stat-grid mb-4">
+    <div class="stat-card"><div class="stat-value">@ViewBag.People</div><div class="stat-label">People in the portal</div></div>
+    <div class="stat-card"><div class="stat-value">@ViewBag.Admins</div><div class="stat-label">System admins</div></div>
+    @foreach (var row in stats.Rows)
+    {
+        <div class="stat-card">
+            <div class="stat-value">@stats.Text(row, "NumberOfPersons")</div>
+            <div class="stat-label">@stats.Text(row, "Role") (@stats.Text(row, "ActiveAccounts") active)</div>
+        </div>
+    }
+</div>
+
+<div class="glass-card p-4">
+    <div class="panel-header"><h2 class="panel-title">By role</h2></div>
+    <partial name="_DataTable" model="stats" />
+    <p class="text-muted small mt-3 mb-0">A person with several roles is counted once for each role.</p>
+</div>

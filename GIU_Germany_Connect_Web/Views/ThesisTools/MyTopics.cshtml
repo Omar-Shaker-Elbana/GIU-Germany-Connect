@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "My thesis topics";
+    ViewData["Kicker"] = "Topic provider";
+    ViewData["Lead"] = "Classify your topics under research areas so students and co-supervisors can find them.";
+    var topics = (ResultSet)ViewBag.Topics;
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4 mb-4">
+    <div class="panel-header"><h2 class="panel-title">Topics I submitted</h2></div>
+    @if (topics.IsEmpty)
+    {
+        <p class="mb-0 text-muted">You have not submitted a thesis topic yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table align-middle">
+            <thead><tr><th>Topic</th><th>Status</th><th>Research areas</th><th>Add research area</th></tr></thead>
+            <tbody>
+            @foreach (var r in topics.Rows)
+            {
+                <tr>
+                    <td class="fw-semibold">@topics.Text(r, "title")</td>
+                    <td>@topics.Text(r, "status")</td>
+                    <td>@(string.IsNullOrEmpty(topics.Text(r, "areas")) ? "Not classified" : topics.Text(r, "areas"))</td>
+                    <td>
+                        <form method="post" asp-action="AddArea" class="d-flex gap-2">
+                            <input type="hidden" name="oppId" value="@topics.Text(r, "opp_id")" />
+                            <select name="areaId" class="form-select form-select-sm" aria-label="Research area" required>
+                                <option value="">Research area</option>
+                                @foreach (var o in (IEnumerable<SelectListItem>)ViewBag.Areas) { <option value="@o.Value">@o.Text</option> }
+                            </select>
+                            <button class="btn btn-sm btn-primary">Add</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody></table></div>
+    }
+</div>
+<div class="glass-card p-4">
+    <div class="panel-header"><h2 class="panel-title">Topics still without a partner co-supervisor</h2></div>
+    <partial name="_DataTable" model="(ResultSet)ViewBag.Unassigned" view-data='new ViewDataDictionary(ViewData) { { "Empty", "Every topic has a co-supervisor." } }' />
+</div>

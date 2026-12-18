@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = (string)ViewBag.TopicTitle;
+    ViewData["BackAction"] = "Supervised"; ViewData["BackController"] = "ThesisTools"; ViewData["BackText"] = "Topics I supervise";
+    ViewData["Lead"] = "Partner professors whose research interests match the research areas of this topic.";
+    int areas = ViewBag.Areas;
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4">
+    @if (areas == 0)
+    {
+        <p class="mb-0">This topic is not classified under a research area yet, so no co-supervisor can be suggested. The topic provider can add research areas.</p>
+    }
+    else
+    {
+        <partial name="_DataTable" model="(ResultSet)ViewBag.Rows" view-data='new ViewDataDictionary(ViewData) { { "Empty", "No partner professor shares the research areas of this topic." } }' />
+    }
+</div>

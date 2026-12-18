@@ -74,12 +74,86 @@
                                 <a class="nav-link" asp-area="" asp-controller="StudentProfile" asp-action="Index">My Profile</a>
                             </li>
                         }
+                        @{
+                            var accountRoles = Context.Items["AccountRoles"] as List<string> ?? new List<string>();
+                            var isInterviewer = accountRoles.Contains(DevSession.RoleInterviewer);
+                        }
+                        @if (currentRole == DevSession.RoleStudent)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Tools</a>
+                                <ul class="dropdown-menu dropdown-menu-dark glass-dropdown">
+                                    <li><a class="dropdown-item" asp-controller="StudentTools" asp-action="Readiness">Am I ready to apply?</a></li>
+                                    <li><a class="dropdown-item" asp-controller="StudentTools" asp-action="Documents">Application documents</a></li>
+                                    <li><a class="dropdown-item" asp-controller="StudentTools" asp-action="Thesis">Thesis topics for me</a></li>
+                                    <li><a class="dropdown-item" asp-controller="StudentTools" asp-action="Funding">Funding opportunities</a></li>
+                                    <li><a class="dropdown-item" asp-controller="StudentTools" asp-action="Equivalencies">Course equivalencies</a></li>
+                                    <li><a class="dropdown-item" asp-controller="StudentTools" asp-action="Interests">Fields and interests</a></li>
+                                </ul>
+                            </li>
+                        }
+                        @if (currentRole == DevSession.RoleCoordinator)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Tools</a>
+                                <ul class="dropdown-menu dropdown-menu-dark glass-dropdown">
+                                    <li class="dropdown-header-label">Opportunities</li>
+                                    <li><a class="dropdown-item" asp-controller="OpportunityTools" asp-action="Index">Capacity and requirements</a></li>
+                                    <li><a class="dropdown-item" asp-controller="InterviewDesk" asp-action="Index">Interviewers</a></li>
+                                    <li><a class="dropdown-item" asp-controller="ParticipationDesk" asp-action="Index">Participations</a></li>
+                                    <li><a class="dropdown-item" asp-controller="ThesisTools" asp-action="Eligibility">Eligibility check</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Insights" asp-action="Index">Insights</a></li>
+                                    <li class="dropdown-header-label">Research and thesis</li>
+                                    <li><a class="dropdown-item" asp-controller="ThesisTools" asp-action="Supervised">Topics I supervise</a></li>
+                                    <li><a class="dropdown-item" asp-controller="ResearchTools" asp-action="Interests">Research interests</a></li>
+                                    <li><a class="dropdown-item" asp-controller="ResearchTools" asp-action="Collaborators">Partner collaborators</a></li>
+                                    <li><a class="dropdown-item" asp-controller="ResearchTools" asp-action="Deadlines">Project deadlines</a></li>
+                                    @if (Context.Items["CooperationCoordinator"] is true)
+                                    {
+                                        <li class="dropdown-header-label">Cooperation</li>
+                                        <li><a class="dropdown-item" asp-controller="Cooperation" asp-action="NewResearch">New research agreement</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Cooperation" asp-action="NewMoU">New general MoU</a></li>
+                                    }
+                                    @if (isInterviewer)
+                                    {
+                                        <li class="dropdown-header-label">Interviews</li>
+                                        <li><a class="dropdown-item" asp-controller="InterviewDesk" asp-action="Mine">My interviews</a></li>
+                                    }
+                                </ul>
+                            </li>
+                        }
+                        @if (currentRole == DevSession.RoleTopicProvider)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="ThesisTools" asp-action="MyTopics">My topics</a></li>
+                        }
+                        @if (currentRole == DevSession.RolePartnerProfessor)
+                        {
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Tools</a>
+                                <ul class="dropdown-menu dropdown-menu-dark glass-dropdown">
+                                    <li><a class="dropdown-item" asp-controller="PartnerTools" asp-action="CoSupervision">Thesis co-supervision</a></li>
+                                    <li><a class="dropdown-item" asp-controller="PartnerTools" asp-action="Interests">Research interests</a></li>
+                                    <li><a class="dropdown-item" asp-controller="PartnerTools" asp-action="Collaborators">GIU collaborators</a></li>
+                                    <li><a class="dropdown-item" asp-controller="PartnerTools" asp-action="Programs">My university's programs</a></li>
+                                </ul>
+                            </li>
+                        }
+                        @if (currentRole == DevSession.RoleCompanyRep)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Company" asp-action="Placements">My placements</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Company" asp-action="Profile">Company details</a></li>
+                        }
+                        @if (currentRole == DevSession.RoleInterviewer || (isInterviewer && (currentRole == DevSession.RoleTopicProvider || currentRole == DevSession.RolePartnerProfessor || currentRole == DevSession.RoleCompanyRep)))
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="InterviewDesk" asp-action="Mine">My interviews</a></li>
+                        }
                     </ul>
                     <div class="nav-actions d-flex align-items-center gap-2">
                         @{
                             var devName = Context.Session.GetString(DevSession.DisplayName);
                             var devRole = Context.Session.GetString(DevSession.Role);
                             var profilePic = Context.Session.GetString(DevSession.ProfilePicture);
+                            var unreadCount = Context.Items["UnreadCount"] is int unread ? unread : 0;
                             var initials = "?";
                             if (!string.IsNullOrWhiteSpace(devName))
                             {
@@ -102,10 +176,11 @@
                                         <span class="nav-avatar nav-avatar-initials" aria-hidden="true">@initials</span>
                                     }
                                     <span class="nav-user-text">@devName <span class="nav-user-role">(@devRole)</span></span>
+                                    @if (unreadCount > 0) { <span class="nav-count" title="Unread notifications">@unreadCount</span> }
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark glass-dropdown">
                                     <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">Profile</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index">Notifications</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index">Notifications@if (unreadCount > 0) { <span class="nav-count">@unreadCount</span> }</a></li>
                                     @if (devRole == DevSession.RoleCoordinator || devRole == DevSession.RolePartnerProfessor)
                                     {
                                         <li><a class="dropdown-item" asp-controller="Research" asp-action="Index">Research projects</a></li>
@@ -133,6 +208,10 @@
                                     {
                                         <li><hr class="dropdown-divider" /></li>
                                         <li><a class="dropdown-item" asp-controller="CatalogueAdmin" asp-action="Index">Academic Catalogue</a></li>
+                                        <li><a class="dropdown-item" asp-controller="CatalogueSetup" asp-action="Index">Catalogue structure</a></li>
+                                        <li><a class="dropdown-item" asp-controller="AdminTools" asp-action="Roles">Extra roles</a></li>
+                                        <li><a class="dropdown-item" asp-controller="AdminTools" asp-action="Contact">Update contact details</a></li>
+                                        <li><a class="dropdown-item" asp-controller="AdminTools" asp-action="Stats">Platform statistics</a></li>
                                         <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddStudent">Add Student</a></li>
                                         <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddGiuAcademic">Add GIU Academic</a></li>
                                         <li><a class="dropdown-item" asp-controller="Admin" asp-action="AddPartnerProfessor">Add Partner Professor</a></li>

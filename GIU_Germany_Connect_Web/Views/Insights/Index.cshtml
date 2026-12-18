@@ -1,0 +1,100 @@
+@{
+    ViewData["Title"] = "Insights";
+    ViewData["Kicker"] = "Coordinator";
+    ViewData["Lead"] = "Application numbers, partner performance and mobility over the years.";
+    bool cooperation = ViewBag.Cooperation == true;
+    int? facultyId = ViewBag.FacultyId;
+    int top = ViewBag.Top;
+    var trend = ViewBag.Trend as ResultSet;
+    var maxMobility = trend == null || trend.IsEmpty ? 1 : Math.Max(1, trend.Rows.Max(r => Convert.ToInt32(trend.Get(r, "NumberOfMobilities"))));
+}
+<partial name="_PageHeader" />
+
+<div class="glass-card p-4 mb-4">
+    <div class="panel-header"><h2 class="panel-title">Applications by opportunity type</h2></div>
+    <partial name="_DataTable" model="(ResultSet)ViewBag.ApplicationStats" />
+</div>
+
+@if (!cooperation)
+{
+    <div class="alert alert-info">Partner, mobility and faculty figures are shown to cooperation coordinators, that is, coordinators of agreements or professor visits.</div>
+}
+else
+{
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="glass-card p-4 h-100">
+                <div class="panel-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h2 class="panel-title mb-0">Top partner universities</h2>
+                    <form method="get" class="d-flex gap-2 align-items-center">
+                        <input type="hidden" name="facultyId" value="@facultyId" />
+                        <label for="top" class="form-label mb-0 small">Show top</label>
+                        <input id="top" name="top" type="number" min="1" max="50" value="@top" class="form-control form-control-sm" style="width: 5rem;" />
+                        <button class="btn btn-sm btn-glass">Update</button>
+                    </form>
+                </div>
+                <partial name="_DataTable" model="(ResultSet)ViewBag.TopPartners" />
+                <p class="text-muted small mb-0">Ranked by accepted students.</p>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="glass-card p-4 h-100">
+                <div class="panel-header"><h2 class="panel-title">Partners ranked by activity</h2></div>
+                <partial name="_DataTable" model="(ResultSet)ViewBag.Ranking" />
+                <p class="text-muted small mb-0">Agreements, opportunities, professor visits and research projects combined.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="glass-card p-4 mb-4">
+        <div class="panel-header"><h2 class="panel-title">Outgoing students per year</h2></div>
+        @if (trend == null || trend.IsEmpty)
+        {
+            <p class="mb-0 text-muted">No mobilities recorded yet.</p>
+        }
+        else
+        {
+            foreach (var r in trend.Rows)
+            {
+                var count = Convert.ToInt32(trend.Get(r, "NumberOfMobilities"));
+                var change = Convert.ToInt32(trend.Get(r, "ChangeFromPreviousYear"));
+                <div class="row align-items-center g-2 mb-2">
+                    <div class="col-2 col-md-1 fw-semibold">@trend.Text(r, "Year")</div>
+                    <div class="col-7 col-md-8"><div class="bar-track"><div class="bar-fill" style="width: @(count * 100 / maxMobility)%"></div></div></div>
+                    <div class="col-3 col-md-3 small">@count students (@(change >= 0 ? "+" : "")@change)</div>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="glass-card p-4">
+        <div class="panel-header"><h2 class="panel-title">Faculty dashboard</h2></div>
+        <form method="get" class="row g-3 align-items-end mb-3">
+            <input type="hidden" name="top" value="@top" />
+            <div class="col-md-6">
+                <label for="facultyId" class="form-label">Faculty</label>
+                <select id="facultyId" name="facultyId" class="form-select" required>
+                    <option value="">-- Choose a faculty --</option>
+                    @foreach (var o in (IEnumerable<SelectListItem>)ViewBag.Faculties)
+                    {
+                        <option value="@o.Value" selected="@(o.Value == facultyId?.ToString())">@o.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3"><button class="btn btn-primary w-100">Show dashboard</button></div>
+        </form>
+        @if (ViewBag.Dashboard is ResultSet dashboard)
+        {
+            <h3 class="h5">@ViewBag.FacultyName</h3>
+            <div class="stat-grid">
+                @for (var i = 0; i < dashboard.Columns.Count; i++)
+                {
+                    <div class="stat-card">
+                        <div class="stat-value">@(dashboard.Rows[0][i] ?? 0)</div>
+                        <div class="stat-label">@System.Text.RegularExpressions.Regex.Replace(dashboard.Columns[i], "(?<=[a-z])(?=[A-Z])", " ")</div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}

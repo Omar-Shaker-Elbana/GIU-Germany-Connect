@@ -57,6 +57,9 @@
     @if (isCoordinator)
     {
         <hr class="border-secondary my-3" />
+        <div class="mb-3">
+            <a asp-controller="VisitFollowUp" asp-action="Index" asp-route-id="@v.VisitId" class="btn btn-sm btn-outline-warning">Follow-up, outcomes and agenda notification</a>
+        </div>
         <form asp-action="UpdateStatus" method="post" class="row g-2 align-items-end">
             @Html.AntiForgeryToken()
             <input type="hidden" name="visitId" value="@v.VisitId" />

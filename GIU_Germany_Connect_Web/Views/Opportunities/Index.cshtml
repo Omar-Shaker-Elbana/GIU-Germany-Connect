@@ -59,6 +59,10 @@ else
             <td>@item.LocationMode</td>
             <td>
                 <a asp-action="Details" asp-route-id="@item.OppId">Details</a>
+                @if (Context.Session.GetString(DevSession.Role) == DevSession.RoleCoordinator)
+                {
+                    <span> | </span><a asp-controller="OpportunityTools" asp-action="Requirements" asp-route-id="@item.OppId">Requirements</a>
+                }
                 @if (canManageThis)
                 {
                     <span> | </span>

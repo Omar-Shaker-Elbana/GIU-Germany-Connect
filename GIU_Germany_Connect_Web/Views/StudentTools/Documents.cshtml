@@ -1,0 +1,44 @@
+@{
+    ViewData["Title"] = "Application documents";
+    ViewData["Kicker"] = "Student";
+    ViewData["Lead"] = "Attach the documents an application needs, such as your transcript or a motivation letter.";
+    int? appId = ViewBag.AppId;
+    var rows = ViewBag.Rows as ResultSet;
+    var status = ViewBag.Status as string;
+    var form = new FormSpec { Title = "Add a document", Description = "Give a link (https://...) or a relative file path such as docs/transcript.pdf.", Controller = "StudentTools", Action = "UploadDocument", Submit = "Add document" };
+    form.Hidden["appId"] = appId?.ToString() ?? "";
+    form.Fields.Add(new FormField("docType", "Document type", "select", (IEnumerable<SelectListItem>)ViewBag.DocumentTypes));
+    form.Fields.Add(new FormField("fileRef", "Link or file path", MaxLength: 300, Placeholder: "docs/transcript.pdf"));
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-8">
+            <label for="appId" class="form-label">Application</label>
+            <select id="appId" name="appId" class="form-select" required>
+                <option value="">-- Choose an application --</option>
+                @foreach (var o in (IEnumerable<SelectListItem>)ViewBag.Applications)
+                {
+                    <option value="@o.Value" selected="@(o.Value == appId?.ToString())">@o.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4"><button class="btn btn-primary w-100">Show documents</button></div>
+    </form>
+</div>
+@if (rows != null)
+{
+    <div class="row g-4">
+        <div class="col-lg-7"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Documents on this application</h2></div><partial name="_DataTable" model="rows" /></div></div>
+        <div class="col-lg-5">
+            @if (status is "Pending" or "Accepted")
+            {
+                <partial name="_Form" model="form" />
+            }
+            else
+            {
+                <div class="glass-card p-4 h-100"><p class="mb-0">Documents can only be added to pending or accepted applications. This one is @status?.ToLowerInvariant().</p></div>
+            }
+        </div>
+    </div>
+}

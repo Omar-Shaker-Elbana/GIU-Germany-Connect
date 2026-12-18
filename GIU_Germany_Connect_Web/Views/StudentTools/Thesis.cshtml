@@ -1,0 +1,36 @@
+@{
+    ViewData["Title"] = "Thesis topics for me";
+    ViewData["Kicker"] = "Student";
+    ViewData["Lead"] = "Open thesis topics ranked by how well they fit your fields and skills.";
+    bool hasThesis = ViewBag.HasThesis;
+    var topics = (ResultSet)ViewBag.Topics;
+}
+<partial name="_PageHeader" />
+<div class="verdict @(hasThesis ? "verdict-yes" : "verdict-no") mb-4" style="@(hasThesis ? "" : "background:#f4f4f1;border-color:#dcdcd6;color:#3f3f44")">
+    @(hasThesis ? "You already hold an accepted thesis. Further thesis applications cannot be accepted." : "You do not hold an accepted thesis yet.")
+</div>
+<div class="glass-card p-4">
+    @if (topics.IsEmpty)
+    {
+        <p class="mb-0 text-muted">There are no open thesis topics right now.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Topic</th><th>Fit score</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in topics.Rows)
+                {
+                    <tr>
+                        <td class="fw-semibold">@topics.Text(r, "title")</td>
+                        <td>@topics.Text(r, "match_score")</td>
+                        <td class="text-end"><a asp-controller="StudentApplications" asp-action="Details" asp-route-id="@topics.Text(r, "opp_id")" class="btn btn-sm btn-glass">View topic</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p class="text-muted small mb-0">The score adds the fields of the topic that match your program and the required skills you have.</p>
+    }
+</div>

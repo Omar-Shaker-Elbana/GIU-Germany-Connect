@@ -46,6 +46,7 @@
             <td>@item.DecisionDate</td>
             <td>@nextInterview</td>
             <td>
+                <a asp-controller="StudentTools" asp-action="Documents" asp-route-appId="@item.AppId" class="btn btn-sm btn-outline-secondary">Documents</a>
                 @if (string.Equals(item.Status, "Pending", StringComparison.OrdinalIgnoreCase))
                 {
                     <form asp-action="Withdraw" method="post" class="d-inline withdraw-form">

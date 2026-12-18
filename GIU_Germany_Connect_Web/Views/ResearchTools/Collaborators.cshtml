@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Partner collaborators";
+    ViewData["BackAction"] = "Interests"; ViewData["BackController"] = "ResearchTools"; ViewData["BackText"] = "My research interests";
+    ViewData["Lead"] = "Partner professors who share research areas with you.";
+    bool hasInterests = ViewBag.HasInterests;
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4">
+    @if (!hasInterests)
+    {
+        <p class="mb-0">Declare at least one research interest first, then partner professors with the same interests appear here.</p>
+    }
+    else
+    {
+        <partial name="_DataTable" model="(ResultSet)ViewBag.Rows" view-data='new ViewDataDictionary(ViewData) { { "Empty", "No partner professor shares your research areas yet." } }' />
+    }
+</div>

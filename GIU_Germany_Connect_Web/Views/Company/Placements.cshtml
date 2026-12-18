@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "My placements";
+    ViewData["Kicker"] = "Company representative";
+    ViewData["Lead"] = "Offer an existing opportunity as an industry placement, follow the applications and close it when it is full.";
+    var mine = (ResultSet)ViewBag.Mine;
+    var offer = new FormSpec { Title = "Offer a placement", Description = "Pick an open opportunity that no company offers yet.", Controller = "Company", Action = "Offer", Submit = "Offer as placement" };
+    offer.Fields.Add(new FormField("oppId", "Opportunity", "select", (IEnumerable<SelectListItem>)ViewBag.Offerable, Col: "col-12"));
+}
+<partial name="_PageHeader" />
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="glass-card p-4 mb-4">
+            <div class="panel-header"><h2 class="panel-title">Placements and seats</h2></div>
+            <partial name="_DataTable" model="(ResultSet)ViewBag.Summary" />
+        </div>
+        @if (!mine.IsEmpty)
+        {
+            <div class="glass-card p-4">
+                <div class="panel-header"><h2 class="panel-title">Manage</h2></div>
+                @foreach (var r in mine.Rows)
+                {
+                    var closed = mine.Text(r, "status") == "Closed";
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 border-bottom">
+                        <div><strong>@mine.Text(r, "title")</strong> <span class="chip ms-2">@mine.Text(r, "status")</span></div>
+                        <div class="d-flex gap-2">
+                            <a asp-action="Applicants" asp-route-id="@mine.Text(r, "opp_id")" class="btn btn-sm btn-glass">Applicants</a>
+                            @if (!closed)
+                            {
+                                <form method="post" asp-action="Close" class="d-inline">
+                                    <input type="hidden" name="oppId" value="@mine.Text(r, "opp_id")" />
+                                    <button class="btn btn-sm btn-outline-danger">Close placement</button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+    <div class="col-lg-4"><partial name="_Form" model="offer" /></div>
+</div>

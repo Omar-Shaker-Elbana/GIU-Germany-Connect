@@ -1,0 +1,7 @@
+@{
+    ViewData["Title"] = (string)ViewBag.TopicTitle;
+    ViewData["BackAction"] = "Supervised"; ViewData["BackController"] = "ThesisTools"; ViewData["BackText"] = "Topics I supervise";
+    ViewData["Lead"] = "Students who applied to this topic. Decisions are made on the application selection page.";
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4"><partial name="_DataTable" model="(ResultSet)ViewBag.Rows" view-data='new ViewDataDictionary(ViewData) { { "Empty", "Nobody applied to this topic yet." } }' /></div>

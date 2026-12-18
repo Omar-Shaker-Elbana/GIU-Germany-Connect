@@ -13,4 +13,6 @@ public static class DevSession
     public const string RoleGiuAcademic = "GIU Academic";
     public const string RolePartnerProfessor = "PartnerProfessor";
     public const string RoleAdmin = "Admin";
+    public const string RoleCompanyRep = "CompanyRep";
+    public const string RoleInterviewer = "Interviewer";
 }

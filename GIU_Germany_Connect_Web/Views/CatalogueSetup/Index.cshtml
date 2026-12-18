@@ -1,0 +1,63 @@
+@{
+    ViewData["Title"] = "Catalogue structure";
+    ViewData["BackAction"] = "Index"; ViewData["BackController"] = "CatalogueAdmin"; ViewData["BackText"] = "Academic Catalogue";
+    ViewData["Lead"] = "Faculties, departments, fields, research areas, prerequisites and the partner university side. Everything else in the portal builds on these.";
+
+    var f_faculty = new FormSpec { Title = "Add faculty", Description = "A new faculty of GIU.", Controller = "CatalogueSetup", Action = "AddFaculty", Submit = "Add faculty" };
+    f_faculty.Fields.Add(new FormField("name", "Faculty name", "text", null, MaxLength: 150, Col: "col-12"));
+    f_faculty.Fields.Add(new FormField("description", "Description", "textarea", null, Required: false, MaxLength: 500, Col: "col-12"));
+    var f_department = new FormSpec { Title = "Add department", Description = "A department inside a faculty.", Controller = "CatalogueSetup", Action = "AddDepartment", Submit = "Add department" };
+    f_department.Fields.Add(new FormField("name", "Department name", "text", null, MaxLength: 150, Col: "col-md-12"));
+    f_department.Fields.Add(new FormField("facultyId", "Faculty", "select", (IEnumerable<SelectListItem>)ViewBag.Faculties, Col: "col-md-12"));
+    f_department.Fields.Add(new FormField("description", "Description", "textarea", null, Required: false, MaxLength: 500, Col: "col-12"));
+    var f_field = new FormSpec { Title = "Add academic field", Description = "A field such as Computer Science or Engineering.", Controller = "CatalogueSetup", Action = "AddField", Submit = "Add field" };
+    f_field.Fields.Add(new FormField("name", "Field name", "text", null, MaxLength: 100, Col: "col-12"));
+    f_field.Fields.Add(new FormField("description", "Description", "textarea", null, Required: false, MaxLength: 500, Col: "col-12"));
+    var f_area = new FormSpec { Title = "Add research area", Description = "A research area under an academic field.", Controller = "CatalogueSetup", Action = "AddResearchArea", Submit = "Add research area" };
+    f_area.Fields.Add(new FormField("name", "Research area name", "text", null, MaxLength: 150, Col: "col-md-12"));
+    f_area.Fields.Add(new FormField("fieldId", "Academic field", "select", (IEnumerable<SelectListItem>)ViewBag.Fields, Col: "col-md-12"));
+    f_area.Fields.Add(new FormField("description", "Description", "textarea", null, Required: false, MaxLength: 500, Col: "col-12"));
+    var f_classify = new FormSpec { Title = "Classify a program", Description = "Place a degree program under an academic field.", Controller = "CatalogueSetup", Action = "ClassifyProgram", Submit = "Classify program" };
+    f_classify.Fields.Add(new FormField("programId", "Program", "select", (IEnumerable<SelectListItem>)ViewBag.Programs, Col: "col-md-12"));
+    f_classify.Fields.Add(new FormField("fieldId", "Academic field", "select", (IEnumerable<SelectListItem>)ViewBag.Fields, Col: "col-md-12"));
+    var f_prereq = new FormSpec { Title = "Add course prerequisite", Description = "Record that one course requires another.", Controller = "CatalogueSetup", Action = "AddPrerequisite", Submit = "Add prerequisite" };
+    f_prereq.Fields.Add(new FormField("courseId", "Course", "select", (IEnumerable<SelectListItem>)ViewBag.Courses, Col: "col-md-12"));
+    f_prereq.Fields.Add(new FormField("prereqCourseId", "Requires course", "select", (IEnumerable<SelectListItem>)ViewBag.Courses, Col: "col-md-12"));
+    var f_pdept = new FormSpec { Title = "Add partner department", Description = "A department at a partner university.", Controller = "CatalogueSetup", Action = "AddPartnerDepartment", Submit = "Add department" };
+    f_pdept.Fields.Add(new FormField("name", "Department name", "text", null, MaxLength: 150, Col: "col-md-12"));
+    f_pdept.Fields.Add(new FormField("partnerUniId", "Partner university", "select", (IEnumerable<SelectListItem>)ViewBag.PartnerUniversities, Col: "col-md-12"));
+    f_pdept.Fields.Add(new FormField("description", "Description", "textarea", null, Required: false, MaxLength: 500, Col: "col-12"));
+    var f_pprog = new FormSpec { Title = "Add partner program", Description = "A program offered by a partner department, classified under a field.", Controller = "CatalogueSetup", Action = "AddPartnerProgram", Submit = "Add partner program" };
+    f_pprog.Fields.Add(new FormField("name", "Program name", "text", null, MaxLength: 150, Col: "col-md-12"));
+    f_pprog.Fields.Add(new FormField("degreeLevel", "Degree level", "select", (IEnumerable<SelectListItem>)ViewBag.DegreeLevels, Col: "col-md-6"));
+    f_pprog.Fields.Add(new FormField("fieldId", "Academic field", "select", (IEnumerable<SelectListItem>)ViewBag.Fields, Col: "col-md-6"));
+    f_pprog.Fields.Add(new FormField("pdeptId", "Partner department", "select", (IEnumerable<SelectListItem>)ViewBag.PartnerDepartments, Col: "col-md-12"));
+    f_pprog.Fields.Add(new FormField("description", "Description", "textarea", null, Required: false, MaxLength: 500, Col: "col-12"));
+}
+<partial name="_PageHeader" />
+
+<div class="row g-4">
+    <div class="col-lg-6"><partial name="_Form" model="f_faculty" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="f_department" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="f_field" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="f_area" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="f_classify" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="f_prereq" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="f_pdept" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="f_pprog" /></div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100">
+            <div class="panel-header"><h2 class="panel-title">Faculties</h2></div>
+            <partial name="_DataTable" model="(ResultSet)ViewBag.FacultySummary" />
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100">
+            <div class="panel-header"><h2 class="panel-title">Academic fields</h2></div>
+            <partial name="_DataTable" model="(ResultSet)ViewBag.FieldSummary" />
+        </div>
+    </div>
+</div>

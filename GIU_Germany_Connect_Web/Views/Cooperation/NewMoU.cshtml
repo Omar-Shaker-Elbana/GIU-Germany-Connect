@@ -1,0 +1,16 @@
+@{
+    ViewData["Title"] = "New general MoU";
+    ViewData["BackAction"] = "Index"; ViewData["BackController"] = "Agreements"; ViewData["BackText"] = "Cooperation Agreements";
+    ViewData["Lead"] = "Record a general memorandum of understanding that states the intent to cooperate with a partner university.";
+    var f = new FormSpec { Title = "Memorandum details", Controller = "Cooperation", Action = "NewMoU", Submit = "Create memorandum" };
+    f.Fields.Add(new FormField("title", "Title", MaxLength: 200, Col: "col-12"));
+    f.Fields.Add(new FormField("partnerUniId", "Partner university", "select", (IEnumerable<SelectListItem>)ViewBag.Partners));
+    f.Fields.Add(new FormField("scope", "Scope", "textarea", Required: false, MaxLength: 500, Col: "col-12"));
+    f.Fields.Add(new FormField("startDate", "Start date", "date"));
+    f.Fields.Add(new FormField("endDate", "End date", "date"));
+    f.Fields.Add(new FormField("intent", "Intent", "textarea", Required: false, MaxLength: 500, Col: "col-12"));
+    f.Fields.Add(new FormField("collabScope", "Collaboration scope", "textarea", Required: false, MaxLength: 500, Col: "col-12"));
+    f.Fields.Add(new FormField("renewalTerms", "Renewal terms", Required: false, MaxLength: 300, Col: "col-12"));
+}
+<partial name="_PageHeader" />
+<div style="max-width: 860px;"><partial name="_Form" model="f" /></div>

@@ -1,0 +1,42 @@
+@{
+    ViewData["Title"] = "My research interests";
+    ViewData["Kicker"] = "GIU academic";
+    ViewData["Lead"] = "The research areas you work in. Partner professors with the same interests are suggested as collaborators.";
+    var mine = (ResultSet)ViewBag.Mine;
+    var f = new FormSpec { Title = "Declare an interest", Controller = "ResearchTools", Action = "DeclareInterest", Submit = "Declare interest" };
+    f.Fields.Add(new FormField("areaId", "Research area", "select", (IEnumerable<SelectListItem>)ViewBag.Options, Col: "col-12"));
+}
+<partial name="_PageHeader" />
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="glass-card p-4">
+            <div class="panel-header d-flex justify-content-between align-items-center"><h2 class="panel-title mb-0">Declared interests</h2>
+                <a asp-action="Collaborators" class="btn btn-sm btn-glass">Find collaborators</a></div>
+            @if (mine.IsEmpty)
+            {
+                <p class="mb-0 mt-3 text-muted">You have not declared any research interest yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive mt-3"><table class="table align-middle">
+                    <thead><tr><th>Research area</th><th>Field</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var r in mine.Rows)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@mine.Text(r, "name")</td>
+                            <td>@mine.Text(r, "field")</td>
+                            <td class="text-end">
+                                <form method="post" asp-action="RemoveInterest" class="d-inline">
+                                    <input type="hidden" name="areaId" value="@mine.Text(r, "area_id")" />
+                                    <button class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody></table></div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5"><partial name="_Form" model="f" /></div>
+</div>

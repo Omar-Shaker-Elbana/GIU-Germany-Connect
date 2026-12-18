@@ -321,3 +321,136 @@ dl.row dd { color: var(--body); }
   .glass-card.p-4 { padding: 1rem !important; }
   .footer-inner { flex-direction: column; align-items: flex-start; }
 }
+
+/* =====================================================================
+   Readable text on every surface.
+   Several pages (Agreements, Professor Visits) use dark cards (.bg-dark /
+   .table-dark) while the global rules above colour text for the light
+   "paper" theme, which produced black text on black. Everything below is
+   scoped: light surfaces keep dark text, dark surfaces get light text.
+   ===================================================================== */
+
+/* Bootstrap contextual text colours: darker shades on light surfaces
+   (gold / cyan were unreadable on the paper background) */
+.text-secondary { color: var(--muted) !important; }
+.text-info { color: #1f5670 !important; }
+.text-warning { color: #7a5900 !important; }
+.text-success { color: #1a6a3a !important; }
+.text-danger { color: #b50d0d !important; }
+
+/* Outline buttons that were designed for dark backgrounds, restyled for light ones */
+.btn-outline-secondary { color: var(--body); border-color: #8a8a90; background: transparent; }
+.btn-outline-secondary:hover, .btn-outline-secondary:focus { background: var(--schwarz); border-color: var(--schwarz); color: #fff; }
+.btn-outline-warning { color: #7a5900; border-color: #b88a00; background: transparent; }
+.btn-outline-warning:hover, .btn-outline-warning:focus { background: var(--gold); border-color: var(--gold); color: var(--schwarz); }
+.btn-outline-info { color: #1f5670; border-color: #2f5f7a; background: transparent; }
+.btn-outline-info:hover, .btn-outline-info:focus { background: #2f5f7a; border-color: #2f5f7a; color: #fff; }
+.btn-outline-light { color: var(--ink); border-color: #8a8a90; background: transparent; }
+.btn-outline-light:hover, .btn-outline-light:focus { background: var(--schwarz); border-color: var(--schwarz); color: #fff; }
+
+/* Dark surfaces: light text */
+.bg-dark, .table-dark { color: #f2f2f4; color-scheme: dark; }
+.bg-dark h1, .bg-dark h2, .bg-dark h3, .bg-dark h4, .bg-dark h5, .bg-dark h6,
+.bg-dark .h1, .bg-dark .h2, .bg-dark .h3, .bg-dark .h4, .bg-dark .h5, .bg-dark .h6,
+.bg-dark label, .bg-dark .form-label, .bg-dark legend, .bg-dark dt, .bg-dark dd,
+.bg-dark p, .bg-dark li, .bg-dark strong, .bg-dark .fw-semibold, .bg-dark .fw-bold,
+.bg-dark .section-title, .bg-dark .panel-title { color: #f2f2f4; }
+.bg-dark .text-secondary, .bg-dark .text-muted, .bg-dark .text-soft, .bg-dark .form-text,
+.table-dark .text-secondary, .table-dark .text-muted { color: #c6c6cc !important; }
+.bg-dark .text-info, .table-dark .text-info { color: #86d4ee !important; }
+.bg-dark .text-warning, .table-dark .text-warning { color: var(--gold) !important; }
+.bg-dark .text-success, .table-dark .text-success { color: #62d08c !important; }
+.bg-dark .text-danger, .table-dark .text-danger { color: #ff8f8f !important; }
+.bg-dark a:not(.btn), .table-dark a:not(.btn) { color: var(--gold); }
+.bg-dark a:not(.btn):hover, .table-dark a:not(.btn):hover { color: #fff; }
+.bg-dark hr { border-color: rgba(255,255,255,0.22); }
+.bg-dark .form-control::placeholder { color: #a2a2a9; }
+.bg-dark .form-control:disabled, .bg-dark .form-control[readonly] { color: #d8d8dc; }
+.bg-dark .btn-outline-secondary, .table-dark .btn-outline-secondary { color: #dcdce0; border-color: #8a8a90; }
+.bg-dark .btn-outline-secondary:hover, .table-dark .btn-outline-secondary:hover { background: #f2f2f4; border-color: #f2f2f4; color: var(--schwarz); }
+.bg-dark .btn-outline-warning, .table-dark .btn-outline-warning { color: var(--gold); border-color: var(--gold); }
+.bg-dark .btn-outline-warning:hover, .table-dark .btn-outline-warning:hover { background: var(--gold); color: var(--schwarz); }
+.bg-dark .btn-outline-info, .table-dark .btn-outline-info { color: #86d4ee; border-color: #86d4ee; }
+.bg-dark .btn-outline-info:hover, .table-dark .btn-outline-info:hover { background: #86d4ee; border-color: #86d4ee; color: var(--schwarz); }
+.bg-dark .btn-outline-light, .table-dark .btn-outline-light { color: #f2f2f4; border-color: #8a8a90; }
+.bg-dark .btn-outline-light:hover, .table-dark .btn-outline-light:hover { background: #f2f2f4; border-color: #f2f2f4; color: var(--schwarz); }
+
+/* Dark tables carry their own dark background so their light text never lands on the white .table-responsive box */
+.table-responsive:has(> .table-dark) { background: var(--schwarz-2); border-color: var(--rule-dark); }
+.table.table-dark {
+  --bs-table-color: #f2f2f4;
+  --bs-table-border-color: #333337;
+  background: var(--schwarz-2);
+  color: #f2f2f4;
+}
+.table.table-dark thead th { color: #fff; border-bottom: 3px solid var(--gold); }
+.table.table-dark tbody td { color: #e8e8ec; border-bottom-color: #333337; }
+.table.table-dark tbody tr:hover { background: rgba(255,255,255,0.06); }
+
+code { color: #a31515; }
+
+/* Primary buttons on dark cards: gold so the button shape is visible (black on black before) */
+.bg-dark .btn-primary, .bg-dark .btn-primary-glow { background: var(--gold); border-color: var(--gold); color: var(--schwarz); }
+.bg-dark .btn-primary:hover, .bg-dark .btn-primary:focus, .bg-dark .btn-primary-glow:hover, .bg-dark .btn-primary-glow:focus { background: var(--rot); border-color: var(--rot); color: #fff; }
+
+/* =====================================================================
+   Hub cards, stat cards, chips and bars (German flag palette: black / red / gold).
+   .feature-grid / .feature-card / .feature-icon / .btn-glass were already used by several
+   pages but had no rules, so those pages rendered as unstyled links.
+   ===================================================================== */
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.25rem; }
+.feature-card {
+  display: block; background: var(--white); color: var(--body);
+  border: 1px solid var(--rule); border-top: 5px solid var(--schwarz); border-radius: 4px;
+  padding: 1.4rem; text-decoration: none;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-top-color 0.2s var(--ease);
+}
+.feature-card:hover, .feature-card:focus-visible {
+  color: var(--body); border-top-color: var(--rot); transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(14, 14, 15, 0.09);
+}
+.feature-card h3 { margin: 0.8rem 0 0.4rem; font-size: 1.4rem; font-weight: 700; color: var(--ink); }
+.feature-card p { margin: 0; color: var(--body); }
+.feature-card .feature-go { display: inline-block; margin-top: 0.9rem; font-weight: 600; color: var(--ink); }
+.feature-card:hover .feature-go { color: var(--rot); }
+.feature-icon {
+  display: inline-grid; place-items: center; width: 2.7rem; height: 2.7rem;
+  border-radius: 3px; font-size: 1.35rem; line-height: 1; background: var(--schwarz);
+}
+.feature-icon.blue { background: var(--schwarz); }
+.feature-icon.purple { background: var(--rot); }
+.feature-icon.green { background: var(--gold); }
+.btn-glass { background: transparent; border-color: var(--schwarz); color: var(--schwarz); }
+.btn-glass:hover, .btn-glass:focus { background: var(--schwarz); border-color: var(--schwarz); color: #fff; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+.stat-card {
+  background: var(--white); border: 1px solid var(--rule); border-left: 6px solid var(--rot);
+  border-radius: 4px; padding: 1rem 1.2rem;
+}
+.stat-card:nth-child(3n+2) { border-left-color: var(--schwarz); }
+.stat-card:nth-child(3n) { border-left-color: var(--gold); }
+.stat-value { font-family: var(--display); font-size: 2.6rem; font-weight: 700; line-height: 1; color: var(--ink); }
+.stat-label { margin-top: 0.35rem; font-size: 0.92rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+.chip-list { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.chip {
+  display: inline-block; padding: 0.3rem 0.7rem; border-radius: 3px;
+  background: #efefec; border: 1px solid var(--rule); color: var(--ink); font-size: 0.92rem; font-weight: 500;
+}
+.chip-ok { background: #edf7f0; border-color: #b7dbc3; color: #1a5a32; }
+.chip-missing { background: #fdf2f2; border-color: #f0caca; color: #9f1c1c; }
+
+.bar-track { height: 0.9rem; background: #e6e6e2; border-radius: 2px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, var(--schwarz) 0 34%, var(--rot) 34% 67%, var(--gold) 67%); }
+.bar-fill.bar-plain { background: var(--rot); }
+
+.verdict { padding: 1rem 1.2rem; border-radius: 4px; border: 1px solid transparent; font-weight: 600; }
+.verdict-yes { background: #edf7f0; border-color: #b7dbc3; color: #1a5a32; }
+.verdict-no { background: #fdf2f2; border-color: #f0caca; color: #9f1c1c; }
+
+.nav-count {
+  display: inline-block; min-width: 1.25rem; padding: 0 0.35rem; margin-left: 0.35rem;
+  border-radius: 999px; background: var(--rot); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.25rem; text-align: center;
+}
+.dropdown-header-label { padding: 0.35rem 0.75rem 0.1rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }

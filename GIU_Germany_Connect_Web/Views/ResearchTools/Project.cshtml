@@ -1,0 +1,49 @@
+@{
+    var project = (ResultSet)ViewBag.Project;
+    var row = project.Rows[0];
+    int id = Convert.ToInt32(project.Get(row, "project_id"));
+    ViewData["Title"] = project.Text(row, "title");
+    ViewData["BackAction"] = "Index"; ViewData["BackController"] = "Research"; ViewData["BackText"] = "My research projects";
+    ViewData["Lead"] = project.Text(row, "description");
+    string Day(string c) => project.Get(row, c) is DateTime d ? d.ToString("yyyy-MM-dd") : "-";
+
+    FormSpec Make(string title, string desc, string action, string submit) { var s = new FormSpec { Title = title, Description = desc, Controller = "ResearchTools", Action = action, Submit = submit }; s.Hidden["projectId"] = id.ToString(); return s; }
+    var area = Make("Add research area", "A research area the project covers.", "AddArea", "Add area");
+    area.Fields.Add(new FormField("areaId", "Research area", "select", (IEnumerable<SelectListItem>)ViewBag.AreaOptions, Col: "col-12"));
+    var member = Make("Add a GIU academic", "A colleague who takes part in the project.", "AddParticipant", "Add academic");
+    member.Fields.Add(new FormField("academicId", "Academic", "select", (IEnumerable<SelectListItem>)ViewBag.AcademicOptions, Col: "col-md-7"));
+    member.Fields.Add(new FormField("role", "Role", MaxLength: 50, Placeholder: "e.g. Researcher", Col: "col-md-5"));
+    var deadline = Make("Add a key deadline", $"Within the project period ({Day("start_date")} to {Day("end_date")}).", "AddDeadline", "Add deadline");
+    deadline.Fields.Add(new FormField("deadline", "Deadline", "date", Col: "col-12"));
+    var output = Make("Record a research output", "A publication, dataset, report or deliverable.", "RecordOutput", "Record output");
+    output.Fields.Add(new FormField("title", "Title", MaxLength: 200, Col: "col-12"));
+    output.Fields.Add(new FormField("type", "Type", "select", (IEnumerable<SelectListItem>)ViewBag.OutputTypes, Col: "col-md-4"));
+    output.Fields.Add(new FormField("status", "Status", "select", (IEnumerable<SelectListItem>)ViewBag.OutputStatuses, Col: "col-md-4"));
+    output.Fields.Add(new FormField("date", "Date", "date", Col: "col-md-4"));
+    output.Fields.Add(new FormField("reference", "Reference (DOI, link or path)", Required: false, MaxLength: 200, Col: "col-12"));
+    var funding = Make("Target a funding opportunity", "A grant this project applies to.", "LinkFunding", "Link funding");
+    funding.Fields.Add(new FormField("fundId", "Funding opportunity", "select", (IEnumerable<SelectListItem>)ViewBag.FundingOptions, Col: "col-12"));
+}
+<partial name="_PageHeader" />
+
+<div class="stat-grid mb-4">
+    <div class="stat-card"><div class="stat-value" style="font-size:1.6rem">@project.Text(row, "status")</div><div class="stat-label">Status</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:1.6rem">@Day("start_date")</div><div class="stat-label">Start</div></div>
+    <div class="stat-card"><div class="stat-value" style="font-size:1.6rem">@Day("end_date")</div><div class="stat-label">End</div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-4"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Research areas</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Areas" /></div></div>
+    <div class="col-md-6 col-lg-4"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Team</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Team" /></div></div>
+    <div class="col-md-6 col-lg-4"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Deadlines</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Deadlines" /></div></div>
+    <div class="col-lg-8"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Research outputs</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Outputs" /></div></div>
+    <div class="col-lg-4"><div class="glass-card p-4 h-100"><div class="panel-header"><h2 class="panel-title">Targeted funding</h2></div><partial name="_DataTable" model="(ResultSet)ViewBag.Funding" /></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6"><partial name="_Form" model="area" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="member" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="deadline" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="funding" /></div>
+    <div class="col-12"><partial name="_Form" model="output" /></div>
+</div>

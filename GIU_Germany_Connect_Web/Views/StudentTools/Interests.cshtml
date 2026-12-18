@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "Fields and interests";
+    ViewData["Kicker"] = "Student";
+    ViewData["Lead"] = "Your academic fields come from your program. Interests are yours to add.";
+    var f = new FormSpec { Title = "Add an interest", Description = "Something you care about beyond your degree.", Controller = "StudentTools", Action = "AddInterest", Submit = "Add interest" };
+    f.Fields.Add(new FormField("interest", "Interest", MaxLength: 100, Placeholder: "e.g. Robotics", Col: "col-12"));
+    var interests = (ResultSet)ViewBag.Interests;
+}
+<partial name="_PageHeader" />
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="glass-card p-4 mb-4">
+            <div class="panel-header"><h2 class="panel-title">My academic fields</h2></div>
+            <partial name="_DataTable" model="(ResultSet)ViewBag.Fields" />
+        </div>
+        <div class="glass-card p-4">
+            <div class="panel-header"><h2 class="panel-title">My interests</h2></div>
+            @if (interests.IsEmpty)
+            {
+                <p class="mb-0 text-muted">You have not added any interests yet.</p>
+            }
+            else
+            {
+                <ul class="chip-list">
+                    @foreach (var r in interests.Rows) { <li class="chip">@interests.Text(r, "Interest")</li> }
+                </ul>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5"><partial name="_Form" model="f" /></div>
+</div>

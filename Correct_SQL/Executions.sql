@@ -42,6 +42,8 @@ EXEC dbo.CompleteProfessorVisit 2, 'Procedure test visit completed';
 EXEC dbo.AddVisitOutcome 1, 'Procedure test visit outcome';
 EXEC dbo.CreateShortProgram 'Test Short Program', 'Short program added for procedure testing', '2027-01-01', '2027-03-01', 10, 'On-site', 7, '2 weeks', 'Berlin', 'Student residence', 2;
 EXEC dbo.CreateMobilityProgram 'Test Mobility Program', 'Mobility program added for procedure testing', '2027-01-01', '2027-03-01', 5, 'On-site', 1, 'Exchange', '1 semester', 1, 2;
+EXEC dbo.CreateShortProgram 'Test Short Program (eligible programs)', 'Short program with eligible programs', '2027-01-01', '2027-03-01', 10, 'On-site', 7, '2 weeks', 'Berlin', 'Student residence', 2, '1, 2';
+EXEC dbo.CreateMobilityProgram 'Test Mobility Program (eligible programs)', 'Mobility program with eligible programs', '2027-01-01', '2027-03-01', 5, 'On-site', 1, 'Exchange', '1 semester', 1, 2, '1,2';
 EXEC dbo.AddOpportunityField 1, 3;
 EXEC dbo.AddEligibleProgram 1, 3;
 EXEC dbo.AddOpportunityPrerequisite 1, 3;

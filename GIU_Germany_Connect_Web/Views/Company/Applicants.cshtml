@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = (string)ViewBag.PlacementTitle;
+    ViewData["BackAction"] = "Placements"; ViewData["BackController"] = "Company"; ViewData["BackText"] = "My placements";
+    ViewData["Lead"] = "Who applied and how well their skills match what you ask for.";
+    int requiredSkills = ViewBag.RequiredSkills;
+    var match = (ResultSet)ViewBag.Match;
+}
+<partial name="_PageHeader" />
+<div class="glass-card p-4 mb-4">
+    <div class="panel-header"><h2 class="panel-title">Skill match</h2></div>
+    @if (requiredSkills == 0)
+    {
+        <p class="text-muted">This placement does not list required skills, so no match can be calculated.</p>
+    }
+    <partial name="_DataTable" model="match" />
+</div>
+<div class="glass-card p-4">
+    <div class="panel-header"><h2 class="panel-title">Applicant details and skills</h2></div>
+    <partial name="_DataTable" model="(ResultSet)ViewBag.Details" />
+</div>

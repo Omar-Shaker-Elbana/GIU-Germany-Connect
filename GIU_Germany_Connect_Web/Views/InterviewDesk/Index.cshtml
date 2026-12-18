@@ -1,0 +1,69 @@
+@{
+    ViewData["Title"] = "Interviewers";
+    ViewData["Kicker"] = "Program Coordinator";
+    ViewData["Lead"] = "Assign interviewers to the interviews of an opportunity.";
+    int? oppId = ViewBag.OppId;
+    var interviews = ViewBag.Interviews as ResultSet;
+}
+<partial name="_PageHeader" />
+
+<div class="glass-card p-4 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-7">
+            <label for="oppId" class="form-label">Opportunity with scheduled interviews</label>
+            <select id="oppId" name="oppId" class="form-select" required>
+                <option value="">-- Choose an opportunity --</option>
+                @foreach (var o in (IEnumerable<SelectListItem>)ViewBag.Opportunities)
+                {
+                    <option value="@o.Value" selected="@(o.Value == oppId?.ToString())">@o.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3"><button class="btn btn-primary w-100">Show interviews</button></div>
+        <div class="col-md-2"><a asp-controller="Selection" asp-action="Index" asp-route-id="@oppId" class="btn btn-glass w-100">Schedule</a></div>
+    </form>
+</div>
+
+@if (interviews != null)
+{
+    <div class="glass-card p-4">
+        @if (interviews.IsEmpty)
+        {
+            <p class="mb-0 text-muted">No interviews are scheduled for this opportunity yet. Schedule them on the application selection page.</p>
+        }
+        else
+        {
+            var interviewers = (IEnumerable<SelectListItem>)ViewBag.Interviewers;
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Student</th><th>When</th><th>Where</th><th>Outcome</th><th>Interviewers</th><th>Assign</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in interviews.Rows)
+                    {
+                        var day = interviews.Get(r, "date") is DateTime d ? d.ToString("yyyy-MM-dd") : "-";
+                        var time = interviews.Get(r, "time") is TimeSpan t ? t.ToString(@"hh\:mm") : "";
+                        <tr>
+                            <td class="fw-semibold">@interviews.Text(r, "student")</td>
+                            <td>@day @time</td>
+                            <td>@interviews.Text(r, "location_mode")</td>
+                            <td>@(string.IsNullOrEmpty(interviews.Text(r, "outcome")) ? "Pending" : interviews.Text(r, "outcome"))</td>
+                            <td>@(string.IsNullOrEmpty(interviews.Text(r, "interviewers")) ? "None yet" : interviews.Text(r, "interviewers"))</td>
+                            <td>
+                                <form method="post" asp-action="Assign" class="d-flex gap-2">
+                                    <input type="hidden" name="oppId" value="@oppId" />
+                                    <input type="hidden" name="interviewId" value="@interviews.Text(r, "interview_id")" />
+                                    <select name="interviewerId" class="form-select form-select-sm" aria-label="Interviewer" required>
+                                        <option value="">Interviewer</option>
+                                        @foreach (var o in interviewers) { <option value="@o.Value">@o.Text</option> }
+                                    </select>
+                                    <button class="btn btn-sm btn-primary">Assign</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

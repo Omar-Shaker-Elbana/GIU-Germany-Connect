@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "My course equivalencies";
+    ViewData["Kicker"] = "Student";
+    ViewData["Lead"] = "Courses you took abroad and the GIU courses they count for.";
+    var rows = (ResultSet)ViewBag.Rows;
+    decimal approved = rows.Rows.Where(r => rows.Text(r, "ApprovalStatus") == "Approved").Sum(r => Convert.ToDecimal(rows.Get(r, "TransferredCredits") ?? 0));
+}
+<partial name="_PageHeader" />
+<div class="stat-grid mb-4"><div class="stat-card"><div class="stat-value">@approved.ToString("0.#")</div><div class="stat-label">Approved credits</div></div></div>
+<div class="glass-card p-4">
+    <partial name="_DataTable" model="rows" />
+</div>

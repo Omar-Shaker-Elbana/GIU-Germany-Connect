@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "Extra roles";
+    ViewData["Kicker"] = "System Admin";
+    ViewData["Lead"] = "Allow GIU academics, partner professors and company representatives to submit thesis topics or to act as interviewers.";
+    var provider = new FormSpec { Title = "Allow thesis topics", Description = "The person gets the Topic Provider role.", Controller = "AdminTools", Action = "AddTopicProvider", Submit = "Allow thesis topics" };
+    provider.Fields.Add(new FormField("personId", "Person", "select", (IEnumerable<SelectListItem>)ViewBag.ProviderCandidates, Col: "col-12"));
+    var interviewer = new FormSpec { Title = "Register interviewer", Description = "The person can be assigned to interviews.", Controller = "AdminTools", Action = "AddInterviewer", Submit = "Register interviewer" };
+    interviewer.Fields.Add(new FormField("personId", "Person", "select", (IEnumerable<SelectListItem>)ViewBag.InterviewerCandidates, Col: "col-12"));
+    interviewer.Fields.Add(new FormField("role", "Interviewer role", MaxLength: 50, Placeholder: "e.g. Technical Interviewer", Col: "col-12"));
+}
+<partial name="_PageHeader" />
+
+<div class="row g-4">
+    <div class="col-lg-6"><partial name="_Form" model="provider" /></div>
+    <div class="col-lg-6"><partial name="_Form" model="interviewer" /></div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100">
+            <div class="panel-header"><h2 class="panel-title">Topic providers</h2></div>
+            <partial name="_DataTable" model="(ResultSet)ViewBag.Providers" />
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100">
+            <div class="panel-header"><h2 class="panel-title">Interviewers</h2></div>
+            <partial name="_DataTable" model="(ResultSet)ViewBag.Interviewers" />
+        </div>
+    </div>
+</div>

@@ -48,6 +48,16 @@ app.Use(async (context, next) =>
             return;
         }
         context.Items["AccountRoles"] = roles;
+        try
+        {
+            context.Items["UnreadCount"] = await GIU_Germany_Connect_Web.Helpers.Db.ScalarAsync<int>(db,
+                "SELECT dbo.GetUnreadCount(@id)", ("id", id.Value));
+        }
+        catch (System.Data.Common.DbException)
+        {
+            // The badge is a convenience; never let it break a page.
+            context.Items["UnreadCount"] = 0;
+        }
         if (session.GetString(DevSession.Role) == DevSession.RoleCoordinator)
         {
             context.Items["CooperationCoordinator"] = await db.People.AnyAsync(p => p.PersonId == id &&

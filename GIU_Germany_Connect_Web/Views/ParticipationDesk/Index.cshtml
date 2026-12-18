@@ -1,0 +1,37 @@
+@{
+    ViewData["Title"] = "Participations";
+    ViewData["Kicker"] = "Program Coordinator";
+    ViewData["Lead"] = "Follow accepted students through their mobility or short program: travel status, course equivalencies and funding.";
+    var list = (ResultSet)ViewBag.Participations;
+}
+<partial name="_PageHeader" />
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a asp-controller="Selection" asp-action="Index" class="btn btn-glass">Create a participation</a>
+</div>
+<div class="glass-card p-4">
+    @if (list.IsEmpty)
+    {
+        <p class="mb-0 text-muted">No participation has been created yet. Accept an application, then create its participation on the selection page.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Student</th><th>Opportunity</th><th>Kind</th><th>Status</th><th>Period</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in list.Rows)
+                {
+                    <tr>
+                        <td class="fw-semibold">@list.Text(r, "student")</td>
+                        <td>@list.Text(r, "opportunity")</td>
+                        <td>@list.Text(r, "kind")</td>
+                        <td>@list.Text(r, "status")</td>
+                        <td>@(list.Get(r, "start_date") is DateTime s ? s.ToString("yyyy-MM-dd") : "-") &rarr; @(list.Get(r, "end_date") is DateTime e ? e.ToString("yyyy-MM-dd") : "-")</td>
+                        <td class="text-end"><a asp-action="Manage" asp-route-id="@list.Text(r, "part_id")" class="btn btn-sm btn-glass">Manage</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

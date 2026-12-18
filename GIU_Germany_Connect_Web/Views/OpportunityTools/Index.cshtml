@@ -1,0 +1,39 @@
+@{
+    ViewData["Title"] = "Capacity and requirements";
+    ViewData["Kicker"] = "Program Coordinator";
+    ViewData["Lead"] = "See how many seats are left in every opportunity and complete what applicants must meet.";
+    var opps = (ResultSet)ViewBag.Opportunities;
+}
+<partial name="_PageHeader" />
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a asp-action="Reminders" class="btn btn-glass">Send deadline reminders</a>
+</div>
+<div class="glass-card p-4">
+    @if (opps.IsEmpty)
+    {
+        <p class="mb-0 text-muted">There are no opportunities yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Opportunity</th><th>Type</th><th>Status</th><th>Closes</th><th>Capacity</th><th>Seats left</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in opps.Rows)
+                {
+                    var left = Convert.ToInt32(opps.Get(r, "remaining") ?? 0);
+                    <tr>
+                        <td class="fw-semibold">@opps.Text(r, "title")</td>
+                        <td>@opps.Text(r, "type")</td>
+                        <td>@opps.Text(r, "status")</td>
+                        <td>@(opps.Get(r, "app_close_date") is DateTime d ? d.ToString("yyyy-MM-dd") : "-")</td>
+                        <td>@opps.Text(r, "capacity")</td>
+                        <td><span class="fw-semibold @(left <= 0 ? "text-danger" : "")">@left</span></td>
+                        <td class="text-end"><a asp-action="Requirements" asp-route-id="@opps.Text(r, "opp_id")" class="btn btn-sm btn-glass">Requirements</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

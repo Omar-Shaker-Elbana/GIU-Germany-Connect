@@ -94,6 +94,8 @@
         </tbody>
     </table>
 
+    <p><a class="btn btn-sm btn-outline-secondary" asp-controller="AdminTools" asp-action="Contact" asp-route-personId="@personId">Update contact details</a></p>
+
     <h4>Update Account Status</h4>
     <form asp-action="UpdateAccountStatus" method="post" class="row g-2">
         @Html.AntiForgeryToken()
