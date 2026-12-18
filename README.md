@@ -160,6 +160,7 @@ Change it if you use another SQL Server instance.
 ### 3. Run the application
 ```bash
 cd GIU_Germany_Connect_Web
+dotnet build
 dotnet run
 ```
 Open the URL printed in the console.
