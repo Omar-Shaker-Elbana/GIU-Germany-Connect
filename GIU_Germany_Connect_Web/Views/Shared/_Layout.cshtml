@@ -180,7 +180,7 @@
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark glass-dropdown">
                                     <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">Profile</a></li>
-                                    <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index">Notifications@if (unreadCount > 0) { <span class="nav-count">@unreadCount</span> }</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index">Notifications @if (unreadCount > 0) { <span class="nav-count">@unreadCount</span> }</a></li>
                                     @if (devRole == DevSession.RoleCoordinator || devRole == DevSession.RolePartnerProfessor)
                                     {
                                         <li><a class="dropdown-item" asp-controller="Research" asp-action="Index">Research projects</a></li>

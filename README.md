@@ -105,10 +105,6 @@ GIU-Germany-Connect/
 │   ├── Procedures.sql              Functions and stored procedures
 │   ├── Insertions.sql              Seed data
 │   └── Executions.sql              Smoke tests for the procedures and functions
-├── SQL/
-│   ├── Tables.sql                  Generated full deployment script
-│   ├── Insertions.sql              Copy of the seed data
-│   └── Executions.sql              Copy of the smoke tests
 ├── Documents/                      User stories, project overview, EERD and schema
 ├── Milestones/                     Milestone briefs
 ├── Extras/                         Older SQL versions and temporary files
@@ -154,14 +150,14 @@ Open the URL printed in the console.
 - **Demo accounts:** the seed script creates demo students, GIU academics, partner professors and company representatives (for example `ahmed.hassan@student.giu.example`, `hoda.mansour@giu.example`, `klaus.weber@tu-berlin.example`, `hana.youssef@technova.example`). They all share the demo password set in `Insertions.sql`. If you ran `Executions.sql`, the first student's email is now `ahmed.hassan.updated@student.giu.example`. Change or remove this before any real deployment.
 
 ### Regenerating the deployment script
-This updates `SQL/Tables.sql` only, not the setup scripts in `Correct_SQL/`, so update those separately. After changing the database project:
+This produces a full deployment script from the database project. It does not update the setup scripts in `Correct_SQL/` (which the tests and the setup steps above use), so update those separately. After changing the database project:
 
 ```powershell
 dotnet build GIU_Germany_Connect_DB/GIU_Germany_Connect_DB.sqlproj
 sqlpackage /Action:Script `
   /SourceFile:GIU_Germany_Connect_DB/bin/Debug/GIU_Germany_Connect_DB.dacpac `
   /TargetServerName:<server> /TargetDatabaseName:GIU_Germany_Connect `
-  /OutputPath:SQL/Tables.sql
+  /OutputPath:Extras/Generated_Tables.sql
 ```
 
 ---

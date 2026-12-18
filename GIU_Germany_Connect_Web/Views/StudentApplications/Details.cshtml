@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "Opportunity Details";
     var alreadyApplied = ViewBag.AlreadyApplied is bool b && b;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var isOpenNow = string.Equals(Model.Status, "Open", StringComparison.OrdinalIgnoreCase) && today >= Model.AppOpenDate && today <= Model.AppCloseDate;
     string Req(string? value) => string.IsNullOrWhiteSpace(value) ? "None listed" : value;
 }
 
@@ -107,9 +109,9 @@
         {
             <div class="alert alert-info mb-0">You have already applied to this opportunity. You can track its status in <a asp-action="MyApplications">My Applications</a>.</div>
         }
-        else if (!string.Equals(Model.Status, "Open", StringComparison.OrdinalIgnoreCase))
+        else if (!isOpenNow)
         {
-            <div class="alert alert-warning mb-0">This opportunity is not open for applications.</div>
+            <div class="alert alert-warning mb-0">This opportunity is not open for applications@(string.Equals(Model.Status, "Open", StringComparison.OrdinalIgnoreCase) ? " right now. Applications are accepted from " + Model.AppOpenDate + " to " + Model.AppCloseDate : "").</div>
         }
         else
         {

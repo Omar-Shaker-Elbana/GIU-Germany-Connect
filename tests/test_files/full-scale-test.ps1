@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # Does NOT edit application source. It builds the projects, deploys two
 # disposable localhost databases (one for HTTP tests, one for Executions.sql),
-# runs SQL/seed/function assertions, starts a disposable app instance and
+# runs Correct_SQL seed/function assertions, starts a disposable app instance and
 # exercises every implemented controller action over HTTP.
 #
 # Usage:
@@ -30,7 +30,7 @@ $webProj = Join-Path $root 'GIU_Germany_Connect_Web\GIU_Germany_Connect_Web.cspr
 $webDir  = Join-Path $root 'GIU_Germany_Connect_Web'
 $webDll  = Join-Path $webDir 'bin\Debug\net10.0\GIU_Germany_Connect_Web.dll'
 $sqlProj = Join-Path $root 'GIU_Germany_Connect_DB\GIU_Germany_Connect_DB.sqlproj'
-$sqlDir  = Join-Path $root 'SQL'
+$sqlDir  = Join-Path $root 'Correct_SQL'
 
 $preferredTemp = 'C:\Users\omars\AppData\Local\Temp\opencode'
 if (-not (Test-Path $preferredTemp)) { $preferredTemp = $env:TEMP }
@@ -194,7 +194,7 @@ function Deploy-Database {
     $dir = Join-Path $tmp ("db-" + $Database)
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
-    $files = @('Tables.sql', 'Insertions.sql')
+    $files = @('Tables.sql', 'Procedures.sql', 'Insertions.sql')
     if ($WithExecutions) { $files += 'Executions.sql' }
 
     foreach ($f in $files) {
@@ -203,13 +203,19 @@ function Deploy-Database {
         Set-Content -Path (Join-Path $dir $f) -Value $text -Encoding UTF8
     }
 
-    foreach ($f in @('Tables.sql', 'Insertions.sql')) {
+    foreach ($f in @('Tables.sql', 'Procedures.sql', 'Insertions.sql')) {
         $log = Join-Path $dir ($f + '.log')
         & sqlcmd -S $script:sqlServer -E -C -l 60 -b -i (Join-Path $dir $f) 2>&1 | Set-Content -Path $log -Encoding UTF8
         if ($LASTEXITCODE -ne 0) {
             throw ("Deployment failed for {0} ({1}): {2}" -f $Database, $f, (Shorten (Get-Content $log -Raw) 800))
         }
     }
+
+    # Correct_SQL enforces application windows (app_open_date..app_close_date) on top of status.
+    # The seed uses fixed calendar dates, so move every seeded 'Open' opportunity's window around
+    # today; otherwise results depend on the day the tests run.
+    & sqlcmd -S $script:sqlServer -E -C -l 60 -b -d $Database -Q "UPDATE dbo.Opportunity SET app_open_date = DATEADD(DAY,-30,CAST(GETDATE() AS DATE)), app_close_date = DATEADD(DAY,60,CAST(GETDATE() AS DATE)) WHERE status = 'Open';" 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw ("Could not normalise seeded opportunity dates on {0}" -f $Database) }
 
     if ($WithExecutions) {
         $log = Join-Path $dir 'Executions.sql.log'
@@ -218,6 +224,10 @@ function Deploy-Database {
             throw ("Executions.sql failed on {0}: {1}" -f $Database, (Shorten (Get-Content $log -Raw) 800))
         }
         Write-Host "Executions.sql completed with exit code 0."
+        # Executions.sql creates opportunities with fixed 2027 windows; move those around today as well
+        # so the post-Executions assertions do not depend on the day the tests run.
+        & sqlcmd -S $script:sqlServer -E -C -l 60 -b -d $Database -Q "UPDATE dbo.Opportunity SET app_open_date = DATEADD(DAY,-30,CAST(GETDATE() AS DATE)), app_close_date = DATEADD(DAY,60,CAST(GETDATE() AS DATE)) WHERE status = 'Open';" 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw ("Could not normalise opportunity dates after Executions.sql on {0}" -f $Database) }
     }
 }
 
@@ -373,7 +383,7 @@ Write-Host '=== 2. Disposable databases ==='
 Deploy-Database -Database $httpDb -WithExecutions $false
 Deploy-Database -Database $execDb -WithExecutions $true
 
-Check 'DB-HTTP' 'HTTP database deployed from Tables.sql + Insertions.sql' ((Sql-Scalar $httpDb "SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0;") -eq '67')
+Check 'DB-HTTP' 'HTTP database deployed from Correct_SQL (Tables + Procedures + Insertions)' ((Sql-Scalar $httpDb "SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0;") -eq '67')
 Check 'DB-EXEC' 'Executions database deployed and Executions.sql ran without error' ((Sql-Scalar $execDb "SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0;") -eq '67')
 
 # ---- 3. structural and seed assertions -------------------------------------
@@ -516,8 +526,8 @@ $execKv = Sql-Kv $execDb $execKvSql
 $execExpected = [ordered]@{
     EXEC_TABLES = '67'; EXEC_PROCS = '85'; EXEC_FUNCS = '49'
     EXEC_PEOPLE = '23'; EXEC_STUDENTS = '9'; EXEC_PROGRAMS = '7'; EXEC_COURSES = '13'; EXEC_SKILLS = '9'
-    EXEC_OPPS = '14'; EXEC_APPS = '22'; EXEC_UNIS = '7'; EXEC_AGREEMENTS = '10'; EXEC_DEPTS = '6'; EXEC_FACULTIES = '4'
-    EXEC_SUBMITTED13 = '1'; EXEC_ELIG1 = '2,5,8'
+    EXEC_OPPS = '16'; EXEC_APPS = '22'; EXEC_UNIS = '7'; EXEC_AGREEMENTS = '10'; EXEC_DEPTS = '6'; EXEC_FACULTIES = '4'
+    EXEC_SUBMITTED13 = '1'; EXEC_ELIG1 = '2,5,8,14,15'
 }
 $n = 0
 foreach ($k in $execExpected.Keys) {
@@ -1744,7 +1754,7 @@ Check-Equal 'SUBMIT-004' 'Duplicate application did not create a second row' 1 $
 $r = Submit-ApplicationForm -OppId 4 -Jar $studentJar
 Check-Status 'SUBMIT-005' 'Closed opportunity submission redirects to details' $r 302
 $r = Http-Request -Path '/StudentApplications/Details/4' -Jar $studentJar
-Check-Contains 'SUBMIT-006' 'Closed opportunity message is displayed' $r.Body 'Opportunity is not open'
+Check-Contains 'SUBMIT-006' 'Closed opportunity message is displayed' $r.Body 'not open for applications'
 $closedCount = Sql-Scalar $httpDb 'SELECT COUNT(*) FROM dbo.Application WHERE student_id = 1 AND opp_id = 4;'
 Check-Equal 'SUBMIT-007' 'Closed opportunity application was not inserted' 0 $closedCount
 
